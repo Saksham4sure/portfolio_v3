@@ -163,7 +163,7 @@ export default function Hero() {
 
       {/* Lower introduction + bottom status bar */}
       <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-10 md:px-12">
-        <div className="hero-fade mb-10 flex flex-col items-center text-center sm:mb-12">
+        <div className="hero-fade mb-16 flex flex-col items-center px-5 text-center sm:mb-12 sm:px-0">
           <p className="max-w-sm text-[12px] leading-[1.6] font-normal text-[#696761] sm:text-[13px]">
             Independent developer passionate about creating meaningful digital experiences that bring
             ideas to life.
