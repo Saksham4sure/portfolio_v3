@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #f2f0eb;
+  --color-primary: #202326;
+  --color-secondary: #696761;
+  --color-accent: #c47a50;
+  --color-accent-soft: #dda987;
+  --color-border: #dcd8d0;
+  --color-dark: #191a19;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Manrope", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  --bg: #f2f0eb;
+  --primary: #202326;
+  --secondary: #696761;
+  --accent: #c47a50;
+  --accent-soft: #dda987;
+  --border-subtle: #dcd8d0;
+  --dark: #191a19;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    color: var(--primary);
+  }
+}
