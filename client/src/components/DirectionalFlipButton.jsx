@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { gsap } from '../lib/gsap.js';
+import WaveFlipText from './WaveFlipText.jsx';
 
 function ArrowUpRight({ className = '' }) {
   return (
@@ -118,31 +119,13 @@ export default function DirectionalFlipButton({
         />
       )}
 
-      {/* 3D perspective flip text */}
-      <span
-        className={`relative z-10 inline-block [perspective:500px] ${textClassName}`}
-      >
-        <span
-          className="relative block transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] [transform-style:preserve-3d]"
-          style={{
-            transform: active ? 'rotateX(90deg)' : 'rotateX(0deg)',
-          }}
-        >
-          <span
-            className="block whitespace-nowrap leading-[1.2] [backface-visibility:hidden]"
-            style={{ transform: 'translateZ(0.6em)' }}
-          >
-            {label}
-          </span>
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 flex items-center whitespace-nowrap leading-[1.2] text-[#F2F0EB] [backface-visibility:hidden]"
-            style={{ transform: 'rotateX(-90deg) translateZ(0.6em)' }}
-          >
-            {label}
-          </span>
-        </span>
-      </span>
+      {/* Character-wave 3D flip text */}
+      <WaveFlipText
+        text={label}
+        active={active}
+        className={`relative z-10 ${textClassName}`}
+        flipClassName="text-[#F2F0EB]"
+      />
 
       {showArrow && (
         <span

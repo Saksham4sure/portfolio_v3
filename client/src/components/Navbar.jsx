@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useLenis } from '../context/LenisContext.jsx';
 import { gsap } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
+import WaveFlipText from './WaveFlipText.jsx';
 
 export function SakshamLogo({ className = '' }) {
   return (
@@ -26,6 +27,7 @@ export default function Navbar() {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuMounted, setMenuMounted] = useState(false);
+  const [hoveredMenuItem, setHoveredMenuItem] = useState(null);
 
   const anchorRef = useRef(null);
   const boxRef = useRef(null);
@@ -149,25 +151,25 @@ export default function Navbar() {
             {location.pathname === '/admin' ? (
               <Link
                 to="/"
-                className="text-[12px] font-medium tracking-tight text-[#202326] transition-colors duration-200 hover:text-[#C47A50] sm:text-[13px]"
+                className="py-1 text-[12px] font-medium tracking-tight text-[#202326] sm:text-[13px]"
               >
-                Portfolio
+                <WaveFlipText text="Portfolio" flipClassName="text-[#C47A50]" />
               </Link>
             ) : (
               <>
                 <a
                   href="#about"
                   onClick={(e) => handleSectionLink(e, '#about')}
-                  className="text-[12px] font-medium tracking-tight text-[#202326] transition-colors duration-200 hover:text-[#C47A50] sm:text-[13px]"
+                  className="py-1 text-[12px] font-medium tracking-tight text-[#202326] sm:text-[13px]"
                 >
-                  About
+                  <WaveFlipText text="About" flipClassName="text-[#C47A50]" />
                 </a>
                 <a
                   href="#projects"
                   onClick={(e) => handleSectionLink(e, '#projects')}
-                  className="hidden text-[13px] font-medium tracking-tight text-[#202326] transition-colors duration-200 hover:text-[#C47A50] sm:inline-block"
+                  className="hidden py-1 text-[13px] font-medium tracking-tight text-[#202326] sm:inline-block"
                 >
-                  Work
+                  <WaveFlipText text="Work" flipClassName="text-[#C47A50]" />
                 </a>
               </>
             )}
@@ -248,34 +250,27 @@ export default function Navbar() {
                       Menu
                     </p>
                     <nav className="flex flex-col gap-2.5">
-                      <button
-                        type="button"
-                        onClick={(e) => handleSectionLink(e, 0)}
-                        className="nav-box-item cursor-pointer text-left font-display text-lg font-semibold tracking-tight text-[#F2F0EB] transition-colors duration-200 hover:text-[#DDA987]"
-                      >
-                        Home
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => handleSectionLink(e, '#about')}
-                        className="nav-box-item cursor-pointer text-left font-display text-lg font-semibold tracking-tight text-[#F2F0EB] transition-colors duration-200 hover:text-[#DDA987]"
-                      >
-                        About
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => handleSectionLink(e, '#projects')}
-                        className="nav-box-item cursor-pointer text-left font-display text-lg font-semibold tracking-tight text-[#F2F0EB] transition-colors duration-200 hover:text-[#DDA987]"
-                      >
-                        Selected Works
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => handleSectionLink(e, '#contact')}
-                        className="nav-box-item cursor-pointer text-left font-display text-lg font-semibold tracking-tight text-[#F2F0EB] transition-colors duration-200 hover:text-[#DDA987]"
-                      >
-                        Get in Touch
-                      </button>
+                      {[
+                        { id: 'home', label: 'Home', target: 0 },
+                        { id: 'about', label: 'About', target: '#about' },
+                        { id: 'work', label: 'Selected Works', target: '#projects' },
+                        { id: 'contact', label: 'Get in Touch', target: '#contact' },
+                      ].map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onMouseEnter={() => setHoveredMenuItem(item.id)}
+                          onMouseLeave={() => setHoveredMenuItem(null)}
+                          onClick={(e) => handleSectionLink(e, item.target)}
+                          className="nav-box-item cursor-pointer text-left font-display text-lg font-semibold tracking-tight text-[#F2F0EB]"
+                        >
+                          <WaveFlipText
+                            text={item.label}
+                            active={hoveredMenuItem === item.id}
+                            flipClassName="text-[#DDA987]"
+                          />
+                        </button>
+                      ))}
                       <Link
                         to="/admin"
                         onClick={closeBox}
