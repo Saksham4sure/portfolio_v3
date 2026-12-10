@@ -3,6 +3,7 @@ import heroEditorialImg from '../assets/hero-editorial.jpg';
 import { useLenis } from '../context/LenisContext.jsx';
 import { api } from '../lib/api.js';
 import { gsap, useGSAP } from '../lib/gsap.js';
+import DirectionalFlipButton from './DirectionalFlipButton.jsx';
 
 const MARQUEE_PHRASE = 'Creating Digital Experiences';
 const REPEATS_PER_HALF = 2;
@@ -170,10 +171,14 @@ export default function Hero() {
         </div>
 
         <div className="hero-fade flex items-end justify-between gap-4">
-          <p className="inline-flex items-center gap-2 font-mono text-[10.5px] font-normal tracking-[0.08em] text-[#202326] uppercase sm:text-[11px]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#C47A50]" aria-hidden="true" />
-            <span>Available</span>
-          </p>
+          <DirectionalFlipButton
+            label="Available"
+            leadingDot
+            onClick={() => scrollTo('#contact')}
+            ariaLabel="Available — Jump to contact"
+            className="h-[32px] border-[#DCD8D0] px-3 sm:h-[34px] sm:px-3.5"
+            textClassName="font-mono text-[10.5px] font-normal tracking-[0.08em] uppercase sm:text-[11px]"
+          />
 
           <p className="font-mono text-[10.5px] font-normal tracking-[0.06em] text-[#696761] uppercase sm:text-[11px]">
             Based in Nepal &middot; GMT +5:45

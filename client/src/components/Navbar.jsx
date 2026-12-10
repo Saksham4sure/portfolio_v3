@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useLenis } from '../context/LenisContext.jsx';
 import { gsap } from '../lib/gsap.js';
+import DirectionalFlipButton from './DirectionalFlipButton.jsx';
 
 export function SakshamLogo({ className = '' }) {
   return (
@@ -14,25 +15,6 @@ export function SakshamLogo({ className = '' }) {
         &reg;
       </span>
     </span>
-  );
-}
-
-function ArrowUpRight({ className = '' }) {
-  return (
-    <svg
-      viewBox="0 0 12 12"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      <path
-        d="M2.5 9.5L9.5 2.5M9.5 2.5H4M9.5 2.5V8"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="square"
-        strokeLinejoin="miter"
-      />
-    </svg>
   );
 }
 
@@ -209,41 +191,15 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* Top-right: Get in Touch (Awwwards hover) + Expanding Square Menu Box */}
+          {/* Top-right: Get in Touch (Directional fill + 3D flip) + Expanding Square Menu Box */}
           <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
+            <DirectionalFlipButton
+              label="Get in Touch"
+              showArrow
               onClick={() => handleSectionLink(null, '#contact')}
-              className="group relative inline-flex h-[34px] cursor-pointer items-center gap-2.5 overflow-hidden border border-[#202326]/75 bg-[#F2F0EB] px-3 text-[11px] font-medium whitespace-nowrap text-[#202326] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#191A19] sm:h-[38px] sm:gap-3 sm:px-4 sm:text-[12px]"
-            >
-              {/* Bottom-up editorial ink fill */}
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 translate-y-full bg-[#191A19] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0"
-              />
-
-              {/* Dual-layer vertical rolling label */}
-              <span className="relative z-10 block h-[1.25em] overflow-hidden leading-[1.25]">
-                <span className="block transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-full">
-                  Get in Touch
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="block text-[#F2F0EB] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-full"
-                >
-                  Get in Touch
-                </span>
-              </span>
-
-              {/* Dual diagonal arrow pass */}
-              <span
-                aria-hidden="true"
-                className="relative z-10 flex h-3 w-3 items-center justify-center overflow-hidden text-[#202326] transition-colors duration-300 group-hover:text-[#DDA987]"
-              >
-                <ArrowUpRight className="h-3 w-3 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-3 group-hover:-translate-y-3" />
-                <ArrowUpRight className="absolute h-3 w-3 -translate-x-3 translate-y-3 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0 group-hover:translate-y-0" />
-              </span>
-            </button>
+              className="h-[34px] px-3 sm:h-[38px] sm:gap-3 sm:px-4"
+              textClassName="text-[11px] font-medium sm:text-[12px]"
+            />
 
             {/* Expanding square navigation box anchored at top-right */}
             <div
