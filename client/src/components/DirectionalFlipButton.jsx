@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { gsap } from '../lib/gsap.js';
+import { animateCursorFill } from '../lib/cursorFill.js';
 import WaveFlipText from './WaveFlipText.jsx';
 
 function ArrowUpRight({ className = '' }) {
@@ -17,7 +17,7 @@ function ArrowUpRight({ className = '' }) {
 }
 
 /**
- * Kinetic rectangular button with cursor-entry directional fill and 3D flip text.
+ * Kinetic rectangular button with cursor-entry directional fill and wave-flip text.
  */
 export default function DirectionalFlipButton({
   label,
@@ -32,59 +32,13 @@ export default function DirectionalFlipButton({
   const fillRef = useRef(null);
   const [active, setActive] = useState(false);
 
-  const getCursorCircleMetrics = (e) => {
-    const el = btnRef.current;
-    if (!el) return { x: 0, y: 0, size: 120 };
-    const rect = el.getBoundingClientRect();
-    const hasCoords = typeof e?.clientX === 'number' && typeof e?.clientY === 'number';
-    const x = hasCoords ? e.clientX - rect.left : rect.width / 2;
-    const y = hasCoords ? e.clientY - rect.top : rect.height / 2;
-    const maxDist = Math.hypot(
-      Math.max(x, rect.width - x),
-      Math.max(y, rect.height - y)
-    );
-    return { x, y, size: maxDist * 2.15 };
-  };
-
-  const animateFillIn = (e) => {
-    const fill = fillRef.current;
-    if (!fill) return;
-    const { x, y, size } = getCursorCircleMetrics(e);
-    gsap.killTweensOf(fill);
-    gsap.set(fill, {
-      left: x,
-      top: y,
-      width: size,
-      height: size,
-      xPercent: -50,
-      yPercent: -50,
-    });
-    gsap.fromTo(
-      fill,
-      { scale: 0 },
-      { scale: 1, duration: 0.46, ease: 'power3.out' }
-    );
+  const handleEnter = (e) => {
+    animateCursorFill(btnRef.current, fillRef.current, e, true);
     setActive(true);
   };
 
-  const animateFillOut = (e) => {
-    const fill = fillRef.current;
-    if (!fill) return;
-    const { x, y, size } = getCursorCircleMetrics(e);
-    gsap.killTweensOf(fill);
-    gsap.set(fill, {
-      left: x,
-      top: y,
-      width: size,
-      height: size,
-      xPercent: -50,
-      yPercent: -50,
-    });
-    gsap.to(fill, {
-      scale: 0,
-      duration: 0.38,
-      ease: 'power3.out',
-    });
+  const handleLeave = (e) => {
+    animateCursorFill(btnRef.current, fillRef.current, e, false);
     setActive(false);
   };
 
@@ -93,10 +47,10 @@ export default function DirectionalFlipButton({
       ref={btnRef}
       type="button"
       onClick={onClick}
-      onMouseEnter={animateFillIn}
-      onMouseLeave={animateFillOut}
-      onFocus={() => animateFillIn(null)}
-      onBlur={() => animateFillOut(null)}
+      onMouseEnter={handleEnter}
+      onMouseLeave={handleLeave}
+      onFocus={() => handleEnter(null)}
+      onBlur={() => handleLeave(null)}
       aria-label={ariaLabel || label}
       className={`group relative inline-flex cursor-pointer items-center gap-2.5 overflow-hidden border border-[#202326]/75 bg-[#F2F0EB] text-[#202326] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
         active ? 'border-[#191A19]' : ''

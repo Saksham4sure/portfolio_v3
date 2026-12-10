@@ -170,7 +170,7 @@ export default function Hero() {
           </p>
         </div>
 
-        <div className="hero-fade flex items-end justify-between gap-4">
+        <div className="hero-fade flex items-center justify-between gap-4">
           <DirectionalFlipButton
             label="Available"
             leadingDot
@@ -180,7 +180,7 @@ export default function Hero() {
             textClassName="font-mono text-[10.5px] font-normal tracking-[0.08em] uppercase sm:text-[11px]"
           />
 
-          <p className="font-mono text-[10.5px] font-normal tracking-[0.06em] text-[#696761] uppercase sm:text-[11px]">
+          <p className="font-mono text-[10.5px] leading-none font-normal tracking-[0.06em] text-[#696761] uppercase sm:text-[11px]">
             Based in Nepal &middot; GMT +5:45
           </p>
         </div>
