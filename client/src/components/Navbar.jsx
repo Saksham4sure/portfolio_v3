@@ -7,10 +7,10 @@ import { gsap } from '../lib/gsap.js';
 export function SakshamLogo({ className = '' }) {
   return (
     <span
-      className={`font-display inline-flex items-baseline text-[15px] font-extrabold tracking-[0.2em] text-[#202326] uppercase leading-none ${className}`}
+      className={`font-display inline-flex items-baseline text-[13px] font-extrabold tracking-[0.14em] text-[#202326] uppercase leading-none sm:text-[15px] sm:tracking-[0.2em] ${className}`}
     >
       <span>SAKSHAM</span>
-      <span className="ml-[2px] font-mono text-[10px] font-bold tracking-normal text-[#C47A50] align-super">
+      <span className="ml-[2px] font-mono text-[9px] font-bold tracking-normal text-[#C47A50] align-super sm:text-[10px]">
         &reg;
       </span>
     </span>
@@ -72,10 +72,12 @@ export default function Navbar() {
       if (!content) return;
       tlRef.current?.kill();
 
+      const startWidth = box.offsetWidth || size;
+      const startHeight = box.offsetHeight || size;
       const targetWidth = Math.min(264, window.innerWidth - 32);
       gsap.set(box, { width: targetWidth, height: 'auto' });
       const targetHeight = box.offsetHeight;
-      gsap.set(box, { width: size, height: size });
+      gsap.set(box, { width: startWidth, height: startHeight });
 
       const items = content.querySelectorAll('.nav-box-item');
       gsap.set(items, { opacity: 0, y: 8 });
@@ -159,7 +161,7 @@ export default function Navbar() {
       )}
 
       <header className="sticky top-0 z-50 bg-[#F2F0EB]">
-        <nav className="mx-auto grid w-full max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 py-4 sm:px-10 sm:py-5 md:px-12">
+        <nav className="mx-auto grid w-full max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-4 sm:gap-3 sm:px-10 sm:py-5 md:px-12">
           {/* Top-left: About & Work */}
           <div className="flex items-center justify-start gap-4 sm:gap-6">
             {location.pathname === '/admin' ? (
@@ -181,7 +183,7 @@ export default function Navbar() {
                 <a
                   href="#projects"
                   onClick={(e) => handleSectionLink(e, '#projects')}
-                  className="text-[12px] font-medium tracking-tight text-[#202326] transition-colors duration-200 hover:text-[#C47A50] sm:text-[13px]"
+                  className="hidden text-[13px] font-medium tracking-tight text-[#202326] transition-colors duration-200 hover:text-[#C47A50] sm:inline-block"
                 >
                   Work
                 </a>
