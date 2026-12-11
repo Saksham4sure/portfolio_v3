@@ -720,7 +720,7 @@ export default function TechText({
           pointer.y = ly;
           pointer.inside = true;
           pointer.lastMoveAt = performance.now();
-          container.setAttribute('data-cursor', 'hidden');
+          container.setAttribute('data-cursor', 'selection');
         }
         return;
       }
@@ -741,7 +741,7 @@ export default function TechText({
       const selected = findSelectedGlyph(lx, ly);
       pointer.activeIdx = selected;
       if (selected !== -1) {
-        container.setAttribute('data-cursor', 'hidden');
+        container.setAttribute('data-cursor', 'selection');
       } else {
         container.removeAttribute('data-cursor');
       }
@@ -761,7 +761,7 @@ export default function TechText({
       pointer.inside = true;
       pointer.activeIdx = hit;
       pointer.lastMoveAt = performance.now();
-      container.setAttribute('data-cursor', 'hidden');
+      container.setAttribute('data-cursor', 'selection');
 
       if (p.draggable) {
         const g = glyphs[hit];
@@ -811,7 +811,7 @@ export default function TechText({
         const selected = findSelectedGlyph(lx, ly);
         pointer.activeIdx = selected;
         if (selected !== -1) {
-          container.setAttribute('data-cursor', 'hidden');
+          container.setAttribute('data-cursor', 'selection');
         } else {
           container.removeAttribute('data-cursor');
         }
@@ -861,7 +861,7 @@ export default function TechText({
         !pointer.inside &&
         pointer.dragIdx === -1 &&
         now - pointer.lastMoveAt > 1400 &&
-        !document.querySelector('[data-tech-text][data-cursor="hidden"]');
+        !document.querySelector('[data-cursor="selection"]');
       let sweepX = -9999;
       let sweepActive = false;
       let sweepIdx = -1;

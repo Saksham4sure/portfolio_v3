@@ -4,6 +4,7 @@ import { useLenis } from '../context/LenisContext.jsx';
 import { api } from '../lib/api.js';
 import { gsap, useGSAP } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
+import TechFrame from './TechFrame.jsx';
 import TechText from './TechText.jsx';
 
 function Crosshair({ className = '' }) {
@@ -128,30 +129,32 @@ export default function Hero() {
 
           {/* Framed Workspace Photograph Card on upper-right (full-width below headlines on mobile) */}
           <div className="hero-fade order-4 mt-4 md:order-2 md:absolute md:right-[6.5%] md:top-[-5%] md:z-30 md:mt-0">
-            <button
-              type="button"
-              onClick={handleImageAction}
-              aria-label={
-                projectsWithImages.length > 1
-                  ? 'Cycle featured project screenshot'
-                  : 'Explore projects'
-              }
-              className="group block w-full cursor-pointer border border-[#2E2A29] bg-[#111010]/90 p-2.5 text-left transition-colors duration-200 hover:border-[#A14636]/75 focus-visible:border-[#A14636] focus-visible:outline-none md:w-[min(21vw,272px)] md:p-3"
-            >
-              <div className="mb-2 flex items-center justify-between font-mono text-[8px] tracking-[0.11em] text-[#7E7A78] uppercase">
-                <span>KATHMANDU &bull; 27&deg; 41&apos;N &bull; 85&deg; 19&apos;E</span>
-              </div>
-              <div className="aspect-[16/10] w-full overflow-hidden border border-[#252221] bg-[#161515] md:aspect-square">
-                <img
-                  src={activeMedia.src}
-                  alt={activeMedia.alt}
-                  className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02]"
-                />
-              </div>
-              <div className="mt-1.5 text-right font-mono text-[8px] tracking-[0.11em] text-[#7E7A78] uppercase">
-                01 // WORKSPACE &bull; ARCHIVE
-              </div>
-            </button>
+            <TechFrame label="IMG" color="#CBC7C1" specks={16} className="w-full md:w-[min(21vw,272px)]">
+              <button
+                type="button"
+                onClick={handleImageAction}
+                aria-label={
+                  projectsWithImages.length > 1
+                    ? 'Cycle featured project screenshot'
+                    : 'Explore projects'
+                }
+                className="group block w-full cursor-pointer border border-[#2E2A29] bg-[#111010]/90 p-2.5 text-left transition-colors duration-200 hover:border-[#CBC7C1]/45 focus-visible:border-[#A14636] focus-visible:outline-none md:p-3"
+              >
+                <div className="mb-2 flex items-center justify-between font-mono text-[8px] tracking-[0.11em] text-[#7E7A78] uppercase">
+                  <span>KATHMANDU &bull; 27&deg; 41&apos;N &bull; 85&deg; 19&apos;E</span>
+                </div>
+                <div className="aspect-[16/10] w-full overflow-hidden border border-[#252221] bg-[#161515] md:aspect-square">
+                  <img
+                    src={activeMedia.src}
+                    alt={activeMedia.alt}
+                    className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+                  />
+                </div>
+                <div className="mt-1.5 text-right font-mono text-[8px] tracking-[0.11em] text-[#7E7A78] uppercase">
+                  01 // WORKSPACE &bull; ARCHIVE
+                </div>
+              </button>
+            </TechFrame>
           </div>
 
           {/* Dominant Left Headline: DIGITAL (TechText interactive canvas) */}
