@@ -275,7 +275,7 @@ export default function Navbar() {
         />
       )}
 
-      <header className="sticky top-0 z-50 bg-[#101010]">
+      <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#0E0F10]">
         <nav className="mx-auto grid w-full max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-2.5 md:px-7">
           {/* Top-left: About & Work */}
           <div className="flex items-center justify-start gap-4 sm:gap-5">

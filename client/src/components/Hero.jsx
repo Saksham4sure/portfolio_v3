@@ -5,36 +5,21 @@ import { api } from '../lib/api.js';
 import { gsap, useGSAP } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
 
-const DIGITAL_LETTERS = Array.from('DIGITAL');
-const EXPERIENCES_LETTERS = Array.from('EXPERIENCES');
-
-const BASE_SX = 0.82;
-const BASE_SY = 1.48;
-const PULL_RADIUS_X = 280;
-const MAX_STRETCH_Y = 0.28;
-const MAX_SQUEEZE_X = 0.035;
-const MAX_PULL_Y = 8;
-const MAX_PULL_X = 4;
-const SPRING_STIFFNESS = 120;
-const SPRING_DAMPING = 15;
-
-const REST_TRANSFORM = `scale(${BASE_SX}, ${BASE_SY})`;
-
-function gaussianWindow(normDist) {
-  if (normDist >= 1) return 0;
-  const edge = 1 - normDist * normDist;
-  return Math.exp(-2.6 * normDist * normDist) * edge * edge;
+function Crosshair({ className = '' }) {
+  return (
+    <svg
+      viewBox="0 0 12 12"
+      fill="none"
+      aria-hidden="true"
+      className={`h-3 w-3 text-white/35 ${className}`}
+    >
+      <path d="M6 0.5V11.5M0.5 6H11.5" stroke="currentColor" strokeWidth="1" />
+    </svg>
+  );
 }
 
 export default function Hero() {
   const heroRef = useRef(null);
-  const stageRef = useRef(null);
-  const digitalWrapRef = useRef(null);
-  const imageBoxRef = useRef(null);
-  const xToRef = useRef(null);
-  const yToRef = useRef(null);
-  const pointerRef = useRef({ x: 0, y: 0, active: false });
-
   const { scrollTo } = useLenis();
   const [projectsWithImages, setProjectsWithImages] = useState([]);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -73,156 +58,16 @@ export default function Hero() {
   useGSAP(
     () => {
       gsap.from('.hero-fade', {
-        y: 14,
+        y: 12,
         opacity: 0,
         duration: 0.65,
         stagger: 0.05,
         ease: 'power3.out',
         clearProps: 'transform',
       });
-
-      if (imageBoxRef.current) {
-        xToRef.current = gsap.quickTo(imageBoxRef.current, 'x', {
-          duration: 0.55,
-          ease: 'power3.out',
-        });
-        yToRef.current = gsap.quickTo(imageBoxRef.current, 'y', {
-          duration: 0.55,
-          ease: 'power3.out',
-        });
-      }
-
-      const charNodes = Array.from(
-        digitalWrapRef.current?.querySelectorAll('[data-digital-char]') || []
-      );
-      const count = charNodes.length;
-      const curSy = new Float64Array(count).fill(BASE_SY);
-      const curSx = new Float64Array(count).fill(BASE_SX);
-      const curTy = new Float64Array(count).fill(0);
-      const curTx = new Float64Array(count).fill(0);
-      const velSy = new Float64Array(count);
-      const velSx = new Float64Array(count);
-      const velTy = new Float64Array(count);
-      const velTx = new Float64Array(count);
-      const tgtSy = new Float64Array(count).fill(BASE_SY);
-      const tgtSx = new Float64Array(count).fill(BASE_SX);
-      const tgtTy = new Float64Array(count).fill(0);
-      const tgtTx = new Float64Array(count).fill(0);
-
-      const tickPull = (_time, deltaTime) => {
-        const dt = Math.min((deltaTime || 16.67) / 1000, 0.04);
-        const dampFactor = Math.exp(-SPRING_DAMPING * dt);
-        const pointer = pointerRef.current;
-
-        if (pointer.active && digitalWrapRef.current) {
-          const rects = charNodes.map((el) => el.getBoundingClientRect());
-          for (let i = 0; i < count; i += 1) {
-            const rect = rects[i];
-            const cx = rect.left + rect.width / 2;
-            const cy = rect.top + rect.height / 2;
-            const rawDx = pointer.x - cx;
-            const rawDy = pointer.y - cy;
-            const horizDist = Math.abs(rawDx) / PULL_RADIUS_X;
-            const influence = gaussianWindow(horizDist);
-
-            tgtSy[i] = BASE_SY + influence * MAX_STRETCH_Y;
-            tgtSx[i] = BASE_SX - influence * MAX_SQUEEZE_X;
-            const clampedDy = Math.max(-1, Math.min(1, rawDy / 180));
-            tgtTy[i] = clampedDy * influence * MAX_PULL_Y;
-            tgtTx[i] = (rawDx / PULL_RADIUS_X) * influence * MAX_PULL_X;
-          }
-        } else {
-          tgtSy.fill(BASE_SY);
-          tgtSx.fill(BASE_SX);
-          tgtTy.fill(0);
-          tgtTx.fill(0);
-        }
-
-        for (let i = 0; i < count; i += 1) {
-          const dSy = tgtSy[i] - curSy[i];
-          const dSx = tgtSx[i] - curSx[i];
-          const dTy = tgtTy[i] - curTy[i];
-          const dTx = tgtTx[i] - curTx[i];
-
-          const isSettled =
-            Math.abs(dSy) < 0.0005 &&
-            Math.abs(dSx) < 0.0005 &&
-            Math.abs(dTy) < 0.02 &&
-            Math.abs(dTx) < 0.02 &&
-            Math.abs(velSy[i]) < 0.002 &&
-            Math.abs(velTy[i]) < 0.1;
-
-          if (isSettled) {
-            if (
-              curSy[i] !== tgtSy[i] ||
-              curSx[i] !== tgtSx[i] ||
-              curTy[i] !== tgtTy[i] ||
-              curTx[i] !== tgtTx[i]
-            ) {
-              curSy[i] = tgtSy[i];
-              curSx[i] = tgtSx[i];
-              curTy[i] = tgtTy[i];
-              curTx[i] = tgtTx[i];
-              velSy[i] = 0;
-              velSx[i] = 0;
-              velTy[i] = 0;
-              velTx[i] = 0;
-              if (
-                curSy[i] === BASE_SY &&
-                curSx[i] === BASE_SX &&
-                curTy[i] === 0 &&
-                curTx[i] === 0
-              ) {
-                charNodes[i].style.transform = REST_TRANSFORM;
-              }
-            }
-            continue;
-          }
-
-          velSy[i] = (velSy[i] + dSy * SPRING_STIFFNESS * dt) * dampFactor;
-          velSx[i] = (velSx[i] + dSx * SPRING_STIFFNESS * dt) * dampFactor;
-          velTy[i] = (velTy[i] + dTy * SPRING_STIFFNESS * dt) * dampFactor;
-          velTx[i] = (velTx[i] + dTx * SPRING_STIFFNESS * dt) * dampFactor;
-
-          curSy[i] += velSy[i] * dt;
-          curSx[i] += velSx[i] * dt;
-          curTy[i] += velTy[i] * dt;
-          curTx[i] += velTx[i] * dt;
-
-          charNodes[i].style.transform = `translate3d(${curTx[i].toFixed(2)}px, ${curTy[i].toFixed(
-            2
-          )}px, 0) scale(${curSx[i].toFixed(4)}, ${curSy[i].toFixed(4)})`;
-        }
-      };
-
-      gsap.ticker.add(tickPull);
-      return () => {
-        gsap.ticker.remove(tickPull);
-      };
     },
     { scope: heroRef }
   );
-
-  const handleStagePointerMove = (e) => {
-    if (e.pointerType === 'touch' || !stageRef.current || !xToRef.current || !yToRef.current) {
-      return;
-    }
-    const rect = stageRef.current.getBoundingClientRect();
-    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-    xToRef.current(nx * 14);
-    yToRef.current(ny * 10);
-
-    pointerRef.current.x = e.clientX;
-    pointerRef.current.y = e.clientY;
-    pointerRef.current.active = true;
-  };
-
-  const handleStagePointerLeave = () => {
-    xToRef.current?.(0);
-    yToRef.current?.(0);
-    pointerRef.current.active = false;
-  };
 
   const handleImageAction = () => {
     if (projectsWithImages.length > 1) {
@@ -236,104 +81,138 @@ export default function Hero() {
     <section
       id="hero"
       ref={heroRef}
-      className="relative flex min-h-[calc(100dvh-50px)] w-full flex-col justify-between overflow-x-clip bg-[#101010] pb-2 pt-0 text-[#D0CDCC] sm:pb-2.5"
+      className="relative flex min-h-[calc(100dvh-50px)] w-full flex-col justify-between overflow-x-clip bg-[#0E0F10] pb-3 pt-0 text-[#CBC7C1] sm:pb-4"
     >
-      {/* Subtle atmospheric film grain */}
-      <div aria-hidden="true" className="editorial-grain pointer-events-none absolute inset-0 z-0 opacity-[0.045]" />
-
-      {/* Center stage: CREATING / DIGITAL (stretch) / EXPERIENCES / centered floating image */}
+      {/* Subtle atmospheric film grain & warm ambient glow behind photo */}
       <div
-        ref={stageRef}
-        onPointerMove={handleStagePointerMove}
-        onPointerLeave={handleStagePointerLeave}
-        className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 pb-0 pt-3 sm:pt-5"
+        aria-hidden="true"
+        className="editorial-grain pointer-events-none absolute inset-0 z-0 opacity-[0.045]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_73%_34%,rgba(161,70,54,0.16),transparent_36%)]"
+      />
+
+      {/* Subtle architectural hairline grid & corner crosshairs */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 mx-auto hidden w-full max-w-[1600px] md:block"
       >
-        <div className="hero-fade relative flex w-full max-w-[1440px] flex-col items-center select-none">
-          {/* Top eyebrow title */}
-          <p className="font-condensed relative z-10 mb-0.5 inline-block origin-bottom scale-x-[0.76] scale-y-[1.24] text-center text-[clamp(2.1rem,min(6.2vw,10dvh),5.4rem)] font-normal leading-[0.78] tracking-[0.01em] text-[#D0CDCC] uppercase sm:mb-1">
-            CREATING
-          </p>
+        {/* Vertical grid lines */}
+        <div className="absolute inset-y-0 left-[9.8%] w-px bg-white/[0.05]" />
+        <div className="absolute inset-y-0 left-1/2 w-px bg-white/[0.04]" />
+        <div className="absolute inset-y-0 right-[9.8%] w-px bg-white/[0.05]" />
 
-          {/* Giant interactive DIGITAL layer + EXPERIENCES horizontal overlay + center image */}
-          <div className="relative flex w-full items-center justify-center py-0">
-            {/* Layer 1: Towering bold DIGITAL with Awwwards pulled stretch per character */}
-            <h1
-              ref={digitalWrapRef}
-              aria-label="Creating Digital Experiences"
-              className="font-condensed relative z-10 my-[0.17em] flex items-center justify-center text-[clamp(6.8rem,min(31vw,50dvh),28rem)] font-normal leading-[0.74] tracking-[0.005em] text-[#D0CDCC] uppercase"
-              style={{ WebkitTextStroke: '0.006em #D0CDCC', paintOrder: 'stroke fill' }}
+        {/* Horizontal grid lines */}
+        <div className="absolute inset-x-0 top-[14%] h-px bg-white/[0.05]" />
+        <div className="absolute inset-x-0 top-[53%] h-px bg-white/[0.05]" />
+        <div className="absolute inset-x-0 bottom-[12%] h-px bg-white/[0.05]" />
+
+        {/* Four corner registration crosshairs */}
+        <Crosshair className="absolute left-[9.8%] top-[14%] -translate-x-1/2 -translate-y-1/2" />
+        <Crosshair className="absolute right-[9.8%] top-[14%] translate-x-1/2 -translate-y-1/2" />
+        <Crosshair className="absolute bottom-[12%] left-[9.8%] -translate-x-1/2 translate-y-1/2" />
+        <Crosshair className="absolute bottom-[12%] right-[9.8%] translate-x-1/2 translate-y-1/2" />
+      </div>
+
+      {/* Main Hero Grid Composition */}
+      <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-center px-5 py-6 sm:px-8 md:px-[9.8%] md:py-4">
+        <div className="relative flex w-full flex-col">
+          {/* Top-left serif heading + Selected Work pill */}
+          <div className="hero-fade order-1 flex flex-wrap items-center gap-4 sm:gap-7 md:gap-10">
+            <p className="font-serif text-[clamp(2.4rem,min(5.6vw,9dvh),5.2rem)] font-normal leading-[0.86] tracking-[-0.015em] text-[#CBC7C1] uppercase">
+              CREATING
+            </p>
+
+            <span className="inline-flex items-center rounded-full border border-[#2B2828] bg-[#121213]/90 px-3.5 py-1.5 font-mono text-[8.5px] tracking-[0.14em] text-[#85817F] uppercase sm:text-[9.5px]">
+              SELECTED WORK // 2025
+            </span>
+          </div>
+
+          {/* Framed Workspace Photograph Card on upper-right (below headlines on mobile) */}
+          <div className="hero-fade order-4 mt-6 md:order-2 md:absolute md:right-[6.5%] md:top-[-5%] md:z-30 md:mt-0">
+            <button
+              type="button"
+              onClick={handleImageAction}
+              aria-label={
+                projectsWithImages.length > 1
+                  ? 'Cycle featured project screenshot'
+                  : 'Explore projects'
+              }
+              className="group block w-full max-w-[260px] cursor-pointer border border-[#2E2A29] bg-[#111010]/90 p-2.5 text-left transition-colors duration-200 hover:border-[#A14636]/75 focus-visible:border-[#A14636] focus-visible:outline-none sm:max-w-[280px] md:w-[min(21vw,272px)] md:p-3"
             >
-              {DIGITAL_LETTERS.map((char, idx) => (
-                <span
-                  key={idx}
-                  data-digital-char
-                  className="inline-block origin-center will-change-transform"
-                  style={{ transform: REST_TRANSFORM }}
-                >
-                  {char}
-                </span>
-              ))}
-            </h1>
-
-            {/* Layer 2: Tighter wide-tracked EXPERIENCES across DIGITAL, behind center image */}
-            <div
-              aria-hidden="true"
-              className="font-condensed pointer-events-none absolute inset-x-0 top-1/2 z-20 mx-auto flex w-[90vw] max-w-[min(81.5vw,70rem)] -translate-y-1/2 items-center justify-between text-[clamp(1.6rem,min(7.1vw,11.8dvh),6.3rem)] font-normal leading-none text-[#A96354] uppercase sm:w-[82vw]"
-              style={{ WebkitTextStroke: '0.01em #A96354', paintOrder: 'stroke fill' }}
-            >
-              {EXPERIENCES_LETTERS.map((char, idx) => (
-                <span key={idx} className="inline-block scale-x-[0.88] scale-y-[1.64]">
-                  {char}
-                </span>
-              ))}
-            </div>
-
-            {/* Layer 3: Centered floating image */}
-            <div className="absolute left-1/2 top-[43%] z-30 -translate-x-1/2 -translate-y-1/2">
-              <button
-                ref={imageBoxRef}
-                type="button"
-                onClick={handleImageAction}
-                aria-label={
-                  projectsWithImages.length > 1
-                    ? 'Cycle featured project screenshot'
-                    : 'Explore projects'
-                }
-                className="group block aspect-[1.03/1] w-[86px] cursor-pointer overflow-hidden border border-[#C9C5C2]/85 bg-[#101010] p-0 transition-colors duration-200 hover:border-[#A96354] focus-visible:border-[#A96354] focus-visible:outline-none sm:w-[156px] md:w-[184px] lg:w-[208px]"
-              >
+              <div className="mb-2 font-mono text-[7.5px] tracking-[0.11em] text-[#7E7A78] uppercase sm:text-[8px]">
+                KATHMANDU &bull; 27&deg; 41&apos;N &bull; 85&deg; 19&apos;E
+              </div>
+              <div className="aspect-square w-full overflow-hidden border border-[#252221] bg-[#161515]">
                 <img
                   src={activeMedia.src}
                   alt={activeMedia.alt}
-                  className="h-full w-full object-cover object-center"
+                  className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02]"
                 />
-              </button>
+              </div>
+              <div className="mt-1.5 text-right font-mono text-[7.5px] tracking-[0.11em] text-[#7E7A78] uppercase sm:text-[8px]">
+                01 // WORKSPACE &bull; ARCHIVE
+              </div>
+            </button>
+          </div>
+
+          {/* Dominant Left Headline: DIGITAL (no stretch effect) */}
+          <div className="hero-fade order-2 relative z-10 mt-3 md:mt-2">
+            <h1
+              aria-label="Creating Digital Experiences"
+              className="font-condensed text-[clamp(4.8rem,min(22.2vw,42dvh),22.5rem)] font-normal leading-[0.82] tracking-[0.005em] text-[#C8C5BF] uppercase select-none"
+            >
+              DIGITAL
+            </h1>
+          </div>
+
+          {/* Bottom Split Row: Left Creative Caption + Overlapping Terracotta EXPERIENCES */}
+          <div className="hero-fade order-3 relative z-20 mt-2 flex flex-col gap-3 md:-mt-[clamp(1.8rem,5.8dvh,3.8rem)] md:flex-row md:items-start md:justify-between md:gap-4">
+            <div className="pt-1 md:pt-[clamp(2.4rem,7.8dvh,4.8rem)]">
+              <p className="font-mono text-[8.5px] leading-[1.65] tracking-[0.11em] text-[#7E7A78] uppercase sm:text-[9.5px]">
+                FULL-STACK CREATIVE DEVELOPMENT &bull;
+                <br />
+                INTERACTIVE CRAFT
+              </p>
+            </div>
+
+            <div
+              aria-hidden="true"
+              className="font-condensed text-[clamp(3.4rem,min(15.8vw,27.5dvh),15.5rem)] font-normal leading-[0.82] tracking-[0.005em] text-[#A14636] uppercase select-none md:text-right"
+            >
+              EXPERIENCES
             </div>
           </div>
         </div>
       </div>
 
-      {/* Lower introduction + bottom status bar */}
+      {/* Bottom 3-column metadata bar */}
       <div className="relative z-10 mx-auto w-full max-w-[1600px] px-4 sm:px-6 md:px-7">
-        <div className="hero-fade mb-3 mt-3 flex flex-col items-center px-4 text-center sm:mb-4 sm:mt-4 sm:px-0">
-          <p className="max-w-[350px] text-[11px] leading-[1.5] font-normal text-[#85817F] sm:text-[12px]">
+        <div className="hero-fade grid grid-cols-1 items-end gap-4 sm:grid-cols-[1fr_auto_1fr]">
+          <div className="flex justify-start">
+            <DirectionalFlipButton
+              label="Available"
+              leadingDot
+              onClick={() => scrollTo('#contact')}
+              ariaLabel="Available — Jump to contact"
+              className="h-[28px] border-[#2B2828] px-3 sm:h-[30px] sm:px-3.5"
+              textClassName="font-mono text-[9.5px] font-normal tracking-[0.1em] text-[#A4A09E] uppercase sm:text-[10px]"
+            />
+          </div>
+
+          <p className="max-w-[360px] justify-self-center text-center text-[10.5px] leading-[1.45] font-normal text-[#7E7A78] sm:text-[11px]">
             Independent developer passionate about creating meaningful digital experiences that bring
             ideas to life.
           </p>
-        </div>
 
-        <div className="hero-fade flex items-center justify-between gap-4">
-          <DirectionalFlipButton
-            label="Available"
-            leadingDot
-            onClick={() => scrollTo('#contact')}
-            ariaLabel="Available — Jump to contact"
-            className="h-[28px] border-[#33302F] px-2.5 sm:h-[30px] sm:px-3"
-            textClassName="font-mono text-[9.5px] font-normal tracking-[0.1em] text-[#A4A09E] uppercase sm:text-[10px]"
-          />
-
-          <p className="font-mono text-[9.5px] leading-none font-normal tracking-[0.06em] text-[#77716E] uppercase sm:text-[10px]">
-            Based in Nepal &middot; GMT +5:45
-          </p>
+          <div className="justify-self-start text-left sm:justify-self-end sm:text-right">
+            <p className="font-mono text-[8.5px] leading-[1.55] font-normal tracking-[0.06em] text-[#77716E] uppercase sm:text-[9.5px]">
+              Based in Nepal &middot; GMT +5:45
+              <br />
+              27&deg; 43&apos; N | 85&deg; 19&apos; E
+            </p>
+          </div>
         </div>
       </div>
     </section>

@@ -1,29 +1,30 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #101010;
-  --color-primary: #d0cdcc;
+  --color-bg: #0e0f10;
+  --color-primary: #cbc7c1;
   --color-secondary: #85817f;
-  --color-accent: #a96354;
-  --color-accent-soft: #c48071;
-  --color-border: #33302f;
+  --color-accent: #a14636;
+  --color-accent-soft: #c46858;
+  --color-border: #2a2827;
   --color-muted: #77716e;
-  --color-dark: #101010;
+  --color-dark: #0e0f10;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Manrope", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-condensed: "League Gothic", "Arial Narrow", sans-serif;
   --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 :root {
-  --bg: #101010;
-  --primary: #d0cdcc;
+  --bg: #0e0f10;
+  --primary: #cbc7c1;
   --secondary: #85817f;
-  --accent: #a96354;
-  --accent-soft: #c48071;
-  --border-subtle: #33302f;
+  --accent: #a14636;
+  --accent-soft: #c46858;
+  --border-subtle: #2a2827;
   --muted: #77716e;
-  --dark: #101010;
+  --dark: #0e0f10;
 }
 
 html.lenis,
