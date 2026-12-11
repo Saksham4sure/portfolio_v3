@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import heroEditorialImg from '../assets/hero-editorial.jpg';
 import { useLenis } from '../context/LenisContext.jsx';
-import { api } from '../lib/api.js';
 import { gsap, useGSAP } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
+import { SOCIAL_LINKS } from './Navbar.jsx';
 import TechFrame from './TechFrame.jsx';
 import TechText from './TechText.jsx';
 
@@ -22,40 +22,11 @@ function Crosshair({ className = '' }) {
 
 export default function Hero() {
   const heroRef = useRef(null);
+  const photoStageRef = useRef(null);
+  const photoImgRef = useRef(null);
+  const sheenRef = useRef(null);
   const { scrollTo } = useLenis();
-  const [projectsWithImages, setProjectsWithImages] = useState([]);
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    api.projects
-      .list()
-      .then((data) => {
-        if (!active) return;
-        const withShots = (data.projects || []).filter((p) => Boolean(p.imageUrl?.trim()));
-        setProjectsWithImages(withShots);
-      })
-      .catch(() => {
-        // Fallback editorial image remains active if projects API is unavailable
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const activeMedia = useMemo(() => {
-    if (projectsWithImages.length > 0) {
-      const current = projectsWithImages[activeImageIndex % projectsWithImages.length];
-      return {
-        src: current.imageUrl,
-        alt: `${current.title} project screenshot`,
-      };
-    }
-    return {
-      src: heroEditorialImg,
-      alt: 'Minimalist studio desk in warm daylight with mechanical keyboard and ceramic cup',
-    };
-  }, [projectsWithImages, activeImageIndex]);
+  const [isImageFocused, setIsImageFocused] = useState(false);
 
   useGSAP(
     () => {
@@ -65,19 +36,78 @@ export default function Hero() {
         duration: 0.65,
         stagger: 0.05,
         ease: 'power3.out',
-        clearProps: 'transform',
+        clearProps: 'transform,opacity',
       });
     },
     { scope: heroRef }
   );
 
-  const handleImageAction = () => {
-    if (projectsWithImages.length > 1) {
-      setActiveImageIndex((prev) => (prev + 1) % projectsWithImages.length);
-      return;
+  const handlePhotoMove = (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const stage = photoStageRef.current;
+    const img = photoImgRef.current;
+    const sheen = sheenRef.current;
+    if (!stage || !img) return;
+
+    const r = stage.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;
+    const nx = (e.clientX - r.left) / r.width - 0.5;
+    const ny = (e.clientY - r.top) / r.height - 0.5;
+
+    gsap.to(stage, {
+      rotateX: -ny * 9,
+      rotateY: nx * 9,
+      transformPerspective: 900,
+      duration: 0.55,
+      ease: 'power3.out',
+      overwrite: 'auto',
+    });
+    gsap.to(img, {
+      x: -nx * 10,
+      y: -ny * 10,
+      scale: 1.06,
+      duration: 0.65,
+      ease: 'power3.out',
+      overwrite: 'auto',
+    });
+    if (sheen) {
+      sheen.style.background = `radial-gradient(220px circle at ${(nx + 0.5) * 100}% ${(ny + 0.5) * 100}%, rgba(255,245,238,0.16), transparent 65%)`;
     }
-    scrollTo('#projects');
   };
+
+  const resetPhotoTransform = () => {
+    const stage = photoStageRef.current;
+    const img = photoImgRef.current;
+    if (stage) {
+      gsap.to(stage, {
+        rotateX: 0,
+        rotateY: 0,
+        duration: 0.6,
+        ease: 'power3.out',
+        overwrite: 'auto',
+      });
+    }
+    if (img) {
+      gsap.to(img, {
+        x: 0,
+        y: 0,
+        scale: 1,
+        duration: 0.65,
+        ease: 'power3.out',
+        overwrite: 'auto',
+      });
+    }
+  };
+
+  const handleFrameHoverChange = (focused) => {
+    setIsImageFocused(focused);
+    if (!focused) resetPhotoTransform();
+  };
+
+  const focusDimClass = `transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+    isImageFocused ? 'opacity-35' : 'opacity-100'
+  }`;
 
   return (
     <section
@@ -85,14 +115,16 @@ export default function Hero() {
       ref={heroRef}
       className="relative flex min-h-[calc(100dvh-50px)] w-full flex-col justify-between overflow-x-clip bg-[#0E0F10] pb-3 pt-0 text-[#CBC7C1] sm:pb-4"
     >
-      {/* Subtle atmospheric film grain & warm ambient glow behind photo */}
+      {/* Subtle atmospheric film grain & warm ambient spotlight glow behind portrait card */}
       <div
         aria-hidden="true"
         className="editorial-grain pointer-events-none absolute inset-0 z-0 opacity-[0.045]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_73%_34%,rgba(161,70,54,0.16),transparent_36%)]"
+        className={`pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_73%_34%,rgba(161,70,54,0.24),transparent_40%)] transition-all duration-700 ease-out ${
+          isImageFocused ? 'scale-105 opacity-100' : 'scale-100 opacity-65'
+        }`}
       />
 
       {/* Subtle architectural hairline grid & corner crosshairs */}
@@ -122,43 +154,99 @@ export default function Hero() {
         <div className="relative flex w-full flex-col">
           {/* Top-left serif heading */}
           <div className="hero-fade order-1 flex items-center justify-between">
-            <p className="mb-1 font-serif text-[clamp(2.5rem,11.5vw,4.4rem)] font-normal leading-[0.86] tracking-[-0.015em] text-[#CBC7C1] italic md:text-[clamp(2.4rem,min(5.6vw,9dvh),5.2rem)]">
+            <p
+              className={`mb-1 font-serif text-[clamp(2.5rem,11.5vw,4.4rem)] font-normal leading-[0.86] tracking-[-0.015em] text-[#CBC7C1] italic md:text-[clamp(2.4rem,min(5.6vw,9dvh),5.2rem)] ${focusDimClass}`}
+            >
               Creating
             </p>
           </div>
 
-          {/* Framed Workspace Photograph Card on upper-right (full-width below headlines on mobile) */}
+          {/* Framed Portrait Card on upper-right (tall portrait on mobile, Awwwards focus hover on desktop) */}
           <div className="hero-fade order-4 mt-4 md:order-2 md:absolute md:right-[6.5%] md:top-[-5%] md:z-30 md:mt-0">
-            <TechFrame label="IMG" color="#CBC7C1" specks={16} className="w-full md:w-[min(21vw,272px)]">
-              <button
-                type="button"
-                onClick={handleImageAction}
-                aria-label={
-                  projectsWithImages.length > 1
-                    ? 'Cycle featured project screenshot'
-                    : 'Explore projects'
-                }
-                className="group block w-full cursor-pointer border border-[#2E2A29] bg-[#111010]/90 p-2.5 text-left transition-colors duration-200 hover:border-[#CBC7C1]/45 focus-visible:border-[#A14636] focus-visible:outline-none md:p-3"
+            <TechFrame
+              label="PORTRAIT"
+              color="#CBC7C1"
+              specks={16}
+              onHoverChange={handleFrameHoverChange}
+              className="w-full md:w-[min(21vw,272px)]"
+            >
+              <div
+                onPointerMove={handlePhotoMove}
+                onPointerLeave={resetPhotoTransform}
+                className={`border bg-[#111010]/95 p-2.5 text-left transition-[border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] md:p-3 ${
+                  isImageFocused
+                    ? 'border-[#CBC7C1]/50 shadow-[0_24px_65px_rgba(0,0,0,0.75)]'
+                    : 'border-[#2E2A29]'
+                }`}
               >
                 <div className="mb-2 flex items-center justify-between font-mono text-[8px] tracking-[0.11em] text-[#7E7A78] uppercase">
-                  <span>KATHMANDU &bull; 27&deg; 41&apos;N &bull; 85&deg; 19&apos;E</span>
+                  <span>KATHMANDU &bull; 27&deg; 41&apos;N</span>
+                  <span
+                    className={`transition-colors duration-300 ${
+                      isImageFocused ? 'text-[#A14636]' : 'text-[#5C5856]'
+                    }`}
+                  >
+                    {isImageFocused ? '● FOCUS' : "85° 19'E"}
+                  </span>
                 </div>
-                <div className="aspect-[16/10] w-full overflow-hidden border border-[#252221] bg-[#161515] md:aspect-square">
+
+                {/* Tall portrait crop on mobile (4:5), crisp square on desktop, smooth 3D parallax stage */}
+                <div
+                  ref={photoStageRef}
+                  className="relative aspect-[4/5] w-full overflow-hidden border border-[#252221] bg-[#161515] will-change-transform md:aspect-square"
+                >
                   <img
-                    src={activeMedia.src}
-                    alt={activeMedia.alt}
-                    className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+                    ref={photoImgRef}
+                    src={heroEditorialImg}
+                    alt="Saksham portrait preview"
+                    className={`h-full w-full object-cover object-center will-change-transform transition-[filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      isImageFocused
+                        ? 'grayscale-0 brightness-100 contrast-[1.04]'
+                        : 'grayscale-[42%] brightness-[0.88] contrast-[1.02]'
+                    }`}
+                  />
+                  {/* Smooth cursor-following specular sheen active only on hover */}
+                  <div
+                    ref={sheenRef}
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ease-out ${
+                      isImageFocused ? 'opacity-100' : 'opacity-0'
+                    }`}
                   />
                 </div>
-                <div className="mt-1.5 text-right font-mono text-[8px] tracking-[0.11em] text-[#7E7A78] uppercase">
-                  01 // WORKSPACE &bull; ARCHIVE
+
+                {/* Social links strip replacing project archive caption */}
+                <div
+                  data-social-strip="true"
+                  className="mt-2 flex items-center justify-between border-t border-white/[0.06] pt-2"
+                >
+                  <span className="font-mono text-[8px] tracking-[0.12em] text-[#7E7A78] uppercase">
+                    CONNECT
+                  </span>
+                  <div className="flex items-center gap-3 sm:gap-2.5">
+                    {SOCIAL_LINKS.map((item) => (
+                      <a
+                        key={item.name}
+                        href={item.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={item.name}
+                        title={item.name}
+                        className="text-[#85817F] transition-all duration-200 hover:-translate-y-0.5 hover:text-[#CBC7C1] focus-visible:text-[#CBC7C1] focus-visible:outline-none"
+                      >
+                        {item.icon}
+                      </a>
+                    ))}
+                  </div>
                 </div>
-              </button>
+              </div>
             </TechFrame>
           </div>
 
           {/* Dominant Left Headline: DIGITAL (TechText interactive canvas) */}
-          <div className="hero-fade order-2 relative z-10 mt-2 has-[[data-tech-floating='true']]:z-40 md:mt-2">
+          <div
+            className={`hero-fade order-2 relative z-10 mt-2 has-[[data-tech-floating='true']]:z-40 md:mt-2 ${focusDimClass}`}
+          >
             <h1 aria-label="Creating Digital Experiences" className="m-0 font-normal">
               <TechText
                 text="DIGITAL"
@@ -191,7 +279,9 @@ export default function Hero() {
           </div>
 
           {/* Bottom Split Row: Left Creative Caption + Overlapping Terracotta EXPERIENCES */}
-          <div className="hero-fade order-3 relative z-20 -mt-[0.95rem] flex flex-col gap-3 has-[[data-tech-floating='true']]:z-40 md:-mt-[clamp(1.8rem,5.8dvh,3.8rem)] md:flex-row md:items-start md:justify-between md:gap-4">
+          <div
+            className={`hero-fade order-3 relative z-20 -mt-[0.95rem] flex flex-col gap-3 has-[[data-tech-floating='true']]:z-40 md:-mt-[clamp(1.8rem,5.8dvh,3.8rem)] md:flex-row md:items-start md:justify-between md:gap-4 ${focusDimClass}`}
+          >
             <div className="order-2 border-y border-white/[0.06] py-2 md:order-1 md:border-y-0 md:py-0 md:pt-[clamp(2.4rem,7.8dvh,4.8rem)]">
               <p className="font-mono text-[9px] leading-[1.6] tracking-[0.11em] text-[#7E7A78] uppercase sm:text-[9.5px]">
                 FULL-STACK CREATIVE DEVELOPMENT &bull;
@@ -234,7 +324,7 @@ export default function Hero() {
       </div>
 
       {/* Bottom 3-column metadata bar */}
-      <div className="relative z-10 mx-auto w-full max-w-[1600px] px-6 sm:px-8 md:px-7">
+      <div className={`relative z-10 mx-auto w-full max-w-[1600px] px-6 sm:px-8 md:px-7 ${focusDimClass}`}>
         <div className="hero-fade grid grid-cols-2 items-end gap-x-3 gap-y-4 sm:grid-cols-[1fr_auto_1fr]">
           <div className="order-2 flex justify-start sm:order-1">
             <DirectionalFlipButton

@@ -44,13 +44,25 @@ export default function TechFrame({
   dashGap = 3,
   strokeWidth = 1.5,
   targetSelector = 'img',
+  ignoreSelector = '[data-social-strip], a',
+  onHoverChange,
   className = '',
   style = {},
 }) {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const propsRef = useRef({});
-  propsRef.current = { label, color, specks, dashLength, dashGap, strokeWidth, targetSelector };
+  propsRef.current = {
+    label,
+    color,
+    specks,
+    dashLength,
+    dashGap,
+    strokeWidth,
+    targetSelector,
+    ignoreSelector,
+    onHoverChange,
+  };
 
   useEffect(() => {
     const container = containerRef.current;
@@ -160,7 +172,10 @@ export default function TechFrame({
         pointer.x = clientX - rect.left;
         pointer.y = clientY - rect.top;
       }
-      pointer.hovered = nextHovered;
+      if (pointer.hovered !== nextHovered) {
+        pointer.hovered = nextHovered;
+        propsRef.current.onHoverChange?.(nextHovered);
+      }
       if (nextHovered) {
         container.setAttribute('data-cursor', 'selection');
       } else {
@@ -173,9 +188,11 @@ export default function TechFrame({
         setHoveredState(false);
         return;
       }
+      const p = propsRef.current;
       const topEl = document.elementFromPoint(e.clientX, e.clientY);
-      const inside = Boolean(topEl && (topEl === container || container.contains(topEl)));
-      setHoveredState(inside, e.clientX, e.clientY);
+      const insideCard = Boolean(topEl && (topEl === container || container.contains(topEl)));
+      const ignored = Boolean(insideCard && p.ignoreSelector && topEl.closest(p.ignoreSelector));
+      setHoveredState(insideCard && !ignored, e.clientX, e.clientY);
     };
 
     const onPointerLeaveWindow = () => setHoveredState(false);
@@ -358,6 +375,7 @@ export default function TechFrame({
       destroyed = true;
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      if (pointer.hovered) propsRef.current.onHoverChange?.(false);
       container.removeAttribute('data-cursor');
       window.removeEventListener('pointermove', onPointerMove, true);
       document.removeEventListener('mouseout', onPointerLeaveWindow);

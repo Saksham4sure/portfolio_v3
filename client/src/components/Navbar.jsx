@@ -6,7 +6,7 @@ import { gsap } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
 import WaveFlipText from './WaveFlipText.jsx';
 
-const SOCIAL_LINKS = [
+export const SOCIAL_LINKS = [
   {
     name: 'Instagram',
     href: 'https://www.instagram.com/aintwiz/',
