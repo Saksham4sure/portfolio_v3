@@ -159,7 +159,7 @@ export default function Hero() {
           {/* Top-left serif heading */}
           <div className="hero-fade pointer-events-none relative z-10 order-1 flex items-center justify-between">
             <p
-              className={`pointer-events-auto mb-1 font-serif text-[clamp(2.5rem,11.5vw,4.4rem)] font-normal leading-[0.86] tracking-[-0.015em] text-[#CBC7C1] italic md:text-[clamp(2.4rem,min(5.6vw,9dvh),5.2rem)] ${headlineDimClass}`}
+              className={`pointer-events-auto mb-1 pb-2.5 font-serif text-[clamp(2.5rem,11.5vw,4.4rem)] font-normal leading-[0.86] tracking-[-0.015em] text-[#CBC7C1] italic md:pb-3.5 md:text-[clamp(2.4rem,min(5.6vw,9dvh),5.2rem)] ${headlineDimClass}`}
             >
               Exploring
             </p>
@@ -281,7 +281,7 @@ export default function Hero() {
                 guides={false}
                 sweep
                 speed={1}
-                className="font-condensed w-fit text-[clamp(4.2rem,37.5vw,10.5rem)] leading-[0.82] uppercase md:text-[clamp(4.8rem,min(22.2vw,42dvh),22.5rem)]"
+                className="font-condensed w-fit text-[clamp(3.6rem,31vw,9rem)] leading-[0.82] uppercase md:text-[clamp(4.2rem,min(18.5vw,36dvh),18.8rem)]"
               />
             </h1>
           </div>
