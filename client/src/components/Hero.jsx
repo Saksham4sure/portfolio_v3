@@ -4,6 +4,7 @@ import { useLenis } from '../context/LenisContext.jsx';
 import { api } from '../lib/api.js';
 import { gsap, useGSAP } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
+import TechText from './TechText.jsx';
 
 function Crosshair({ className = '' }) {
   return (
@@ -120,8 +121,8 @@ export default function Hero() {
         <div className="relative flex w-full flex-col">
           {/* Top-left serif heading */}
           <div className="hero-fade order-1 flex items-center justify-between">
-            <p className="font-serif text-[clamp(2.5rem,11.5vw,4.4rem)] font-normal leading-[0.86] tracking-[-0.015em] text-[#CBC7C1] uppercase md:text-[clamp(2.4rem,min(5.6vw,9dvh),5.2rem)]">
-              CREATING
+            <p className="mb-1 font-serif text-[clamp(2.5rem,11.5vw,4.4rem)] font-normal leading-[0.86] tracking-[-0.015em] text-[#CBC7C1] italic md:text-[clamp(2.4rem,min(5.6vw,9dvh),5.2rem)]">
+              Creating
             </p>
           </div>
 
@@ -153,13 +154,36 @@ export default function Hero() {
             </button>
           </div>
 
-          {/* Dominant Left Headline: DIGITAL (no stretch effect) */}
+          {/* Dominant Left Headline: DIGITAL (TechText interactive canvas) */}
           <div className="hero-fade order-2 relative z-10 mt-2 md:mt-2">
-            <h1
-              aria-label="Creating Digital Experiences"
-              className="font-condensed text-[clamp(4.2rem,37.5vw,10.5rem)] font-normal leading-[0.82] tracking-[0.005em] text-[#C8C5BF] uppercase select-none md:text-[clamp(4.8rem,min(22.2vw,42dvh),22.5rem)]"
-            >
-              DIGITAL
+            <h1 aria-label="Creating Digital Experiences" className="m-0 font-normal">
+              <TechText
+                text="DIGITAL"
+                fontSize="auto"
+                fontWeight={400}
+                letterSpacing="0.005em"
+                color="#C8C5BF"
+                accentColor="#A14636"
+                align="left"
+                reach={175}
+                softness={0.7}
+                dashLength={5}
+                dashGap={3}
+                strokeWidth={1.5}
+                reveal="letter"
+                specks={15}
+                selection
+                labels
+                draggable
+                bounce={0.45}
+                clickKick
+                intro="metrics"
+                introDuration={1.0}
+                guides={false}
+                sweep
+                speed={1}
+                className="font-condensed w-fit text-[clamp(4.2rem,37.5vw,10.5rem)] leading-[0.82] uppercase md:text-[clamp(4.8rem,min(22.2vw,42dvh),22.5rem)]"
+              />
             </h1>
           </div>
 
@@ -173,11 +197,34 @@ export default function Hero() {
               </p>
             </div>
 
-            <div
-              aria-hidden="true"
-              className="order-1 self-end font-condensed text-[clamp(3rem,21.5vw,6.8rem)] font-normal leading-[0.82] tracking-[0.005em] text-[#A14636] uppercase select-none md:order-2 md:self-auto md:text-right md:text-[clamp(3.4rem,min(15.8vw,27.5dvh),15.5rem)]"
-            >
-              EXPERIENCES
+            <div className="order-1 self-end md:order-2 md:self-auto">
+              <TechText
+                text="EXPERIENCES"
+                fontSize="auto"
+                fontWeight={400}
+                letterSpacing="0.005em"
+                color="#A14636"
+                accentColor="#CBC7C1"
+                align="right"
+                reach={155}
+                softness={0.7}
+                dashLength={5}
+                dashGap={3}
+                strokeWidth={1.5}
+                reveal="letter"
+                specks={12}
+                selection
+                labels
+                draggable
+                bounce={0.45}
+                clickKick
+                intro="metrics"
+                introDuration={1.15}
+                guides={false}
+                sweep
+                speed={0.95}
+                className="font-condensed w-fit text-[clamp(3rem,21.5vw,6.8rem)] leading-[0.82] uppercase md:text-right md:text-[clamp(3.4rem,min(15.8vw,27.5dvh),15.5rem)]"
+              />
             </div>
           </div>
         </div>

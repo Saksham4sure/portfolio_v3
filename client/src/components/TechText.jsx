@@ -1,0 +1,1271 @@
+import { useEffect, useRef } from 'react';
+
+const DEFAULT_FONT =
+  '"DM Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+
+const PAD_X = 48;
+const PAD_Y = 52;
+const ALPHA_THRESHOLD = 128;
+
+function clamp(val, min, max) {
+  return Math.max(min, Math.min(max, val));
+}
+
+function smoothstep(edge0, edge1, x) {
+  if (edge0 === edge1) return x >= edge1 ? 1 : 0;
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function parseHexOrRgb(colorStr) {
+  if (!colorStr || typeof document === 'undefined') return [208, 205, 204];
+  const s = colorStr.trim();
+  if (s.startsWith('#')) {
+    const hex = s.slice(1);
+    if (hex.length === 3) {
+      return [
+        parseInt(hex[0] + hex[0], 16),
+        parseInt(hex[1] + hex[1], 16),
+        parseInt(hex[2] + hex[2], 16),
+      ];
+    }
+    if (hex.length >= 6) {
+      return [
+        parseInt(hex.slice(0, 2), 16),
+        parseInt(hex.slice(2, 4), 16),
+        parseInt(hex.slice(4, 6), 16),
+      ];
+    }
+  }
+  const m = s.match(/rgba?\((\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
+  if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
+  return [208, 205, 204];
+}
+
+function lerpColor(rgbA, rgbB, t) {
+  const k = clamp(t, 0, 1);
+  const r = Math.round(rgbA[0] + (rgbB[0] - rgbA[0]) * k);
+  const g = Math.round(rgbA[1] + (rgbB[1] - rgbA[1]) * k);
+  const b = Math.round(rgbA[2] + (rgbB[2] - rgbA[2]) * k);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+function parseLetterSpacingPx(letterSpacing, fontSize) {
+  if (typeof letterSpacing === 'number') return letterSpacing;
+  const str = String(letterSpacing || '0').trim();
+  if (str === 'normal') return 0;
+  if (str.endsWith('em')) return parseFloat(str) * fontSize;
+  if (str.endsWith('rem')) return parseFloat(str) * 16;
+  if (str.endsWith('px')) return parseFloat(str);
+  const n = parseFloat(str);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/**
+ * Perpendicular distance from point P to line segment AB for contour simplification.
+ */
+function pointToSegDist(p, a, b) {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) return Math.hypot(p[0] - a[0], p[1] - a[1]);
+  const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / lenSq;
+  const projX = a[0] + t * dx;
+  const projY = a[1] + t * dy;
+  return Math.hypot(p[0] - projX, p[1] - projY);
+}
+
+function simplifyClosedLoop(points, tolerance) {
+  if (points.length <= 4) return points;
+  const kept = [];
+  let last = points[0];
+  kept.push(last);
+  for (let i = 1; i < points.length - 1; i += 1) {
+    const next = points[i + 1];
+    if (pointToSegDist(points[i], last, next) > tolerance) {
+      kept.push(points[i]);
+      last = points[i];
+    }
+  }
+  kept.push(points[points.length - 1]);
+  return kept.length >= 3 ? kept : points;
+}
+
+/**
+ * Extracts closed vector contour loops (outer + inner holes) from an offscreen
+ * Canvas glyph mask using Marching Squares with sub-pixel alpha interpolation.
+ */
+function extractGlyphContours(char, fontStr, sampleFontSize) {
+  if (!char || !char.trim()) {
+    return { loops: [], tightBox: null };
+  }
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.font = fontStr;
+  const metrics = ctx.measureText(char);
+
+  const asc = metrics.actualBoundingBoxAscent || sampleFontSize * 0.8;
+  const desc = metrics.actualBoundingBoxDescent || sampleFontSize * 0.2;
+  const left = Math.max(metrics.actualBoundingBoxLeft || 0, 0);
+  const right = metrics.actualBoundingBoxRight || metrics.width || sampleFontSize * 0.6;
+
+  const pad = 4;
+  const w = Math.ceil(left + right) + pad * 2;
+  const h = Math.ceil(asc + desc) + pad * 2;
+  if (w <= pad * 2 || h <= pad * 2) {
+    return { loops: [], tightBox: null };
+  }
+
+  canvas.width = w;
+  canvas.height = h;
+  ctx.font = fontStr;
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#fff';
+  const originX = pad + left;
+  const originY = pad + asc;
+  ctx.fillText(char, originX, originY);
+
+  const img = ctx.getImageData(0, 0, w, h).data;
+  const alpha = (x, y) => {
+    if (x < 0 || y < 0 || x >= w || y >= h) return 0;
+    return img[(y * w + x) * 4 + 3];
+  };
+
+  let minX = w;
+  let minY = h;
+  let maxX = 0;
+  let maxY = 0;
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      if (alpha(x, y) >= ALPHA_THRESHOLD) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (minX > maxX || minY > maxY) {
+    return { loops: [], tightBox: null };
+  }
+
+  // Unique integer key per grid edge (dir: 0=horizontal, 1=vertical)
+  const stride = w + 1;
+  const hKey = (gx, gy) => gy * stride + gx;
+  const vKey = (gx, gy) => (h + 2) * stride + gy * stride + gx;
+
+  const interp = (a0, a1) => {
+    const diff = a1 - a0;
+    if (Math.abs(diff) < 1e-3) return 0.5;
+    return clamp((ALPHA_THRESHOLD - a0) / diff, 0.02, 0.98);
+  };
+
+  const segments = [];
+  for (let y = -1; y < h; y += 1) {
+    for (let x = -1; x < w; x += 1) {
+      const a0 = alpha(x, y);
+      const a1 = alpha(x + 1, y);
+      const a2 = alpha(x + 1, y + 1);
+      const a3 = alpha(x, y + 1);
+
+      const b0 = a0 >= ALPHA_THRESHOLD ? 1 : 0;
+      const b1 = a1 >= ALPHA_THRESHOLD ? 1 : 0;
+      const b2 = a2 >= ALPHA_THRESHOLD ? 1 : 0;
+      const b3 = a3 >= ALPHA_THRESHOLD ? 1 : 0;
+      const idx = (b0 << 3) | (b1 << 2) | (b2 << 1) | b3;
+      if (idx === 0 || idx === 15) continue;
+
+      const top = [x + interp(a0, a1) - originX, y - originY, hKey(x, y)];
+      const rightPt = [x + 1 - originX, y + interp(a1, a2) - originY, vKey(x + 1, y)];
+      const bottom = [x + interp(a3, a2) - originX, y + 1 - originY, hKey(x, y + 1)];
+      const leftPt = [x - originX, y + interp(a0, a3) - originY, vKey(x, y)];
+
+      const addSeg = (pA, pB) => segments.push([pA, pB]);
+
+      switch (idx) {
+        case 1:
+          addSeg(leftPt, bottom);
+          break;
+        case 2:
+          addSeg(bottom, rightPt);
+          break;
+        case 3:
+          addSeg(leftPt, rightPt);
+          break;
+        case 4:
+          addSeg(top, rightPt);
+          break;
+        case 5: {
+          const avg = (a0 + a1 + a2 + a3) * 0.25;
+          if (avg >= ALPHA_THRESHOLD) {
+            addSeg(leftPt, top);
+            addSeg(bottom, rightPt);
+          } else {
+            addSeg(leftPt, bottom);
+            addSeg(top, rightPt);
+          }
+          break;
+        }
+        case 6:
+          addSeg(top, bottom);
+          break;
+        case 7:
+          addSeg(leftPt, top);
+          break;
+        case 8:
+          addSeg(leftPt, top);
+          break;
+        case 9:
+          addSeg(top, bottom);
+          break;
+        case 10: {
+          const avg = (a0 + a1 + a2 + a3) * 0.25;
+          if (avg >= ALPHA_THRESHOLD) {
+            addSeg(top, rightPt);
+            addSeg(leftPt, bottom);
+          } else {
+            addSeg(leftPt, top);
+            addSeg(bottom, rightPt);
+          }
+          break;
+        }
+        case 11:
+          addSeg(top, rightPt);
+          break;
+        case 12:
+          addSeg(leftPt, rightPt);
+          break;
+        case 13:
+          addSeg(bottom, rightPt);
+          break;
+        case 14:
+          addSeg(leftPt, bottom);
+          break;
+        default:
+          break;
+      }
+    }
+  }
+
+  // Chain undirected edge segments into closed vector loops
+  const adj = new Map();
+  for (let i = 0; i < segments.length; i += 1) {
+    const [pA, pB] = segments[i];
+    if (!adj.has(pA[2])) adj.set(pA[2], []);
+    if (!adj.has(pB[2])) adj.set(pB[2], []);
+    adj.get(pA[2]).push({ segIdx: i, to: pB });
+    adj.get(pB[2]).push({ segIdx: i, to: pA });
+  }
+
+  const used = new Uint8Array(segments.length);
+  const loops = [];
+  for (let i = 0; i < segments.length; i += 1) {
+    if (used[i]) continue;
+    used[i] = 1;
+    const [startPt, secondPt] = segments[i];
+    const loop = [[startPt[0], startPt[1]], [secondPt[0], secondPt[1]]];
+    let currKey = secondPt[2];
+    const startKey = startPt[2];
+
+    while (currKey !== startKey) {
+      const neighbors = adj.get(currKey);
+      if (!neighbors) break;
+      let nextStep = null;
+      for (let j = 0; j < neighbors.length; j += 1) {
+        if (!used[neighbors[j].segIdx]) {
+          nextStep = neighbors[j];
+          break;
+        }
+      }
+      if (!nextStep) break;
+      used[nextStep.segIdx] = 1;
+      currKey = nextStep.to[2];
+      if (currKey !== startKey) {
+        loop.push([nextStep.to[0], nextStep.to[1]]);
+      }
+    }
+
+    if (loop.length >= 3) {
+      loops.push(simplifyClosedLoop(loop, 0.22));
+    }
+  }
+
+  return {
+    loops,
+    tightBox: {
+      x: minX - originX,
+      y: minY - originY,
+      w: maxX - minX + 1,
+      h: maxY - minY + 1,
+    },
+  };
+}
+
+function buildPathFromLoops(loops, scale) {
+  const path = new Path2D();
+  for (let i = 0; i < loops.length; i += 1) {
+    const pts = loops[i];
+    if (pts.length < 3) continue;
+    path.moveTo(pts[0][0] * scale, pts[0][1] * scale);
+    for (let j = 1; j < pts.length; j += 1) {
+      path.lineTo(pts[j][0] * scale, pts[j][1] * scale);
+    }
+    path.closePath();
+  }
+  return path;
+}
+
+/**
+ * Interactive blueprint-style wordmark recreating React Bits Tech Text:
+ * - Solid fill transitions into dashed vector glyph silhouettes on pointer proximity
+ * - Selection box, measurement labels, metric guides, and animated square specks
+ * - Per-character spring physics for drag-and-release and click-kick neighbor ripples
+ */
+export default function TechText({
+  text = 'React Bits',
+  fontFamily = '',
+  fontSize = 150,
+  fontWeight = 700,
+  letterSpacing = '-0.02em',
+  color = '',
+  accentColor = '#A14636',
+  align = 'left',
+  reach = 170,
+  softness = 0.7,
+  dashLength = 4,
+  dashGap = 2,
+  strokeWidth = 1.5,
+  reveal = 'letter',
+  specks = 15,
+  selection = true,
+  labels = true,
+  draggable = true,
+  bounce = 0.45,
+  clickKick = true,
+  intro = 'metrics',
+  introDuration = 1.1,
+  guides = false,
+  sweep = true,
+  speed = 1,
+  className = '',
+  style = {},
+}) {
+  const containerRef = useRef(null);
+  const measureRef = useRef(null);
+  const canvasRef = useRef(null);
+  const compCanvasRef = useRef(null);
+
+  const propsRef = useRef({});
+  propsRef.current = {
+    text,
+    fontFamily,
+    fontSize,
+    fontWeight,
+    letterSpacing,
+    color,
+    accentColor,
+    align,
+    reach,
+    softness,
+    dashLength,
+    dashGap,
+    strokeWidth,
+    reveal,
+    specks,
+    selection,
+    labels,
+    draggable,
+    bounce,
+    clickKick,
+    intro,
+    introDuration,
+    guides,
+    sweep,
+    speed,
+  };
+
+  useEffect(() => {
+    const container = containerRef.current;
+    const measureEl = measureRef.current;
+    const canvas = canvasRef.current;
+    if (!container || !measureEl || !canvas) return undefined;
+
+    if (!compCanvasRef.current) {
+      compCanvasRef.current = document.createElement('canvas');
+    }
+    const compCanvas = compCanvasRef.current;
+    const ctx = canvas.getContext('2d');
+    const compCtx = compCanvas.getContext('2d');
+
+    let rafId = 0;
+    let destroyed = false;
+    let layout = null;
+    let glyphs = [];
+    let speckParticles = [];
+    let selBox = { x: 0, y: 0, w: 0, h: 0, alpha: 0 };
+
+    const pointer = {
+      x: 0,
+      y: 0,
+      inside: false,
+      activeIdx: -1,
+      dragIdx: -1,
+      dragStartX: 0,
+      dragStartY: 0,
+      baseGlyphX: 0,
+      baseGlyphY: 0,
+      movedDist: 0,
+      lastMoveAt: 0,
+    };
+
+    const startTime = performance.now();
+
+    function initSpecks(count) {
+      const n = Math.max(0, Math.round(count));
+      speckParticles = Array.from({ length: n }, () => ({
+        rx: Math.random(),
+        ry: Math.random(),
+        vx: (Math.random() - 0.5) * 24,
+        vy: (Math.random() - 0.5) * 24,
+        size: 2 + Math.random() * 2,
+        phase: Math.random() * Math.PI * 2,
+        life: Math.random(),
+        accent: Math.random() > 0.35,
+      }));
+    }
+
+    initSpecks(propsRef.current.specks);
+
+    function rebuildLayout() {
+      if (destroyed) return;
+      const p = propsRef.current;
+      const rect = container.getBoundingClientRect();
+      if (rect.width < 4 || rect.height < 4) return;
+
+      const computed = getComputedStyle(measureEl);
+      const resolvedFontFamily = p.fontFamily || computed.fontFamily || DEFAULT_FONT;
+      const resolvedFontWeight = p.fontWeight ?? (computed.fontWeight || 700);
+      const resolvedColorStr = p.color || computed.color || '#D0CDCC';
+      const resolvedColorRgb = parseHexOrRgb(resolvedColorStr);
+      const resolvedAccentRgb = parseHexOrRgb(p.accentColor || '#A14636');
+
+      let resolvedFontSize;
+      if (typeof p.fontSize === 'number') {
+        resolvedFontSize = p.fontSize;
+      } else if (p.fontSize && p.fontSize !== 'auto') {
+        resolvedFontSize = parseFloat(p.fontSize) || parseFloat(computed.fontSize) || 120;
+      } else {
+        resolvedFontSize = parseFloat(computed.fontSize) || 120;
+      }
+
+      const lsStr = p.letterSpacing ?? computed.letterSpacing ?? '0px';
+      const buildFont = (sz) => `${resolvedFontWeight} ${sz}px ${resolvedFontFamily}`;
+
+      // If numeric fontSize was passed, scale down smoothly when container is narrower
+      const chars = Array.from(String(p.text || ''));
+      const measureTotalWidth = (sz) => {
+        ctx.font = buildFont(sz);
+        const lsPx = parseLetterSpacingPx(lsStr, sz);
+        let sum = 0;
+        for (let i = 0; i < chars.length; i += 1) {
+          sum += ctx.measureText(chars[i]).width;
+          if (i < chars.length - 1) sum += lsPx;
+        }
+        return sum;
+      };
+
+      if (typeof p.fontSize === 'number') {
+        const rawW = measureTotalWidth(resolvedFontSize);
+        if (rawW > rect.width && rawW > 0) {
+          resolvedFontSize = Math.max(18, resolvedFontSize * (rect.width / rawW));
+        }
+      }
+
+      const fontStr = buildFont(resolvedFontSize);
+      const lsPx = parseLetterSpacingPx(lsStr, resolvedFontSize);
+      ctx.font = fontStr;
+
+      const mSample = ctx.measureText('HgX');
+      const fontAscent = mSample.actualBoundingBoxAscent || resolvedFontSize * 0.76;
+      const fontDescent = mSample.actualBoundingBoxDescent || resolvedFontSize * 0.12;
+      const xHeight = ctx.measureText('x').actualBoundingBoxAscent || fontAscent * 0.54;
+
+      const charMetrics = chars.map((ch) => {
+        const tm = ctx.measureText(ch);
+        return { ch, advance: tm.width };
+      });
+      const totalWidth =
+        charMetrics.reduce((acc, item) => acc + item.advance, 0) +
+        Math.max(0, chars.length - 1) * lsPx;
+
+      let startX = 0;
+      if (p.align === 'center') startX = (rect.width - totalWidth) / 2;
+      else if (p.align === 'right') startX = rect.width - totalWidth;
+
+      const baselineY = (rect.height + fontAscent - fontDescent) / 2;
+
+      const sampleFontSize = clamp(resolvedFontSize, 96, 170);
+      const sampleScale = resolvedFontSize / sampleFontSize;
+      const sampleFontStr = buildFont(sampleFontSize);
+
+      const prevGlyphs = glyphs;
+      glyphs = [];
+      let cursorX = startX;
+
+      for (let i = 0; i < chars.length; i += 1) {
+        const ch = chars[i];
+        const advance = charMetrics[i].advance;
+        const { loops, tightBox } = extractGlyphContours(ch, sampleFontStr, sampleFontSize);
+        const path = buildPathFromLoops(loops, sampleScale);
+        const box = tightBox
+          ? {
+              x: tightBox.x * sampleScale,
+              y: tightBox.y * sampleScale,
+              w: tightBox.w * sampleScale,
+              h: tightBox.h * sampleScale,
+            }
+          : {
+              x: 0,
+              y: -fontAscent,
+              w: Math.max(advance, 8),
+              h: fontAscent,
+            };
+
+        const prev = prevGlyphs[i];
+        glyphs.push({
+          ch,
+          index: i,
+          x: cursorX,
+          y: baselineY,
+          advance,
+          box,
+          path,
+          ox: prev ? prev.ox : 0,
+          oy: prev ? prev.oy : 0,
+          vx: prev ? prev.vx : 0,
+          vy: prev ? prev.vy : 0,
+          reveal: prev ? prev.reveal : 0,
+          kickGlow: prev ? prev.kickGlow : 0,
+          rippleDelay: 0,
+          rippleImpulse: 0,
+        });
+
+        cursorX += advance + lsPx;
+      }
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cw = Math.ceil(rect.width + PAD_X * 2);
+      const ch = Math.ceil(rect.height + PAD_Y * 2);
+      canvas.width = Math.ceil(cw * dpr);
+      canvas.height = Math.ceil(ch * dpr);
+      canvas.style.width = `${cw}px`;
+      canvas.style.height = `${ch}px`;
+      compCanvas.width = canvas.width;
+      compCanvas.height = canvas.height;
+
+      layout = {
+        width: rect.width,
+        height: rect.height,
+        cw,
+        ch,
+        dpr,
+        fontStr,
+        fontSize: resolvedFontSize,
+        fontAscent,
+        fontDescent,
+        xHeight,
+        baselineY,
+        totalWidth,
+        startX,
+        colorStr: resolvedColorStr,
+        colorRgb: resolvedColorRgb,
+        accentStr: p.accentColor || '#A14636',
+        accentRgb: resolvedAccentRgb,
+      };
+    }
+
+    function toLocalCoords(clientX, clientY) {
+      const rect = container.getBoundingClientRect();
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top,
+        inRect:
+          clientX >= rect.left - propsRef.current.reach &&
+          clientX <= rect.right + propsRef.current.reach &&
+          clientY >= rect.top - propsRef.current.reach &&
+          clientY <= rect.bottom + propsRef.current.reach,
+      };
+    }
+
+    function isBlockedByHigherLayer(clientX, clientY) {
+      const topEl = document.elementFromPoint(clientX, clientY);
+      if (!topEl) return false;
+      const topTech = topEl.closest('[data-tech-text]');
+      if (topTech && topTech !== container) return true;
+      if (topEl === container || topEl === canvas || container.contains(topEl)) return false;
+      // Block if a higher-z interactive control (e.g. photo card, navbar) sits under pointer
+      return Boolean(topEl.closest('button, a, header, [role="button"], input, textarea'));
+    }
+
+    function hitTestGlyph(lx, ly) {
+      let hitIdx = -1;
+      let bestDist = Infinity;
+      for (let i = 0; i < glyphs.length; i += 1) {
+        const g = glyphs[i];
+        if (!g.ch.trim()) continue;
+        const gx0 = g.x + g.ox + g.box.x - 4;
+        const gy0 = g.y + g.oy + g.box.y - 4;
+        const gx1 = gx0 + g.box.w + 8;
+        const gy1 = gy0 + g.box.h + 8;
+        if (lx >= gx0 && lx <= gx1 && ly >= gy0 && ly <= gy1) {
+          const cx = (gx0 + gx1) * 0.5;
+          const cy = (gy0 + gy1) * 0.5;
+          const d = Math.hypot(lx - cx, ly - cy);
+          if (d < bestDist) {
+            bestDist = d;
+            hitIdx = i;
+          }
+        }
+      }
+      return hitIdx;
+    }
+
+    function findNearestGlyph(lx, ly, maxDist) {
+      let bestIdx = -1;
+      let bestDist = maxDist;
+      for (let i = 0; i < glyphs.length; i += 1) {
+        const g = glyphs[i];
+        if (!g.ch.trim()) continue;
+        const gx0 = g.x + g.ox + g.box.x;
+        const gy0 = g.y + g.oy + g.box.y;
+        const gx1 = gx0 + g.box.w;
+        const gy1 = gy0 + g.box.h;
+        const dx = lx < gx0 ? gx0 - lx : lx > gx1 ? lx - gx1 : 0;
+        const dy = ly < gy0 ? gy0 - ly : ly > gy1 ? ly - gy1 : 0;
+        const d = Math.hypot(dx, dy);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      return bestIdx;
+    }
+
+    const onPointerMove = (e) => {
+      const p = propsRef.current;
+      if (!layout) return;
+      const { x: lx, y: ly, inRect } = toLocalCoords(e.clientX, e.clientY);
+
+      if (pointer.dragIdx !== -1 && p.draggable) {
+        const g = glyphs[pointer.dragIdx];
+        if (g) {
+          const dx = lx - pointer.dragStartX;
+          const dy = ly - pointer.dragStartY;
+          pointer.movedDist = Math.max(pointer.movedDist, Math.hypot(dx, dy));
+          g.ox = pointer.baseGlyphX + dx;
+          g.oy = pointer.baseGlyphY + dy;
+          g.vx = 0;
+          g.vy = 0;
+          pointer.x = lx;
+          pointer.y = ly;
+          pointer.inside = true;
+          pointer.lastMoveAt = performance.now();
+        }
+        return;
+      }
+
+      if (!inRect || isBlockedByHigherLayer(e.clientX, e.clientY)) {
+        pointer.inside = false;
+        pointer.activeIdx = -1;
+        container.removeAttribute('data-cursor');
+        return;
+      }
+
+      pointer.x = lx;
+      pointer.y = ly;
+      pointer.inside = true;
+      pointer.lastMoveAt = performance.now();
+
+      const hit = hitTestGlyph(lx, ly);
+      const nearest = hit !== -1 ? hit : findNearestGlyph(lx, ly, p.reach * 0.45);
+      pointer.activeIdx = nearest;
+      if (nearest !== -1 && (p.draggable || p.clickKick)) {
+        container.setAttribute('data-cursor', 'pointer');
+      } else {
+        container.removeAttribute('data-cursor');
+      }
+    };
+
+    const onPointerDown = (e) => {
+      const p = propsRef.current;
+      if (!layout || e.button > 0) return;
+      if (isBlockedByHigherLayer(e.clientX, e.clientY)) return;
+
+      const { x: lx, y: ly } = toLocalCoords(e.clientX, e.clientY);
+      const hit = hitTestGlyph(lx, ly);
+      if (hit === -1) return;
+
+      pointer.x = lx;
+      pointer.y = ly;
+      pointer.inside = true;
+      pointer.activeIdx = hit;
+      pointer.lastMoveAt = performance.now();
+
+      if (p.draggable) {
+        const g = glyphs[hit];
+        pointer.dragIdx = hit;
+        pointer.dragStartX = lx;
+        pointer.dragStartY = ly;
+        pointer.baseGlyphX = g.ox;
+        pointer.baseGlyphY = g.oy;
+        pointer.movedDist = 0;
+      } else if (p.clickKick) {
+        triggerClickKick(hit);
+      }
+    };
+
+    const triggerClickKick = (idx) => {
+      const g = glyphs[idx];
+      if (!g) return;
+      const kick = Math.max(layout ? layout.fontSize * 1.9 : 240, 180);
+      g.vy -= kick;
+      g.kickGlow = 1;
+      for (let i = 0; i < glyphs.length; i += 1) {
+        if (i === idx || !glyphs[i].ch.trim()) continue;
+        const dist = Math.abs(i - idx);
+        if (dist <= 3) {
+          glyphs[i].rippleDelay = dist * 0.045;
+          glyphs[i].rippleImpulse = -kick * (0.42 / dist);
+        }
+      }
+    };
+
+    const onPointerUp = () => {
+      const p = propsRef.current;
+      if (pointer.dragIdx === -1) return;
+      const idx = pointer.dragIdx;
+      pointer.dragIdx = -1;
+      if (pointer.movedDist < 5 && p.clickKick) {
+        triggerClickKick(idx);
+      }
+    };
+
+    const onPointerLeaveWindow = () => {
+      if (pointer.dragIdx === -1) {
+        pointer.inside = false;
+        pointer.activeIdx = -1;
+        container.removeAttribute('data-cursor');
+      }
+    };
+
+    let lastTime = performance.now();
+
+    function drawFrame(now) {
+      rafId = requestAnimationFrame(drawFrame);
+      if (destroyed || !layout) return;
+
+      const p = propsRef.current;
+      const dt = Math.min((now - lastTime) / 1000, 0.04);
+      lastTime = now;
+
+      const spd = Math.max(0.1, Number(p.speed) || 1);
+      const elapsedSec = (now - startTime) / 1000;
+
+      // Keep speck count synced if prop changes
+      if (speckParticles.length !== Math.max(0, Math.round(p.specks))) {
+        initSpecks(p.specks);
+      }
+
+      // Spring stiffness & damping controlled by bounce (0 = smooth, 1 = bouncy)
+      const b = clamp(Number(p.bounce) || 0.45, 0, 1);
+      const stiffness = (190 + b * 140) * spd;
+      const damping = Math.max(6, (1 - b * 0.68) * 26);
+      const dampFactor = Math.exp(-damping * dt);
+
+      // Intro progress
+      let introT = 1;
+      if (p.intro && p.intro !== 'none' && p.introDuration > 0) {
+        introT = clamp(elapsedSec / Math.max(0.1, p.introDuration), 0, 1);
+      }
+
+      // Automated idle sweep when pointer is away
+      const pointerIdle = !pointer.inside && pointer.dragIdx === -1;
+      let sweepX = -9999;
+      let sweepActive = false;
+      if (p.sweep && pointerIdle && introT >= 1 && layout.totalWidth > 0) {
+        const cycleDur = Math.max(2.6, 4.2 / spd);
+        const phase = (elapsedSec % cycleDur) / cycleDur;
+        if (phase < 0.72) {
+          const t = phase / 0.72;
+          sweepX = layout.startX - p.reach * 0.6 + t * (layout.totalWidth + p.reach * 1.2);
+          sweepActive = true;
+        }
+      }
+
+      const activeX = pointer.inside ? pointer.x : sweepX;
+      const activeY = pointer.inside ? pointer.y : layout.baselineY - layout.fontAscent * 0.45;
+      const hasProbe = pointer.inside || sweepActive;
+
+      // Update per-glyph physics & reveal
+      for (let i = 0; i < glyphs.length; i += 1) {
+        const g = glyphs[i];
+        if (g.rippleDelay > 0) {
+          g.rippleDelay -= dt;
+          if (g.rippleDelay <= 0) {
+            g.vy += g.rippleImpulse;
+            g.kickGlow = Math.max(g.kickGlow, 0.55);
+            g.rippleImpulse = 0;
+            g.rippleDelay = 0;
+          }
+        }
+
+        if (pointer.dragIdx !== i) {
+          g.vx = (g.vx - g.ox * stiffness * dt) * dampFactor;
+          g.vy = (g.vy - g.oy * stiffness * dt) * dampFactor;
+          g.ox += g.vx * dt;
+          g.oy += g.vy * dt;
+          if (
+            Math.abs(g.ox) < 0.05 &&
+            Math.abs(g.oy) < 0.05 &&
+            Math.abs(g.vx) < 0.2 &&
+            Math.abs(g.vy) < 0.2
+          ) {
+            g.ox = 0;
+            g.oy = 0;
+            g.vx = 0;
+            g.vy = 0;
+          }
+        }
+
+        if (g.kickGlow > 0) {
+          g.kickGlow = Math.max(0, g.kickGlow - dt * 1.6 * spd);
+        }
+
+        let targetReveal = 0;
+        if (p.intro === 'metrics' && introT < 1) {
+          const charDelay = (i / Math.max(1, glyphs.length)) * 0.45;
+          const localIntro = clamp((introT - charDelay) / 0.55, 0, 1);
+          targetReveal = 1 - smoothstep(0.35, 1, localIntro);
+        } else if (hasProbe && g.ch.trim()) {
+          const gx0 = g.x + g.ox + g.box.x;
+          const gy0 = g.y + g.oy + g.box.y;
+          const cx = gx0 + g.box.w * 0.5;
+          const cy = gy0 + g.box.h * 0.5;
+          const dist = Math.hypot(activeX - cx, activeY - cy);
+          const innerR = p.reach * clamp(1 - p.softness, 0.05, 0.92);
+          targetReveal = 1 - smoothstep(innerR, Math.max(innerR + 4, p.reach), dist);
+          if (pointer.dragIdx === i) targetReveal = 1;
+        }
+        targetReveal = Math.max(targetReveal, g.kickGlow);
+
+        const rate = 1 - Math.exp(-14 * spd * dt);
+        g.reveal += (targetReveal - g.reveal) * rate;
+      }
+
+      // Clear main canvas
+      ctx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
+      ctx.clearRect(0, 0, layout.cw, layout.ch);
+      ctx.save();
+      ctx.translate(PAD_X, PAD_Y);
+
+      // Metric blueprint guides (cap height, x-height, baseline, descender)
+      if (p.guides) {
+        const yCap = layout.baselineY - layout.fontAscent;
+        const yX = layout.baselineY - layout.xHeight;
+        const yBase = layout.baselineY;
+        const yDesc = layout.baselineY + layout.fontDescent;
+        const guideLines = [
+          ['CAP', yCap],
+          ['X-H', yX],
+          ['BASE', yBase],
+          ['DESC', yDesc],
+        ];
+        ctx.save();
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = `rgba(${layout.colorRgb[0]}, ${layout.colorRgb[1]}, ${layout.colorRgb[2]}, 0.16)`;
+        ctx.fillStyle = `rgba(${layout.colorRgb[0]}, ${layout.colorRgb[1]}, ${layout.colorRgb[2]}, 0.42)`;
+        ctx.font = '9px "Space Mono", monospace';
+        if ('letterSpacing' in ctx) ctx.letterSpacing = '0.06em';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        for (let i = 0; i < guideLines.length; i += 1) {
+          const [tag, gy] = guideLines[i];
+          ctx.beginPath();
+          ctx.moveTo(layout.startX - 24, gy);
+          ctx.lineTo(layout.startX + layout.totalWidth + 24, gy);
+          ctx.stroke();
+          ctx.fillText(tag, layout.startX - 24, gy - 2);
+        }
+        ctx.restore();
+      }
+
+      // Compute intro offset/visibility helper per glyph
+      const getIntroTransform = (i) => {
+        if (!p.intro || p.intro === 'none' || introT >= 1) {
+          return { dx: 0, dy: 0, alpha: 1 };
+        }
+        const stagger = (i / Math.max(1, glyphs.length)) * 0.45;
+        const t = smoothstep(0, 1, clamp((introT - stagger) / 0.55, 0, 1));
+        if (p.intro === 'type') {
+          return { dx: 0, dy: 0, alpha: t > 0.1 ? 1 : 0 };
+        }
+        if (p.intro === 'assemble') {
+          return { dx: 0, dy: (1 - t) * 18, alpha: t };
+        }
+        return { dx: 0, dy: 0, alpha: clamp(t * 1.15, 0, 1) };
+      };
+
+      const drawOutlinedGlyph = (targetCtx, g, x, y, alphaVal, strokeColor) => {
+        if (alphaVal <= 0.01 || !g.ch.trim()) return;
+        targetCtx.save();
+        targetCtx.translate(x, y);
+        targetCtx.globalAlpha = alphaVal;
+        targetCtx.strokeStyle = strokeColor;
+        targetCtx.lineWidth = p.strokeWidth;
+        targetCtx.lineJoin = 'round';
+        targetCtx.lineCap = 'butt';
+        targetCtx.setLineDash([p.dashLength, p.dashGap]);
+        targetCtx.stroke(g.path);
+        targetCtx.restore();
+      };
+
+      const drawSolidGlyph = (targetCtx, g, x, y, alphaVal, fillColor) => {
+        if (alphaVal <= 0.01 || !g.ch.trim()) return;
+        targetCtx.save();
+        targetCtx.globalAlpha = alphaVal;
+        targetCtx.font = layout.fontStr;
+        targetCtx.textBaseline = 'alphabetic';
+        targetCtx.textAlign = 'left';
+        targetCtx.fillStyle = fillColor;
+        targetCtx.fillText(g.ch, x, y);
+        targetCtx.restore();
+      };
+
+      if (p.reveal === 'radial' && hasProbe && pointer.dragIdx === -1) {
+        // Radial mask reveal: smooth circular transition from solid to dashed vector outline
+        const innerR = p.reach * clamp(1 - p.softness, 0.05, 0.9);
+        const outerR = Math.max(innerR + 4, p.reach);
+
+        // 1. Solid glyphs onto compCanvas, then punch soft hole around activeX/activeY
+        compCtx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
+        compCtx.clearRect(0, 0, layout.cw, layout.ch);
+        compCtx.save();
+        compCtx.translate(PAD_X, PAD_Y);
+        for (let i = 0; i < glyphs.length; i += 1) {
+          const g = glyphs[i];
+          const it = getIntroTransform(i);
+          const gx = g.x + g.ox + it.dx;
+          const gy = g.y + g.oy + it.dy;
+          const solidAlpha = it.alpha * (1 - g.kickGlow);
+          drawSolidGlyph(compCtx, g, gx, gy, solidAlpha, layout.colorStr);
+        }
+        const punchGrad = compCtx.createRadialGradient(
+          activeX,
+          activeY,
+          innerR,
+          activeX,
+          activeY,
+          outerR
+        );
+        punchGrad.addColorStop(0, 'rgba(0,0,0,1)');
+        punchGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        compCtx.globalCompositeOperation = 'destination-out';
+        compCtx.fillStyle = punchGrad;
+        compCtx.beginPath();
+        compCtx.arc(activeX, activeY, outerR + 2, 0, Math.PI * 2);
+        compCtx.fill();
+        compCtx.restore();
+
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(compCanvas, 0, 0);
+        ctx.restore();
+
+        // 2. Dashed vector outlines onto compCanvas, masked to inside radial reach
+        compCtx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
+        compCtx.clearRect(0, 0, layout.cw, layout.ch);
+        compCtx.save();
+        compCtx.translate(PAD_X, PAD_Y);
+        for (let i = 0; i < glyphs.length; i += 1) {
+          const g = glyphs[i];
+          const it = getIntroTransform(i);
+          const gx = g.x + g.ox + it.dx;
+          const gy = g.y + g.oy + it.dy;
+          drawOutlinedGlyph(compCtx, g, gx, gy, it.alpha, layout.accentStr);
+        }
+        const keepGrad = compCtx.createRadialGradient(
+          activeX,
+          activeY,
+          innerR,
+          activeX,
+          activeY,
+          outerR
+        );
+        keepGrad.addColorStop(0, 'rgba(0,0,0,1)');
+        keepGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        compCtx.globalCompositeOperation = 'destination-in';
+        compCtx.fillStyle = keepGrad;
+        compCtx.beginPath();
+        compCtx.arc(activeX, activeY, outerR + 2, 0, Math.PI * 2);
+        compCtx.fill();
+        compCtx.restore();
+
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(compCanvas, 0, 0);
+        ctx.restore();
+
+        // Render kickGlow outlines for clicked letters outside radial mask
+        for (let i = 0; i < glyphs.length; i += 1) {
+          const g = glyphs[i];
+          if (g.kickGlow > 0.01) {
+            const it = getIntroTransform(i);
+            drawOutlinedGlyph(
+              ctx,
+              g,
+              g.x + g.ox + it.dx,
+              g.y + g.oy + it.dy,
+              g.kickGlow * it.alpha,
+              layout.accentStr
+            );
+          }
+        }
+      } else {
+        // Per-letter reveal transition (solid -> dashed vector outline)
+        for (let i = 0; i < glyphs.length; i += 1) {
+          const g = glyphs[i];
+          const it = getIntroTransform(i);
+          const gx = g.x + g.ox + it.dx;
+          const gy = g.y + g.oy + it.dy;
+          const rev = clamp(g.reveal, 0, 1);
+
+          drawSolidGlyph(ctx, g, gx, gy, (1 - rev) * it.alpha, layout.colorStr);
+          const strokeCol = lerpColor(layout.colorRgb, layout.accentRgb, Math.min(1, rev * 1.25));
+          drawOutlinedGlyph(ctx, g, gx, gy, rev * it.alpha, strokeCol);
+        }
+      }
+
+      // Active character selection frame, labels, and blinking speck particles
+      const activeIdx = pointer.dragIdx !== -1 ? pointer.dragIdx : pointer.activeIdx;
+      const activeGlyph = activeIdx !== -1 ? glyphs[activeIdx] : null;
+      const showActiveUI = Boolean(activeGlyph && activeGlyph.ch.trim());
+
+      if (showActiveUI) {
+        const padBox = 8;
+        const tx = activeGlyph.x + activeGlyph.ox + activeGlyph.box.x - padBox;
+        const ty = activeGlyph.y + activeGlyph.oy + activeGlyph.box.y - padBox;
+        const tw = activeGlyph.box.w + padBox * 2;
+        const th = activeGlyph.box.h + padBox * 2;
+
+        if (selBox.alpha < 0.05) {
+          selBox.x = tx;
+          selBox.y = ty;
+          selBox.w = tw;
+          selBox.h = th;
+        } else {
+          const boxLerp = 1 - Math.exp(-18 * dt);
+          selBox.x += (tx - selBox.x) * boxLerp;
+          selBox.y += (ty - selBox.y) * boxLerp;
+          selBox.w += (tw - selBox.w) * boxLerp;
+          selBox.h += (th - selBox.h) * boxLerp;
+        }
+        selBox.alpha = Math.min(1, selBox.alpha + dt * 10);
+      } else {
+        selBox.alpha = Math.max(0, selBox.alpha - dt * 8);
+      }
+
+      if (selBox.alpha > 0.01) {
+        // Tiny blinking square speck particles around the active letter
+        if (p.specks > 0 && showActiveUI) {
+          ctx.save();
+          for (let i = 0; i < speckParticles.length; i += 1) {
+            const sp = speckParticles[i];
+            sp.rx += (sp.vx * dt) / Math.max(selBox.w, 40);
+            sp.ry += (sp.vy * dt) / Math.max(selBox.h, 40);
+            sp.life += dt * 1.25;
+            if (sp.life > 1 || sp.rx < -0.2 || sp.rx > 1.2 || sp.ry < -0.2 || sp.ry > 1.2) {
+              sp.rx = Math.random() * 1.1 - 0.05;
+              sp.ry = Math.random() * 1.1 - 0.05;
+              sp.vx = (Math.random() - 0.5) * 28;
+              sp.vy = (Math.random() - 0.5) * 28;
+              sp.life = 0;
+            }
+            const blink = Math.sin(sp.life * Math.PI) * (0.45 + 0.55 * Math.sin(elapsedSec * 9 + sp.phase));
+            const alphaVal = clamp(blink, 0, 1) * selBox.alpha;
+            if (alphaVal <= 0.05) continue;
+            const px = selBox.x + sp.rx * selBox.w;
+            const py = selBox.y + sp.ry * selBox.h;
+            ctx.globalAlpha = alphaVal;
+            ctx.fillStyle = sp.accent ? layout.accentStr : layout.colorStr;
+            ctx.fillRect(Math.round(px), Math.round(py), sp.size, sp.size);
+          }
+          ctx.restore();
+        }
+
+        // Gliding blueprint selection frame
+        if (p.selection) {
+          ctx.save();
+          ctx.globalAlpha = selBox.alpha;
+          ctx.strokeStyle = `rgba(${layout.accentRgb[0]}, ${layout.accentRgb[1]}, ${layout.accentRgb[2]}, 0.55)`;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(selBox.x, selBox.y, selBox.w, selBox.h);
+
+          // Crisp corner ticks
+          const tick = 6;
+          ctx.strokeStyle = layout.accentStr;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          // Top-left
+          ctx.moveTo(selBox.x, selBox.y + tick);
+          ctx.lineTo(selBox.x, selBox.y);
+          ctx.lineTo(selBox.x + tick, selBox.y);
+          // Top-right
+          ctx.moveTo(selBox.x + selBox.w - tick, selBox.y);
+          ctx.lineTo(selBox.x + selBox.w, selBox.y);
+          ctx.lineTo(selBox.x + selBox.w, selBox.y + tick);
+          // Bottom-right
+          ctx.moveTo(selBox.x + selBox.w, selBox.y + selBox.h - tick);
+          ctx.lineTo(selBox.x + selBox.w, selBox.y + selBox.h);
+          ctx.lineTo(selBox.x + selBox.w - tick, selBox.y + selBox.h);
+          // Bottom-left
+          ctx.moveTo(selBox.x + tick, selBox.y + selBox.h);
+          ctx.lineTo(selBox.x, selBox.y + selBox.h);
+          ctx.lineTo(selBox.x, selBox.y + selBox.h - tick);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Technical measurement labels
+        if (p.labels && activeGlyph) {
+          ctx.save();
+          ctx.globalAlpha = selBox.alpha;
+          ctx.font = '10px "Space Mono", monospace';
+          if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+          ctx.textBaseline = 'bottom';
+          ctx.textAlign = 'left';
+
+          const gw = Math.round(activeGlyph.box.w);
+          const gh = Math.round(activeGlyph.box.h);
+          const isDragged =
+            Math.abs(activeGlyph.ox) > 1 || Math.abs(activeGlyph.oy) > 1;
+          const labelText = isDragged
+            ? `${activeGlyph.ch} · Δ${Math.round(activeGlyph.ox)},${Math.round(activeGlyph.oy)}`
+            : `${activeGlyph.ch} · ${gw}×${gh}`;
+
+          const tw = ctx.measureText(labelText).width;
+          const pillW = tw + 10;
+          const pillH = 16;
+          const lx = clamp(selBox.x, -PAD_X + 6, layout.width + PAD_X - pillW - 6);
+          const aboveY = selBox.y - pillH - 4;
+          const rect = container.getBoundingClientRect();
+          const isOccludedAt = (sy) => {
+            const vy = rect.top + sy + pillH * 0.5;
+            const samples = [lx + pillW * 0.25, lx + pillW * 0.75];
+            for (let si = 0; si < samples.length; si += 1) {
+              const vx = rect.left + samples[si];
+              const topEl = document.elementFromPoint(vx, vy);
+              if (
+                topEl &&
+                topEl !== container &&
+                !container.contains(topEl) &&
+                !topEl.contains(container) &&
+                topEl.closest('button, a, header, [data-tech-text], img, p, h1, h2, h3, figure')
+              ) {
+                return true;
+              }
+            }
+            return false;
+          };
+          const belowY = selBox.y + selBox.h + 4;
+          const ly = aboveY >= -PAD_Y + 4 && !isOccludedAt(aboveY) ? aboveY : belowY;
+
+          ctx.fillStyle = 'rgba(14, 15, 16, 0.88)';
+          ctx.fillRect(lx, ly, pillW, pillH);
+          ctx.strokeStyle = `rgba(${layout.accentRgb[0]}, ${layout.accentRgb[1]}, ${layout.accentRgb[2]}, 0.7)`;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(lx, ly, pillW, pillH);
+          ctx.fillStyle = layout.colorStr;
+          ctx.fillText(labelText, lx + 5, ly + pillH - 3);
+          ctx.restore();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    const ro = new ResizeObserver(() => rebuildLayout());
+    ro.observe(container);
+    ro.observe(measureEl);
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (!destroyed) rebuildLayout();
+      });
+    }
+    rebuildLayout();
+
+    const moveCaptureOpts = { capture: true, passive: true };
+    window.addEventListener('pointermove', onPointerMove, moveCaptureOpts);
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    document.addEventListener('mouseout', onPointerLeaveWindow);
+    window.addEventListener('blur', onPointerLeaveWindow);
+
+    rafId = requestAnimationFrame(drawFrame);
+
+    return () => {
+      destroyed = true;
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+      container.removeAttribute('data-cursor');
+      window.removeEventListener('pointermove', onPointerMove, true);
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      document.removeEventListener('mouseout', onPointerLeaveWindow);
+      window.removeEventListener('blur', onPointerLeaveWindow);
+    };
+  }, [text, fontFamily, fontSize, fontWeight, letterSpacing, color, accentColor, align]);
+
+  const alignClass =
+    align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
+
+  return (
+    <div
+      ref={containerRef}
+      data-tech-text="true"
+      className={`relative select-none ${alignClass} ${className}`}
+      style={{
+        touchAction: 'pan-y',
+        ...style,
+        ...(fontFamily ? { fontFamily } : {}),
+        ...(typeof fontSize === 'number' ? { fontSize: `${fontSize}px` } : {}),
+        ...(fontWeight ? { fontWeight } : {}),
+        ...(letterSpacing !== undefined ? { letterSpacing } : {}),
+        ...(color ? { color } : {}),
+      }}
+    >
+      {/* Hidden typography probe preserving exact responsive layout height & computed font styles */}
+      <span
+        ref={measureRef}
+        aria-hidden="true"
+        className="pointer-events-none invisible block whitespace-pre"
+      >
+        {text}
+      </span>
+      <span className="sr-only">{text}</span>
+
+      {/* Overscanned interactive canvas so dragged glyphs, particles, and labels never clip */}
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute block"
+        style={{ left: -PAD_X, top: -PAD_Y, letterSpacing: '0px' }}
+      />
+    </div>
+  );
+}
