@@ -330,7 +330,7 @@ export default function TechText({
   fontWeight = 700,
   letterSpacing = '-0.02em',
   color = '',
-  accentColor = '#A14636',
+  accentColor = '',
   align = 'left',
   reach = 170,
   softness = 0.7,
@@ -404,7 +404,7 @@ export default function TechText({
     let layout = null;
     let glyphs = [];
     let speckParticles = [];
-    let selBox = { x: 0, y: 0, w: 0, h: 0, alpha: 0 };
+    let selBox = { x: 0, y: 0, w: 0, h: 0, radius: 0, alpha: 0, source: 'none' };
 
     const pointer = {
       x: 0,
@@ -422,18 +422,45 @@ export default function TechText({
 
     const startTime = performance.now();
 
+    function spawnSpeck(sp = {}, initial = false) {
+      // Mix of crisp micro-specks and larger accent squares; ~50% outside box perimeter
+      const isOutside = Math.random() < 0.5;
+      let rx;
+      let ry;
+      if (isOutside) {
+        const edge = Math.floor(Math.random() * 4);
+        if (edge === 0) {
+          rx = -0.36 + Math.random() * 0.3;
+          ry = -0.22 + Math.random() * 1.44;
+        } else if (edge === 1) {
+          rx = 1.06 + Math.random() * 0.3;
+          ry = -0.22 + Math.random() * 1.44;
+        } else if (edge === 2) {
+          rx = -0.28 + Math.random() * 1.56;
+          ry = -0.26 + Math.random() * 0.2;
+        } else {
+          rx = -0.28 + Math.random() * 1.56;
+          ry = 1.06 + Math.random() * 0.2;
+        }
+      } else {
+        rx = Math.random();
+        ry = Math.random();
+      }
+      const isLarge = Math.random() < 0.38;
+      sp.rx = rx;
+      sp.ry = ry;
+      sp.vx = (Math.random() - 0.5) * 32;
+      sp.vy = (Math.random() - 0.5) * 32;
+      sp.size = isLarge ? 5 + Math.random() * 3.5 : 2 + Math.random() * 2.2;
+      sp.phase = Math.random() * Math.PI * 2;
+      sp.life = initial ? Math.random() : 0;
+      sp.accent = Math.random() > 0.25;
+      return sp;
+    }
+
     function initSpecks(count) {
       const n = Math.max(0, Math.round(count));
-      speckParticles = Array.from({ length: n }, () => ({
-        rx: Math.random(),
-        ry: Math.random(),
-        vx: (Math.random() - 0.5) * 24,
-        vy: (Math.random() - 0.5) * 24,
-        size: 2 + Math.random() * 2,
-        phase: Math.random() * Math.PI * 2,
-        life: Math.random(),
-        accent: Math.random() > 0.35,
-      }));
+      speckParticles = Array.from({ length: n }, () => spawnSpeck({}, true));
     }
 
     initSpecks(propsRef.current.specks);
@@ -449,7 +476,8 @@ export default function TechText({
       const resolvedFontWeight = p.fontWeight ?? (computed.fontWeight || 700);
       const resolvedColorStr = p.color || computed.color || '#D0CDCC';
       const resolvedColorRgb = parseHexOrRgb(resolvedColorStr);
-      const resolvedAccentRgb = parseHexOrRgb(p.accentColor || '#A14636');
+      const resolvedAccentStr = p.accentColor || resolvedColorStr;
+      const resolvedAccentRgb = parseHexOrRgb(resolvedAccentStr);
 
       let resolvedFontSize;
       if (typeof p.fontSize === 'number') {
@@ -581,7 +609,7 @@ export default function TechText({
         startX,
         colorStr: resolvedColorStr,
         colorRgb: resolvedColorRgb,
-        accentStr: p.accentColor || '#A14636',
+        accentStr: resolvedAccentStr,
         accentRgb: resolvedAccentRgb,
       };
     }
@@ -697,6 +725,9 @@ export default function TechText({
         return;
       }
 
+      pointer.x = lx;
+      pointer.y = ly;
+
       if (!inRect || isBlockedByHigherLayer(e.clientX, e.clientY)) {
         pointer.inside = false;
         pointer.activeIdx = -1;
@@ -704,8 +735,6 @@ export default function TechText({
         return;
       }
 
-      pointer.x = lx;
-      pointer.y = ly;
       pointer.inside = true;
       pointer.lastMoveAt = performance.now();
 
@@ -835,13 +864,25 @@ export default function TechText({
         !document.querySelector('[data-tech-text][data-cursor="hidden"]');
       let sweepX = -9999;
       let sweepActive = false;
+      let sweepIdx = -1;
       if (p.sweep && pointerIdle && introT >= 1 && layout.totalWidth > 0) {
         const cycleDur = Math.max(2.6, 4.2 / spd);
         const phase = (elapsedSec % cycleDur) / cycleDur;
         if (phase < 0.72) {
           const t = phase / 0.72;
-          sweepX = layout.startX - p.reach * 0.6 + t * (layout.totalWidth + p.reach * 1.2);
+          sweepX = layout.startX - 28 + t * (layout.totalWidth + 56);
           sweepActive = true;
+          let bestDist = Infinity;
+          for (let i = 0; i < glyphs.length; i += 1) {
+            const g = glyphs[i];
+            if (!g.ch.trim()) continue;
+            const cx = g.x + g.ox + g.box.x + g.box.w * 0.5;
+            const d = Math.abs(sweepX - cx);
+            if (d < Math.max(g.box.w * 0.65, 32) && d < bestDist) {
+              bestDist = d;
+              sweepIdx = i;
+            }
+          }
         }
       }
 
@@ -891,10 +932,7 @@ export default function TechText({
           targetReveal = localIntro < 0.72 ? 1 : 0;
         } else if (g.ch.trim()) {
           const isSelected = pointer.dragIdx === i || pointer.activeIdx === i;
-          const gx0 = g.x + g.ox + g.box.x;
-          const cx = gx0 + g.box.w * 0.5;
-          const isSweepTarget =
-            sweepActive && Math.abs(sweepX - cx) <= Math.max(g.box.w * 0.55, 22);
+          const isSweepTarget = sweepActive && sweepIdx === i;
           if (isSelected || isSweepTarget || g.kickGlow > 0.15) {
             targetReveal = 1;
           }
@@ -1089,8 +1127,10 @@ export default function TechText({
         }
       }
 
-      // Active character selection frame, labels, and blinking speck particles
-      const activeIdx = pointer.dragIdx !== -1 ? pointer.dragIdx : pointer.activeIdx;
+      // Active character selection frame (tracks pointer selection or idle sweep), labels & specks
+      const pointerIdx = pointer.dragIdx !== -1 ? pointer.dragIdx : pointer.activeIdx;
+      const activeIdx = pointerIdx !== -1 ? pointerIdx : sweepIdx;
+      const nextSource = pointerIdx !== -1 ? 'pointer' : sweepIdx !== -1 ? 'sweep' : 'none';
       const activeGlyph = activeIdx !== -1 ? glyphs[activeIdx] : null;
       const showActiveUI = Boolean(activeGlyph && activeGlyph.ch.trim());
 
@@ -1101,81 +1141,119 @@ export default function TechText({
         const tw = activeGlyph.box.w + padBox * 2;
         const th = activeGlyph.box.h + padBox * 2;
 
-        if (selBox.alpha < 0.05) {
+        if (selBox.alpha < 0.06 && nextSource === 'pointer') {
+          // Morph smoothly out of the 32x32 cursor circle into the character rectangle
+          selBox.x = pointer.x - 16;
+          selBox.y = pointer.y - 16;
+          selBox.w = 32;
+          selBox.h = 32;
+          selBox.radius = 16;
+        } else if (selBox.alpha < 0.06) {
           selBox.x = tx;
           selBox.y = ty;
           selBox.w = tw;
           selBox.h = th;
+          selBox.radius = 0;
         } else {
-          const boxLerp = 1 - Math.exp(-22 * dt);
+          const boxLerp = 1 - Math.exp(-20 * dt);
           selBox.x += (tx - selBox.x) * boxLerp;
           selBox.y += (ty - selBox.y) * boxLerp;
           selBox.w += (tw - selBox.w) * boxLerp;
           selBox.h += (th - selBox.h) * boxLerp;
+          selBox.radius += (0 - selBox.radius) * Math.min(1, boxLerp * 1.15);
         }
-        selBox.alpha = Math.min(1, selBox.alpha + dt * 14);
+        selBox.source = nextSource;
+        selBox.alpha = Math.min(1, selBox.alpha + dt * (nextSource === 'pointer' ? 14 : 9));
       } else {
-        selBox.alpha = Math.max(0, selBox.alpha - dt * 12);
+        if (selBox.source === 'pointer' && selBox.alpha > 0.02) {
+          // Morph cleanly back from character rectangle toward the 32x32 circle cursor
+          const shrinkLerp = 1 - Math.exp(-16 * dt);
+          const cx = pointer.x - 16;
+          const cy = pointer.y - 16;
+          selBox.x += (cx - selBox.x) * shrinkLerp;
+          selBox.y += (cy - selBox.y) * shrinkLerp;
+          selBox.w += (32 - selBox.w) * shrinkLerp;
+          selBox.h += (32 - selBox.h) * shrinkLerp;
+          selBox.radius += (16 - selBox.radius) * shrinkLerp;
+        }
+        selBox.alpha = Math.max(0, selBox.alpha - dt * 10);
+        if (selBox.alpha <= 0.01) {
+          selBox.source = 'none';
+          selBox.radius = 0;
+        }
       }
 
       if (selBox.alpha > 0.01) {
-        // Tiny blinking square speck particles around the active letter
+        // Blinking square speck particles both inside and outside the active selection box
         if (p.specks > 0 && showActiveUI) {
           ctx.save();
           for (let i = 0; i < speckParticles.length; i += 1) {
             const sp = speckParticles[i];
             sp.rx += (sp.vx * dt) / Math.max(selBox.w, 40);
             sp.ry += (sp.vy * dt) / Math.max(selBox.h, 40);
-            sp.life += dt * 1.25;
-            if (sp.life > 1 || sp.rx < -0.2 || sp.rx > 1.2 || sp.ry < -0.2 || sp.ry > 1.2) {
-              sp.rx = Math.random() * 1.1 - 0.05;
-              sp.ry = Math.random() * 1.1 - 0.05;
-              sp.vx = (Math.random() - 0.5) * 28;
-              sp.vy = (Math.random() - 0.5) * 28;
-              sp.life = 0;
+            sp.life += dt * 1.2;
+            if (sp.life > 1 || sp.rx < -0.52 || sp.rx > 1.52 || sp.ry < -0.42 || sp.ry > 1.42) {
+              spawnSpeck(sp, false);
             }
             const blink = Math.sin(sp.life * Math.PI) * (0.45 + 0.55 * Math.sin(elapsedSec * 9 + sp.phase));
             const alphaVal = clamp(blink, 0, 1) * selBox.alpha;
             if (alphaVal <= 0.05) continue;
             const px = selBox.x + sp.rx * selBox.w;
             const py = selBox.y + sp.ry * selBox.h;
+            const sz = sp.size;
             ctx.globalAlpha = alphaVal;
             ctx.fillStyle = sp.accent ? layout.accentStr : layout.colorStr;
-            ctx.fillRect(Math.round(px), Math.round(py), sp.size, sp.size);
+            ctx.fillRect(Math.round(px - sz * 0.5), Math.round(py - sz * 0.5), Math.round(sz), Math.round(sz));
           }
           ctx.restore();
         }
 
-        // Gliding rectangular cursor frame shaped to the character bounds
+        // Morphing circle-to-rectangle selection cursor frame matching text color
         if (p.selection) {
           ctx.save();
           ctx.globalAlpha = selBox.alpha;
           ctx.strokeStyle = `rgba(${layout.accentRgb[0]}, ${layout.accentRgb[1]}, ${layout.accentRgb[2]}, 0.85)`;
           ctx.lineWidth = 1.25;
-          ctx.strokeRect(selBox.x, selBox.y, selBox.w, selBox.h);
-
-          // Crisp corner ticks
-          const tick = 7;
-          ctx.strokeStyle = layout.accentStr;
-          ctx.lineWidth = 2;
+          const r = clamp(selBox.radius, 0, Math.min(selBox.w, selBox.h) * 0.5);
           ctx.beginPath();
-          // Top-left
-          ctx.moveTo(selBox.x, selBox.y + tick);
-          ctx.lineTo(selBox.x, selBox.y);
-          ctx.lineTo(selBox.x + tick, selBox.y);
-          // Top-right
-          ctx.moveTo(selBox.x + selBox.w - tick, selBox.y);
-          ctx.lineTo(selBox.x + selBox.w, selBox.y);
-          ctx.lineTo(selBox.x + selBox.w, selBox.y + tick);
-          // Bottom-right
-          ctx.moveTo(selBox.x + selBox.w, selBox.y + selBox.h - tick);
-          ctx.lineTo(selBox.x + selBox.w, selBox.y + selBox.h);
-          ctx.lineTo(selBox.x + selBox.w - tick, selBox.y + selBox.h);
-          // Bottom-left
-          ctx.moveTo(selBox.x + tick, selBox.y + selBox.h);
-          ctx.lineTo(selBox.x, selBox.y + selBox.h);
-          ctx.lineTo(selBox.x, selBox.y + selBox.h - tick);
+          if (r <= 0.5) {
+            ctx.rect(selBox.x, selBox.y, selBox.w, selBox.h);
+          } else if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(selBox.x, selBox.y, selBox.w, selBox.h, r);
+          } else {
+            ctx.moveTo(selBox.x + r, selBox.y);
+            ctx.arcTo(selBox.x + selBox.w, selBox.y, selBox.x + selBox.w, selBox.y + selBox.h, r);
+            ctx.arcTo(selBox.x + selBox.w, selBox.y + selBox.h, selBox.x, selBox.y + selBox.h, r);
+            ctx.arcTo(selBox.x, selBox.y + selBox.h, selBox.x, selBox.y, r);
+            ctx.arcTo(selBox.x, selBox.y, selBox.x + selBox.w, selBox.y, r);
+            ctx.closePath();
+          }
           ctx.stroke();
+
+          // Crisp corner ticks grow cleanly as the circle squares into a rectangle
+          const tick = 7 * (1 - clamp(selBox.radius / 12, 0, 1));
+          if (tick > 0.6) {
+            ctx.strokeStyle = layout.accentStr;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            // Top-left
+            ctx.moveTo(selBox.x, selBox.y + tick);
+            ctx.lineTo(selBox.x, selBox.y);
+            ctx.lineTo(selBox.x + tick, selBox.y);
+            // Top-right
+            ctx.moveTo(selBox.x + selBox.w - tick, selBox.y);
+            ctx.lineTo(selBox.x + selBox.w, selBox.y);
+            ctx.lineTo(selBox.x + selBox.w, selBox.y + tick);
+            // Bottom-right
+            ctx.moveTo(selBox.x + selBox.w, selBox.y + selBox.h - tick);
+            ctx.lineTo(selBox.x + selBox.w, selBox.y + selBox.h);
+            ctx.lineTo(selBox.x + selBox.w - tick, selBox.y + selBox.h);
+            // Bottom-left
+            ctx.moveTo(selBox.x + tick, selBox.y + selBox.h);
+            ctx.lineTo(selBox.x, selBox.y + selBox.h);
+            ctx.lineTo(selBox.x, selBox.y + selBox.h - tick);
+            ctx.stroke();
+          }
           ctx.restore();
         }
 

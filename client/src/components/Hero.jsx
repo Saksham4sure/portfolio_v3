@@ -163,7 +163,7 @@ export default function Hero() {
                 fontWeight={400}
                 letterSpacing="0.005em"
                 color="#C8C5BF"
-                accentColor="#A14636"
+                accentColor="#C8C5BF"
                 align="left"
                 reach={175}
                 softness={0.7}
@@ -204,7 +204,7 @@ export default function Hero() {
                 fontWeight={400}
                 letterSpacing="0.005em"
                 color="#A14636"
-                accentColor="#CBC7C1"
+                accentColor="#A14636"
                 align="right"
                 reach={155}
                 softness={0.7}

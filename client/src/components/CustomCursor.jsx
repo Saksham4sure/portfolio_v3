@@ -29,32 +29,61 @@ export default function CustomCursor() {
     const moveRingX = gsap.quickTo(ring, 'x', { duration: 0.34, ease: 'power3.out' });
     const moveRingY = gsap.quickTo(ring, 'y', { duration: 0.34, ease: 'power3.out' });
 
-    let visible = false;
+    let dotVisible = false;
+    let ringVisible = false;
     let isInteractive = false;
 
-    const show = () => {
-      if (visible) return;
-      visible = true;
-      gsap.to([dot, ring], { opacity: 1, duration: 0.14, ease: 'power2.out', overwrite: 'auto' });
+    const showCursor = (hideRingForSelection = false) => {
+      if (!dotVisible) {
+        dotVisible = true;
+        gsap.to(dot, { opacity: 1, duration: 0.14, ease: 'power2.out', overwrite: 'auto' });
+      }
+      if (hideRingForSelection) {
+        if (ringVisible) {
+          ringVisible = false;
+          // Morph circle ring outward toward rectangle before handing off to TechText frame
+          gsap.to(ring, {
+            opacity: 0,
+            scale: 1.25,
+            borderRadius: '2px',
+            duration: 0.11,
+            ease: 'power2.out',
+            overwrite: 'auto',
+          });
+        }
+      } else if (!ringVisible) {
+        ringVisible = true;
+        gsap.to(ring, {
+          opacity: 1,
+          scale: isInteractive ? 1.55 : 1,
+          borderRadius: '9999px',
+          duration: 0.18,
+          ease: 'power3.out',
+          overwrite: 'auto',
+        });
+      }
     };
 
-    const hide = (duration = 0.12) => {
-      if (!visible) return;
-      visible = false;
-      gsap.to([dot, ring], { opacity: 0, duration, ease: 'power2.out', overwrite: 'auto' });
+    const hideAll = () => {
+      if (!dotVisible && !ringVisible) return;
+      dotVisible = false;
+      ringVisible = false;
+      gsap.to([dot, ring], { opacity: 0, duration: 0.16, ease: 'power2.out', overwrite: 'auto' });
     };
 
     const setInteractiveState = (next) => {
       if (next === isInteractive) return;
       isInteractive = next;
       if (next) {
-        gsap.to(ring, {
-          scale: 1.55,
-          borderColor: 'rgba(161, 70, 54, 0.85)',
-          backgroundColor: 'rgba(161, 70, 54, 0.1)',
-          duration: 0.28,
-          ease: 'power3.out',
-        });
+        if (ringVisible) {
+          gsap.to(ring, {
+            scale: 1.55,
+            borderColor: 'rgba(161, 70, 54, 0.85)',
+            backgroundColor: 'rgba(161, 70, 54, 0.1)',
+            duration: 0.28,
+            ease: 'power3.out',
+          });
+        }
         gsap.to(dot, {
           scale: 0.75,
           backgroundColor: '#A14636',
@@ -62,13 +91,15 @@ export default function CustomCursor() {
           ease: 'power3.out',
         });
       } else {
-        gsap.to(ring, {
-          scale: 1,
-          borderColor: 'rgba(203, 199, 193, 0.45)',
-          backgroundColor: 'rgba(0, 0, 0, 0)',
-          duration: 0.28,
-          ease: 'power3.out',
-        });
+        if (ringVisible) {
+          gsap.to(ring, {
+            scale: 1,
+            borderColor: 'rgba(203, 199, 193, 0.45)',
+            backgroundColor: 'rgba(0, 0, 0, 0)',
+            duration: 0.28,
+            ease: 'power3.out',
+          });
+        }
         gsap.to(dot, {
           scale: 1,
           backgroundColor: '#CBC7C1',
@@ -81,12 +112,12 @@ export default function CustomCursor() {
     const onPointerMove = (e) => {
       if (e.pointerType && e.pointerType !== 'mouse') {
         document.documentElement.classList.remove('has-custom-cursor');
-        hide();
+        hideAll();
         return;
       }
       if (e.clientX === 0 && e.clientY === 0) return;
       document.documentElement.classList.add('has-custom-cursor');
-      if (!visible) {
+      if (!dotVisible) {
         gsap.set([dot, ring], { x: e.clientX, y: e.clientY });
       }
       moveDotX(e.clientX);
@@ -94,47 +125,46 @@ export default function CustomCursor() {
       moveRingX(e.clientX);
       moveRingY(e.clientY);
 
-      // Hide circle-dot cursor whenever a TechText character selection frame takes over
+      // Keep small dot visible; hand off circle ring to TechText morphing rectangle when selecting
       const hiddenBySelection = Boolean(
         (e.target instanceof Element && e.target.closest('[data-cursor="hidden"]')) ||
           document.querySelector('[data-tech-text][data-cursor="hidden"]')
       );
+      showCursor(hiddenBySelection);
       if (hiddenBySelection) {
-        hide(0.08);
+        setInteractiveState(false);
         return;
       }
 
-      show();
       const target = e.target instanceof Element ? e.target.closest(INTERACTIVE_SELECTOR) : null;
       setInteractiveState(Boolean(target));
     };
 
     const onPointerDown = (e) => {
       if (e.pointerType && e.pointerType !== 'mouse') return;
-      if (!visible || document.querySelector('[data-tech-text][data-cursor="hidden"]')) {
-        hide(0.06);
-        return;
+      const hiddenBySelection = Boolean(document.querySelector('[data-tech-text][data-cursor="hidden"]'));
+      showCursor(hiddenBySelection);
+      if (ringVisible) {
+        gsap.to(ring, { scale: isInteractive ? 1.25 : 0.82, duration: 0.14, ease: 'power2.out' });
       }
-      gsap.to(ring, { scale: isInteractive ? 1.25 : 0.82, duration: 0.14, ease: 'power2.out' });
       gsap.to(dot, { scale: 1.3, duration: 0.14, ease: 'power2.out' });
     };
 
     const onPointerUp = (e) => {
       if (e.pointerType && e.pointerType !== 'mouse') return;
-      if (document.querySelector('[data-tech-text][data-cursor="hidden"]')) {
-        hide(0.06);
-        return;
+      const hiddenBySelection = Boolean(document.querySelector('[data-tech-text][data-cursor="hidden"]'));
+      showCursor(hiddenBySelection);
+      if (ringVisible) {
+        gsap.to(ring, { scale: isInteractive ? 1.55 : 1, duration: 0.22, ease: 'power3.out' });
       }
-      show();
-      gsap.to(ring, { scale: isInteractive ? 1.55 : 1, duration: 0.22, ease: 'power3.out' });
-      gsap.to(dot, { scale: isInteractive ? 0.75 : 1, duration: 0.22, ease: 'power3.out' });
+      gsap.to(dot, { scale: isInteractive && !hiddenBySelection ? 0.75 : 1, duration: 0.22, ease: 'power3.out' });
     };
 
     const onMouseLeaveWindow = (e) => {
-      if (!e.relatedTarget && !e.toElement) hide();
+      if (!e.relatedTarget && !e.toElement) hideAll();
     };
 
-    const onBlur = () => hide();
+    const onBlur = () => hideAll();
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
