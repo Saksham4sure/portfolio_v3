@@ -96,41 +96,37 @@ export default function Hero() {
       {/* Subtle architectural hairline grid & corner crosshairs */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 mx-auto hidden w-full max-w-[1600px] md:block"
+        className="pointer-events-none absolute inset-0 z-0 mx-auto w-full max-w-[1600px]"
       >
         {/* Vertical grid lines */}
-        <div className="absolute inset-y-0 left-[9.8%] w-px bg-white/[0.05]" />
-        <div className="absolute inset-y-0 left-1/2 w-px bg-white/[0.04]" />
-        <div className="absolute inset-y-0 right-[9.8%] w-px bg-white/[0.05]" />
+        <div className="absolute inset-y-0 left-3.5 w-px bg-white/[0.05] md:left-[9.8%]" />
+        <div className="absolute inset-y-0 left-1/2 hidden w-px bg-white/[0.04] md:block" />
+        <div className="absolute inset-y-0 right-3.5 w-px bg-white/[0.05] md:right-[9.8%]" />
 
         {/* Horizontal grid lines */}
-        <div className="absolute inset-x-0 top-[14%] h-px bg-white/[0.05]" />
-        <div className="absolute inset-x-0 top-[53%] h-px bg-white/[0.05]" />
-        <div className="absolute inset-x-0 bottom-[12%] h-px bg-white/[0.05]" />
+        <div className="absolute inset-x-0 top-3.5 h-px bg-white/[0.05] md:top-[14%]" />
+        <div className="absolute inset-x-0 top-[53%] hidden h-px bg-white/[0.05] md:block" />
+        <div className="absolute inset-x-0 bottom-[7.25rem] h-px bg-white/[0.05] sm:bottom-24 md:bottom-[12%]" />
 
         {/* Four corner registration crosshairs */}
-        <Crosshair className="absolute left-[9.8%] top-[14%] -translate-x-1/2 -translate-y-1/2" />
-        <Crosshair className="absolute right-[9.8%] top-[14%] translate-x-1/2 -translate-y-1/2" />
-        <Crosshair className="absolute bottom-[12%] left-[9.8%] -translate-x-1/2 translate-y-1/2" />
-        <Crosshair className="absolute bottom-[12%] right-[9.8%] translate-x-1/2 translate-y-1/2" />
+        <Crosshair className="absolute left-3.5 top-3.5 -translate-x-1/2 -translate-y-1/2 md:left-[9.8%] md:top-[14%]" />
+        <Crosshair className="absolute right-3.5 top-3.5 translate-x-1/2 -translate-y-1/2 md:right-[9.8%] md:top-[14%]" />
+        <Crosshair className="absolute bottom-[7.25rem] left-3.5 -translate-x-1/2 translate-y-1/2 sm:bottom-24 md:bottom-[12%] md:left-[9.8%]" />
+        <Crosshair className="absolute bottom-[7.25rem] right-3.5 translate-x-1/2 translate-y-1/2 sm:bottom-24 md:bottom-[12%] md:right-[9.8%]" />
       </div>
 
       {/* Main Hero Grid Composition */}
-      <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-center px-5 py-6 sm:px-8 md:px-[9.8%] md:py-4">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-center px-6 py-6 sm:px-8 md:px-[9.8%] md:py-4">
         <div className="relative flex w-full flex-col">
-          {/* Top-left serif heading + Selected Work pill */}
-          <div className="hero-fade order-1 flex flex-wrap items-center gap-4 sm:gap-7 md:gap-10">
-            <p className="font-serif text-[clamp(2.4rem,min(5.6vw,9dvh),5.2rem)] font-normal leading-[0.86] tracking-[-0.015em] text-[#CBC7C1] uppercase">
+          {/* Top-left serif heading */}
+          <div className="hero-fade order-1 flex items-center justify-between">
+            <p className="font-serif text-[clamp(2.5rem,11.5vw,4.4rem)] font-normal leading-[0.86] tracking-[-0.015em] text-[#CBC7C1] uppercase md:text-[clamp(2.4rem,min(5.6vw,9dvh),5.2rem)]">
               CREATING
             </p>
-
-            <span className="inline-flex items-center rounded-full border border-[#2B2828] bg-[#121213]/90 px-3.5 py-1.5 font-mono text-[8.5px] tracking-[0.14em] text-[#85817F] uppercase sm:text-[9.5px]">
-              SELECTED WORK // 2025
-            </span>
           </div>
 
-          {/* Framed Workspace Photograph Card on upper-right (below headlines on mobile) */}
-          <div className="hero-fade order-4 mt-6 md:order-2 md:absolute md:right-[6.5%] md:top-[-5%] md:z-30 md:mt-0">
+          {/* Framed Workspace Photograph Card on upper-right (full-width below headlines on mobile) */}
+          <div className="hero-fade order-4 mt-4 md:order-2 md:absolute md:right-[6.5%] md:top-[-5%] md:z-30 md:mt-0">
             <button
               type="button"
               onClick={handleImageAction}
@@ -139,47 +135,47 @@ export default function Hero() {
                   ? 'Cycle featured project screenshot'
                   : 'Explore projects'
               }
-              className="group block w-full max-w-[260px] cursor-pointer border border-[#2E2A29] bg-[#111010]/90 p-2.5 text-left transition-colors duration-200 hover:border-[#A14636]/75 focus-visible:border-[#A14636] focus-visible:outline-none sm:max-w-[280px] md:w-[min(21vw,272px)] md:p-3"
+              className="group block w-full cursor-pointer border border-[#2E2A29] bg-[#111010]/90 p-2.5 text-left transition-colors duration-200 hover:border-[#A14636]/75 focus-visible:border-[#A14636] focus-visible:outline-none md:w-[min(21vw,272px)] md:p-3"
             >
-              <div className="mb-2 font-mono text-[7.5px] tracking-[0.11em] text-[#7E7A78] uppercase sm:text-[8px]">
-                KATHMANDU &bull; 27&deg; 41&apos;N &bull; 85&deg; 19&apos;E
+              <div className="mb-2 flex items-center justify-between font-mono text-[8px] tracking-[0.11em] text-[#7E7A78] uppercase">
+                <span>KATHMANDU &bull; 27&deg; 41&apos;N &bull; 85&deg; 19&apos;E</span>
               </div>
-              <div className="aspect-square w-full overflow-hidden border border-[#252221] bg-[#161515]">
+              <div className="aspect-[16/10] w-full overflow-hidden border border-[#252221] bg-[#161515] md:aspect-square">
                 <img
                   src={activeMedia.src}
                   alt={activeMedia.alt}
                   className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.02]"
                 />
               </div>
-              <div className="mt-1.5 text-right font-mono text-[7.5px] tracking-[0.11em] text-[#7E7A78] uppercase sm:text-[8px]">
+              <div className="mt-1.5 text-right font-mono text-[8px] tracking-[0.11em] text-[#7E7A78] uppercase">
                 01 // WORKSPACE &bull; ARCHIVE
               </div>
             </button>
           </div>
 
           {/* Dominant Left Headline: DIGITAL (no stretch effect) */}
-          <div className="hero-fade order-2 relative z-10 mt-3 md:mt-2">
+          <div className="hero-fade order-2 relative z-10 mt-2 md:mt-2">
             <h1
               aria-label="Creating Digital Experiences"
-              className="font-condensed text-[clamp(4.8rem,min(22.2vw,42dvh),22.5rem)] font-normal leading-[0.82] tracking-[0.005em] text-[#C8C5BF] uppercase select-none"
+              className="font-condensed text-[clamp(4.2rem,37.5vw,10.5rem)] font-normal leading-[0.82] tracking-[0.005em] text-[#C8C5BF] uppercase select-none md:text-[clamp(4.8rem,min(22.2vw,42dvh),22.5rem)]"
             >
               DIGITAL
             </h1>
           </div>
 
           {/* Bottom Split Row: Left Creative Caption + Overlapping Terracotta EXPERIENCES */}
-          <div className="hero-fade order-3 relative z-20 mt-2 flex flex-col gap-3 md:-mt-[clamp(1.8rem,5.8dvh,3.8rem)] md:flex-row md:items-start md:justify-between md:gap-4">
-            <div className="pt-1 md:pt-[clamp(2.4rem,7.8dvh,4.8rem)]">
-              <p className="font-mono text-[8.5px] leading-[1.65] tracking-[0.11em] text-[#7E7A78] uppercase sm:text-[9.5px]">
+          <div className="hero-fade order-3 relative z-20 -mt-[0.95rem] flex flex-col gap-3 md:-mt-[clamp(1.8rem,5.8dvh,3.8rem)] md:flex-row md:items-start md:justify-between md:gap-4">
+            <div className="order-2 border-y border-white/[0.06] py-2 md:order-1 md:border-y-0 md:py-0 md:pt-[clamp(2.4rem,7.8dvh,4.8rem)]">
+              <p className="font-mono text-[9px] leading-[1.6] tracking-[0.11em] text-[#7E7A78] uppercase sm:text-[9.5px]">
                 FULL-STACK CREATIVE DEVELOPMENT &bull;
-                <br />
+                <br className="hidden md:inline" />{' '}
                 INTERACTIVE CRAFT
               </p>
             </div>
 
             <div
               aria-hidden="true"
-              className="font-condensed text-[clamp(3.4rem,min(15.8vw,27.5dvh),15.5rem)] font-normal leading-[0.82] tracking-[0.005em] text-[#A14636] uppercase select-none md:text-right"
+              className="order-1 self-end font-condensed text-[clamp(3rem,21.5vw,6.8rem)] font-normal leading-[0.82] tracking-[0.005em] text-[#A14636] uppercase select-none md:order-2 md:self-auto md:text-right md:text-[clamp(3.4rem,min(15.8vw,27.5dvh),15.5rem)]"
             >
               EXPERIENCES
             </div>
@@ -188,9 +184,9 @@ export default function Hero() {
       </div>
 
       {/* Bottom 3-column metadata bar */}
-      <div className="relative z-10 mx-auto w-full max-w-[1600px] px-4 sm:px-6 md:px-7">
-        <div className="hero-fade grid grid-cols-1 items-end gap-4 sm:grid-cols-[1fr_auto_1fr]">
-          <div className="flex justify-start">
+      <div className="relative z-10 mx-auto w-full max-w-[1600px] px-6 sm:px-8 md:px-7">
+        <div className="hero-fade grid grid-cols-2 items-end gap-x-3 gap-y-4 sm:grid-cols-[1fr_auto_1fr]">
+          <div className="order-2 flex justify-start sm:order-1">
             <DirectionalFlipButton
               label="Available"
               leadingDot
@@ -201,13 +197,13 @@ export default function Hero() {
             />
           </div>
 
-          <p className="max-w-[360px] justify-self-center text-center text-[10.5px] leading-[1.45] font-normal text-[#7E7A78] sm:text-[11px]">
+          <p className="order-1 col-span-2 max-w-[360px] justify-self-center text-center text-[11px] leading-[1.45] font-normal text-[#7E7A78] sm:order-2 sm:col-span-1">
             Independent developer passionate about creating meaningful digital experiences that bring
             ideas to life.
           </p>
 
-          <div className="justify-self-start text-left sm:justify-self-end sm:text-right">
-            <p className="font-mono text-[8.5px] leading-[1.55] font-normal tracking-[0.06em] text-[#77716E] uppercase sm:text-[9.5px]">
+          <div className="order-3 justify-self-end text-right">
+            <p className="whitespace-nowrap font-mono text-[8px] leading-[1.55] font-normal tracking-[0.05em] text-[#77716E] uppercase sm:text-[9.5px] sm:tracking-[0.06em]">
               Based in Nepal &middot; GMT +5:45
               <br />
               27&deg; 43&apos; N | 85&deg; 19&apos; E
