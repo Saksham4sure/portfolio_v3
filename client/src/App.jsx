@@ -10,7 +10,7 @@ export default function App() {
   return (
     <AuthProvider>
       <LenisProvider>
-        <div className="flex min-h-screen flex-col bg-[#F2F0EB] text-[#202326]">
+        <div className="flex min-h-screen flex-col bg-[#101010] text-[#D0CDCC]">
           <Navbar />
           <div className="flex-1">
             <Routes>

@@ -52,15 +52,15 @@ export default function DirectionalFlipButton({
       onFocus={() => handleEnter(null)}
       onBlur={() => handleLeave(null)}
       aria-label={ariaLabel || label}
-      className={`group relative inline-flex cursor-pointer items-center gap-2.5 overflow-hidden border border-[#202326]/75 bg-[#F2F0EB] text-[#202326] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        active ? 'border-[#191A19]' : ''
+      className={`group relative inline-flex cursor-pointer items-center gap-2.5 overflow-hidden border border-[#33302F] bg-[#101010] text-[#D0CDCC] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        active ? 'border-[#D0CDCC]' : 'hover:border-[#85817F]/70'
       } ${className}`}
     >
-      {/* Cursor-origin directional dark fill */}
+      {/* Cursor-origin directional light fill */}
       <span
         ref={fillRef}
         aria-hidden="true"
-        className="pointer-events-none absolute z-0 rounded-full bg-[#191A19] will-change-transform"
+        className="pointer-events-none absolute z-0 rounded-full bg-[#D0CDCC] will-change-transform"
         style={{ transform: 'translate(-50%, -50%) scale(0)' }}
       />
 
@@ -68,7 +68,7 @@ export default function DirectionalFlipButton({
         <span
           aria-hidden="true"
           className={`relative z-10 h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300 ${
-            active ? 'bg-[#DDA987]' : 'bg-[#C47A50]'
+            active ? 'bg-[#A96354]' : 'bg-[#A96354]'
           }`}
         />
       )}
@@ -78,14 +78,14 @@ export default function DirectionalFlipButton({
         text={label}
         active={active}
         className={`relative z-10 ${textClassName}`}
-        flipClassName="text-[#F2F0EB]"
+        flipClassName="text-[#101010]"
       />
 
       {showArrow && (
         <span
           aria-hidden="true"
           className={`relative z-10 flex h-3 w-3 shrink-0 items-center justify-center overflow-hidden transition-colors duration-300 ${
-            active ? 'text-[#DDA987]' : 'text-[#202326]'
+            active ? 'text-[#101010]' : 'text-[#D0CDCC]'
           }`}
         >
           <ArrowUpRight

@@ -1,26 +1,29 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #f2f0eb;
-  --color-primary: #202326;
-  --color-secondary: #696761;
-  --color-accent: #c47a50;
-  --color-accent-soft: #dda987;
-  --color-border: #dcd8d0;
-  --color-dark: #191a19;
+  --color-bg: #101010;
+  --color-primary: #d0cdcc;
+  --color-secondary: #85817f;
+  --color-accent: #a96354;
+  --color-accent-soft: #c48071;
+  --color-border: #33302f;
+  --color-muted: #77716e;
+  --color-dark: #101010;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Manrope", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-condensed: "League Gothic", "Arial Narrow", sans-serif;
   --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 :root {
-  --bg: #f2f0eb;
-  --primary: #202326;
-  --secondary: #696761;
-  --accent: #c47a50;
-  --accent-soft: #dda987;
-  --border-subtle: #dcd8d0;
-  --dark: #191a19;
+  --bg: #101010;
+  --primary: #d0cdcc;
+  --secondary: #85817f;
+  --accent: #a96354;
+  --accent-soft: #c48071;
+  --border-subtle: #33302f;
+  --muted: #77716e;
+  --dark: #101010;
 }
 
 html.lenis,
@@ -46,4 +49,9 @@ html.lenis body {
     background-color: var(--bg);
     color: var(--primary);
   }
+}
+
+.editorial-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
 }

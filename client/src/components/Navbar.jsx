@@ -69,10 +69,10 @@ const SOCIAL_LINKS = [
 export function SakshamLogo({ className = '' }) {
   return (
     <span
-      className={`font-display inline-flex items-baseline text-[13px] font-extrabold tracking-[0.14em] text-[#202326] uppercase leading-none sm:text-[15px] sm:tracking-[0.2em] ${className}`}
+      className={`font-display inline-flex items-baseline text-[11px] font-bold tracking-[0.18em] text-[#D0CDCC] uppercase leading-none sm:text-[12px] sm:tracking-[0.22em] ${className}`}
     >
       <span>SAKSHAM</span>
-      <span className="ml-[2px] font-mono text-[9px] font-bold tracking-normal text-[#C47A50] align-super sm:text-[10px]">
+      <span className="ml-[2px] font-mono text-[8px] font-bold tracking-normal text-[#A96354] align-super sm:text-[8.5px]">
         &reg;
       </span>
     </span>
@@ -120,13 +120,13 @@ function AwwwardsMenuGlyph({ isOpen, isHovered }) {
           className="absolute inset-0 flex items-center justify-center [backface-visibility:hidden]"
           style={{ transform: 'translateZ(8px)' }}
         >
-          <GlyphPattern centerColor="#C47A50" strokeColor="#F2F0EB" />
+          <GlyphPattern centerColor="#A96354" strokeColor="#D0CDCC" />
         </span>
         <span
           className="absolute inset-0 flex items-center justify-center [backface-visibility:hidden]"
           style={{ transform: 'rotateX(-90deg) translateZ(8px)' }}
         >
-          <GlyphPattern centerColor="#F2F0EB" strokeColor="#191A19" />
+          <GlyphPattern centerColor="#101010" strokeColor="#101010" />
         </span>
       </span>
     </span>
@@ -150,7 +150,7 @@ export default function Navbar() {
   const burgerFillRef = useRef(null);
   const tlRef = useRef(null);
 
-  const getCollapsedSize = () => (window.innerWidth >= 640 ? 38 : 34);
+  const getCollapsedSize = () => (window.innerWidth >= 640 ? 32 : 30);
 
   const openBox = useCallback(() => {
     setBurgerHovered(false);
@@ -275,32 +275,36 @@ export default function Navbar() {
         />
       )}
 
-      <header className="sticky top-0 z-50 bg-[#F2F0EB]">
-        <nav className="mx-auto grid w-full max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-4 sm:gap-3 sm:px-10 sm:py-5 md:px-12">
+      <header className="sticky top-0 z-50 bg-[#101010]">
+        <nav className="mx-auto grid w-full max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-2.5 md:px-7">
           {/* Top-left: About & Work */}
-          <div className="flex items-center justify-start gap-4 sm:gap-6">
+          <div className="flex items-center justify-start gap-4 sm:gap-5">
             {location.pathname === '/admin' ? (
               <Link
                 to="/"
-                className="py-1 text-[12px] font-medium tracking-tight text-[#202326] sm:text-[13px]"
+                className="py-1 text-[11px] font-normal tracking-tight text-[#D0CDCC] sm:text-[12px]"
               >
-                <WaveFlipText text="Portfolio" flipClassName="text-[#C47A50]" />
+                <WaveFlipText text="Portfolio" flipClassName="text-[#A96354]" />
               </Link>
             ) : (
               <>
                 <a
                   href="#about"
                   onClick={(e) => handleSectionLink(e, '#about')}
-                  className="py-1 text-[12px] font-medium tracking-tight text-[#202326] sm:text-[13px]"
+                  className="py-1 text-[11px] font-normal tracking-tight text-[#D0CDCC] sm:text-[12px]"
                 >
-                  <WaveFlipText text="About" flipClassName="text-[#C47A50]" />
+                  <WaveFlipText text="About" flipClassName="text-[#A96354]" />
                 </a>
                 <a
                   href="#projects"
                   onClick={(e) => handleSectionLink(e, '#projects')}
-                  className="hidden py-1 text-[13px] font-medium tracking-tight text-[#202326] sm:inline-block"
+                  className="hidden items-center py-1 text-[12px] font-normal tracking-tight text-[#D0CDCC] sm:inline-flex"
                 >
-                  <WaveFlipText text="Work" flipClassName="text-[#C47A50]" />
+                  <WaveFlipText text="Work" flipClassName="text-[#A96354]" />
+                  <span
+                    aria-hidden="true"
+                    className="ml-0.5 inline-block h-1 w-1 -translate-y-1 rounded-full bg-[#A96354]"
+                  />
                 </a>
               </>
             )}
@@ -325,26 +329,26 @@ export default function Navbar() {
           </div>
 
           {/* Top-right: Desktop Get in Touch + Expanding Square Menu Box */}
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex items-center justify-end gap-1.5 sm:gap-2">
             <div className="hidden sm:block">
               <DirectionalFlipButton
                 label="Get in Touch"
                 showArrow
                 onClick={() => handleSectionLink(null, '#contact')}
-                className="h-[38px] gap-3 px-4"
-                textClassName="text-[12px] font-medium"
+                className="h-[32px] gap-2.5 px-3.5"
+                textClassName="text-[11.5px] font-normal"
               />
             </div>
 
             {/* Expanding square navigation box anchored at top-right */}
             <div
               ref={anchorRef}
-              className="relative h-[34px] w-[34px] shrink-0 sm:h-[38px] sm:w-[38px]"
+              className="relative h-[30px] w-[30px] shrink-0 sm:h-[32px] sm:w-[32px]"
             >
               <div
                 ref={boxRef}
-                className={`absolute right-0 top-0 z-50 h-[34px] w-[34px] overflow-hidden bg-[#191A19] text-[#F2F0EB] sm:h-[38px] sm:w-[38px] ${
-                  menuMounted ? 'border border-[#2E2F2E]' : ''
+                className={`absolute right-0 top-0 z-50 h-[30px] w-[30px] overflow-hidden border border-[#33302F] text-[#D0CDCC] sm:h-[32px] sm:w-[32px] ${
+                  menuMounted ? 'bg-[#141414]' : 'bg-[#101010]'
                 }`}
               >
                 {/* Toggle button pinned at top-right inside the expanding box */}
@@ -359,14 +363,14 @@ export default function Navbar() {
                     onBlur={() => handleBurgerLeave(null)}
                     aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                     aria-expanded={menuOpen}
-                    className={`relative flex h-[34px] w-[34px] shrink-0 cursor-pointer items-center justify-center overflow-hidden transition-colors duration-200 sm:h-[38px] sm:w-[38px] ${
-                      menuOpen ? 'text-[#F2F0EB] hover:text-[#DDA987]' : 'text-[#F2F0EB]'
+                    className={`relative flex h-[30px] w-[30px] shrink-0 cursor-pointer items-center justify-center overflow-hidden transition-colors duration-200 sm:h-[32px] sm:w-[32px] ${
+                      menuOpen ? 'text-[#D0CDCC] hover:text-[#A96354]' : 'text-[#D0CDCC]'
                     }`}
                   >
                     <span
                       ref={burgerFillRef}
                       aria-hidden="true"
-                      className="pointer-events-none absolute z-0 rounded-full bg-[#C47A50] will-change-transform"
+                      className="pointer-events-none absolute z-0 rounded-full bg-[#A96354] will-change-transform"
                       style={{ transform: 'translate(-50%, -50%) scale(0)' }}
                     />
                     <span className="relative z-10 flex items-center justify-center">
@@ -378,7 +382,7 @@ export default function Navbar() {
                 {/* Expanded menu links + Awwwards Socials row */}
                 {menuMounted && (
                   <div ref={menuContentRef} className="px-5 pb-5 pt-1">
-                    <p className="nav-box-item mb-3 border-b border-[#F2F0EB]/12 pb-2 font-mono text-[10px] tracking-[0.18em] text-[#696761] uppercase">
+                    <p className="nav-box-item mb-3 border-b border-[#33302F] pb-2 font-mono text-[10px] tracking-[0.18em] text-[#77716E] uppercase">
                       Menu
                     </p>
                     <nav className="flex flex-col gap-2.5">
@@ -394,19 +398,19 @@ export default function Navbar() {
                           onMouseEnter={() => setHoveredMenuItem(item.id)}
                           onMouseLeave={() => setHoveredMenuItem(null)}
                           onClick={(e) => handleSectionLink(e, item.target)}
-                          className="nav-box-item cursor-pointer text-left font-display text-lg font-semibold tracking-tight text-[#F2F0EB]"
+                          className="nav-box-item cursor-pointer text-left font-display text-lg font-semibold tracking-tight text-[#D0CDCC]"
                         >
                           <WaveFlipText
                             text={item.label}
                             active={hoveredMenuItem === item.id}
-                            flipClassName="text-[#DDA987]"
+                            flipClassName="text-[#A96354]"
                           />
                         </button>
                       ))}
                     </nav>
 
-                    <div className="nav-box-item mt-4 border-t border-[#F2F0EB]/12 pt-3.5">
-                      <p className="mb-2.5 font-mono text-[9.5px] tracking-[0.18em] text-[#696761] uppercase">
+                    <div className="nav-box-item mt-4 border-t border-[#33302F] pt-3.5">
+                      <p className="mb-2.5 font-mono text-[9.5px] tracking-[0.18em] text-[#77716E] uppercase">
                         Socials
                       </p>
                       <div className="grid grid-cols-4 gap-2">
@@ -418,13 +422,13 @@ export default function Navbar() {
                             rel="noopener noreferrer"
                             aria-label={social.name}
                             title={social.name}
-                            className="group relative flex h-9 items-center justify-center overflow-hidden border border-[#F2F0EB]/16 bg-[#191A19] text-[#F2F0EB] transition-colors duration-250 hover:border-[#C47A50]"
+                            className="group relative flex h-9 items-center justify-center overflow-hidden border border-[#33302F] bg-[#101010] text-[#D0CDCC] transition-colors duration-250 hover:border-[#A96354]"
                           >
                             <span
                               aria-hidden="true"
-                              className="pointer-events-none absolute inset-0 translate-y-full bg-[#C47A50] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0"
+                              className="pointer-events-none absolute inset-0 translate-y-full bg-[#A96354] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0"
                             />
-                            <span className="relative z-10 flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-0.5 group-hover:text-[#191A19]">
+                            <span className="relative z-10 flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-0.5 group-hover:text-[#101010]">
                               {social.icon}
                             </span>
                           </a>
