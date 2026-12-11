@@ -158,7 +158,7 @@ export default function Hero() {
           </div>
 
           {/* Dominant Left Headline: DIGITAL (TechText interactive canvas) */}
-          <div className="hero-fade order-2 relative z-10 mt-2 md:mt-2">
+          <div className="hero-fade order-2 relative z-10 mt-2 has-[[data-tech-floating='true']]:z-40 md:mt-2">
             <h1 aria-label="Creating Digital Experiences" className="m-0 font-normal">
               <TechText
                 text="DIGITAL"
@@ -191,7 +191,7 @@ export default function Hero() {
           </div>
 
           {/* Bottom Split Row: Left Creative Caption + Overlapping Terracotta EXPERIENCES */}
-          <div className="hero-fade order-3 relative z-20 -mt-[0.95rem] flex flex-col gap-3 md:-mt-[clamp(1.8rem,5.8dvh,3.8rem)] md:flex-row md:items-start md:justify-between md:gap-4">
+          <div className="hero-fade order-3 relative z-20 -mt-[0.95rem] flex flex-col gap-3 has-[[data-tech-floating='true']]:z-40 md:-mt-[clamp(1.8rem,5.8dvh,3.8rem)] md:flex-row md:items-start md:justify-between md:gap-4">
             <div className="order-2 border-y border-white/[0.06] py-2 md:order-1 md:border-y-0 md:py-0 md:pt-[clamp(2.4rem,7.8dvh,4.8rem)]">
               <p className="font-mono text-[9px] leading-[1.6] tracking-[0.11em] text-[#7E7A78] uppercase sm:text-[9.5px]">
                 FULL-STACK CREATIVE DEVELOPMENT &bull;

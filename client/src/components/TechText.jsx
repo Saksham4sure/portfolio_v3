@@ -3,8 +3,6 @@ import { useEffect, useRef } from 'react';
 const DEFAULT_FONT =
   '"DM Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
-const PAD_X = 48;
-const PAD_Y = 52;
 const ALPHA_THRESHOLD = 128;
 
 function clamp(val, min, max) {
@@ -584,8 +582,14 @@ export default function TechText({
       }
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cw = Math.ceil(rect.width + PAD_X * 2);
-      const ch = Math.ceil(rect.height + PAD_Y * 2);
+      const cw = Math.max(
+        1,
+        Math.ceil(window.innerWidth || document.documentElement.clientWidth || rect.width)
+      );
+      const ch = Math.max(
+        1,
+        Math.ceil(window.innerHeight || document.documentElement.clientHeight || rect.height)
+      );
       canvas.width = Math.ceil(cw * dpr);
       canvas.height = Math.ceil(ch * dpr);
       canvas.style.width = `${cw}px`;
@@ -728,7 +732,12 @@ export default function TechText({
       pointer.x = lx;
       pointer.y = ly;
 
-      if (!inRect || isBlockedByHigherLayer(e.clientX, e.clientY)) {
+      const activeDragEl = document.querySelector('[data-tech-dragging="true"]');
+      if (
+        !inRect ||
+        (activeDragEl && activeDragEl !== container) ||
+        isBlockedByHigherLayer(e.clientX, e.clientY)
+      ) {
         pointer.inside = false;
         pointer.activeIdx = -1;
         container.removeAttribute('data-cursor');
@@ -771,6 +780,7 @@ export default function TechText({
         pointer.baseGlyphX = g.ox;
         pointer.baseGlyphY = g.oy;
         pointer.movedDist = 0;
+        container.setAttribute('data-tech-dragging', 'true');
       } else if (p.clickKick) {
         triggerClickKick(hit);
       }
@@ -797,6 +807,7 @@ export default function TechText({
       if (pointer.dragIdx === -1) return;
       const idx = pointer.dragIdx;
       pointer.dragIdx = -1;
+      container.removeAttribute('data-tech-dragging');
       if (pointer.movedDist < 5 && p.clickKick) {
         triggerClickKick(idx);
       }
@@ -827,10 +838,50 @@ export default function TechText({
     };
 
     let lastTime = performance.now();
+    let wasClearedOffscreen = false;
+    let isFloating = false;
 
     function drawFrame(now) {
       rafId = requestAnimationFrame(drawFrame);
       if (destroyed || !layout) return;
+
+      const containerRect = container.getBoundingClientRect();
+      const canvasRect = canvas.getBoundingClientRect();
+      const originX = containerRect.left - canvasRect.left;
+      const originY = containerRect.top - canvasRect.top;
+
+      let hasMotion = pointer.dragIdx !== -1;
+      if (!hasMotion) {
+        for (let i = 0; i < glyphs.length; i += 1) {
+          if (Math.abs(glyphs[i].ox) > 1 || Math.abs(glyphs[i].oy) > 1) {
+            hasMotion = true;
+            break;
+          }
+        }
+      }
+      if (hasMotion !== isFloating) {
+        isFloating = hasMotion;
+        if (hasMotion) {
+          container.setAttribute('data-tech-floating', 'true');
+        } else {
+          container.removeAttribute('data-tech-floating');
+        }
+      }
+      if (
+        !hasMotion &&
+        (containerRect.bottom < -350 ||
+          containerRect.top > layout.ch + 350 ||
+          containerRect.right < -350 ||
+          containerRect.left > layout.cw + 350)
+      ) {
+        if (!wasClearedOffscreen) {
+          ctx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
+          ctx.clearRect(0, 0, layout.cw, layout.ch);
+          wasClearedOffscreen = true;
+        }
+        return;
+      }
+      wasClearedOffscreen = false;
 
       const p = propsRef.current;
       const dt = Math.min((now - lastTime) / 1000, 0.04);
@@ -942,11 +993,11 @@ export default function TechText({
         g.reveal += (targetReveal - g.reveal) * rate;
       }
 
-      // Clear main canvas
+      // Clear full-viewport canvas and align coordinates to container origin
       ctx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
       ctx.clearRect(0, 0, layout.cw, layout.ch);
       ctx.save();
-      ctx.translate(PAD_X, PAD_Y);
+      ctx.translate(originX, originY);
 
       // Metric blueprint guides (cap height, x-height, baseline, descender)
       if (p.guides) {
@@ -1031,7 +1082,7 @@ export default function TechText({
         compCtx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
         compCtx.clearRect(0, 0, layout.cw, layout.ch);
         compCtx.save();
-        compCtx.translate(PAD_X, PAD_Y);
+        compCtx.translate(originX, originY);
         for (let i = 0; i < glyphs.length; i += 1) {
           const g = glyphs[i];
           const it = getIntroTransform(i);
@@ -1066,7 +1117,7 @@ export default function TechText({
         compCtx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
         compCtx.clearRect(0, 0, layout.cw, layout.ch);
         compCtx.save();
-        compCtx.translate(PAD_X, PAD_Y);
+        compCtx.translate(originX, originY);
         for (let i = 0; i < glyphs.length; i += 1) {
           const g = glyphs[i];
           const it = getIntroTransform(i);
@@ -1277,14 +1328,17 @@ export default function TechText({
           const tw = ctx.measureText(labelText).width;
           const pillW = tw + 10;
           const pillH = 16;
-          const lx = clamp(selBox.x, -PAD_X + 6, layout.width + PAD_X - pillW - 6);
+          const minX = -containerRect.left + 8;
+          const maxX = Math.max(minX, layout.cw - containerRect.left - pillW - 8);
+          const minY = -containerRect.top + 8;
+          const maxY = Math.max(minY, layout.ch - containerRect.top - pillH - 8);
+          const lx = clamp(selBox.x, minX, maxX);
           const aboveY = selBox.y - pillH - 4;
-          const rect = container.getBoundingClientRect();
           const isOccludedAt = (sy) => {
-            const vy = rect.top + sy + pillH * 0.5;
+            const vy = containerRect.top + sy + pillH * 0.5;
             const samples = [lx + pillW * 0.25, lx + pillW * 0.75];
             for (let si = 0; si < samples.length; si += 1) {
-              const vx = rect.left + samples[si];
+              const vx = containerRect.left + samples[si];
               const topEl = document.elementFromPoint(vx, vy);
               if (
                 topEl &&
@@ -1298,8 +1352,8 @@ export default function TechText({
             }
             return false;
           };
-          const belowY = selBox.y + selBox.h + 4;
-          const ly = aboveY >= -PAD_Y + 4 && !isOccludedAt(aboveY) ? aboveY : belowY;
+          const belowY = Math.min(maxY, selBox.y + selBox.h + 4);
+          const ly = aboveY >= minY && !isOccludedAt(aboveY) ? aboveY : belowY;
 
           ctx.fillStyle = 'rgba(14, 15, 16, 0.88)';
           ctx.fillRect(lx, ly, pillW, pillH);
@@ -1327,6 +1381,7 @@ export default function TechText({
     rebuildLayout();
 
     const moveCaptureOpts = { capture: true, passive: true };
+    window.addEventListener('resize', rebuildLayout);
     window.addEventListener('pointermove', onPointerMove, moveCaptureOpts);
     window.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointerup', onPointerUp);
@@ -1341,6 +1396,9 @@ export default function TechText({
       cancelAnimationFrame(rafId);
       ro.disconnect();
       container.removeAttribute('data-cursor');
+      container.removeAttribute('data-tech-dragging');
+      container.removeAttribute('data-tech-floating');
+      window.removeEventListener('resize', rebuildLayout);
       window.removeEventListener('pointermove', onPointerMove, true);
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
@@ -1378,12 +1436,12 @@ export default function TechText({
       </span>
       <span className="sr-only">{text}</span>
 
-      {/* Overscanned interactive canvas so dragged glyphs, particles, and labels never clip */}
+      {/* Full-viewport interactive canvas so dragged glyphs, particles, and labels never clip */}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="pointer-events-none absolute block"
-        style={{ left: -PAD_X, top: -PAD_Y, letterSpacing: '0px' }}
+        className="pointer-events-none fixed left-0 top-0 block"
+        style={{ letterSpacing: '0px' }}
       />
     </div>
   );

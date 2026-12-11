@@ -169,7 +169,7 @@ export default function TechFrame({
     };
 
     const onPointerMove = (e) => {
-      if (e.pointerType && e.pointerType !== 'mouse') {
+      if ((e.pointerType && e.pointerType !== 'mouse') || document.querySelector('[data-tech-dragging="true"]')) {
         setHoveredState(false);
         return;
       }
