@@ -35,13 +35,13 @@ export default function CustomCursor() {
     const show = () => {
       if (visible) return;
       visible = true;
-      gsap.to([dot, ring], { opacity: 1, duration: 0.2, ease: 'power2.out' });
+      gsap.to([dot, ring], { opacity: 1, duration: 0.14, ease: 'power2.out', overwrite: 'auto' });
     };
 
-    const hide = () => {
+    const hide = (duration = 0.12) => {
       if (!visible) return;
       visible = false;
-      gsap.to([dot, ring], { opacity: 0, duration: 0.18, ease: 'power2.out' });
+      gsap.to([dot, ring], { opacity: 0, duration, ease: 'power2.out', overwrite: 'auto' });
     };
 
     const setInteractiveState = (next) => {
@@ -89,23 +89,43 @@ export default function CustomCursor() {
       if (!visible) {
         gsap.set([dot, ring], { x: e.clientX, y: e.clientY });
       }
-      show();
       moveDotX(e.clientX);
       moveDotY(e.clientY);
       moveRingX(e.clientX);
       moveRingY(e.clientY);
 
+      // Hide circle-dot cursor whenever a TechText character selection frame takes over
+      const hiddenBySelection = Boolean(
+        (e.target instanceof Element && e.target.closest('[data-cursor="hidden"]')) ||
+          document.querySelector('[data-tech-text][data-cursor="hidden"]')
+      );
+      if (hiddenBySelection) {
+        hide(0.08);
+        return;
+      }
+
+      show();
       const target = e.target instanceof Element ? e.target.closest(INTERACTIVE_SELECTOR) : null;
       setInteractiveState(Boolean(target));
     };
 
     const onPointerDown = (e) => {
       if (e.pointerType && e.pointerType !== 'mouse') return;
+      if (!visible || document.querySelector('[data-tech-text][data-cursor="hidden"]')) {
+        hide(0.06);
+        return;
+      }
       gsap.to(ring, { scale: isInteractive ? 1.25 : 0.82, duration: 0.14, ease: 'power2.out' });
       gsap.to(dot, { scale: 1.3, duration: 0.14, ease: 'power2.out' });
     };
 
-    const onPointerUp = () => {
+    const onPointerUp = (e) => {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      if (document.querySelector('[data-tech-text][data-cursor="hidden"]')) {
+        hide(0.06);
+        return;
+      }
+      show();
       gsap.to(ring, { scale: isInteractive ? 1.55 : 1, duration: 0.22, ease: 'power3.out' });
       gsap.to(dot, { scale: isInteractive ? 0.75 : 1, duration: 0.22, ease: 'power3.out' });
     };
@@ -114,11 +134,13 @@ export default function CustomCursor() {
       if (!e.relatedTarget && !e.toElement) hide();
     };
 
+    const onBlur = () => hide();
+
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
     document.addEventListener('mouseout', onMouseLeaveWindow);
-    window.addEventListener('blur', hide);
+    window.addEventListener('blur', onBlur);
 
     return () => {
       document.documentElement.classList.remove('has-custom-cursor');
@@ -126,7 +148,7 @@ export default function CustomCursor() {
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
       document.removeEventListener('mouseout', onMouseLeaveWindow);
-      window.removeEventListener('blur', hide);
+      window.removeEventListener('blur', onBlur);
       gsap.killTweensOf([dot, ring]);
     };
   }, []);

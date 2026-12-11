@@ -609,16 +609,16 @@ export default function TechText({
       return Boolean(topEl.closest('button, a, header, [role="button"], input, textarea'));
     }
 
-    function hitTestGlyph(lx, ly) {
+    function hitTestGlyph(lx, ly, pad = 6) {
       let hitIdx = -1;
       let bestDist = Infinity;
       for (let i = 0; i < glyphs.length; i += 1) {
         const g = glyphs[i];
         if (!g.ch.trim()) continue;
-        const gx0 = g.x + g.ox + g.box.x - 4;
-        const gy0 = g.y + g.oy + g.box.y - 4;
-        const gx1 = gx0 + g.box.w + 8;
-        const gy1 = gy0 + g.box.h + 8;
+        const gx0 = g.x + g.ox + g.box.x - pad;
+        const gy0 = g.y + g.oy + g.box.y - pad;
+        const gx1 = gx0 + g.box.w + pad * 2;
+        const gy1 = gy0 + g.box.h + pad * 2;
         if (lx >= gx0 && lx <= gx1 && ly >= gy0 && ly <= gy1) {
           const cx = (gx0 + gx1) * 0.5;
           const cy = (gy0 + gy1) * 0.5;
@@ -632,21 +632,40 @@ export default function TechText({
       return hitIdx;
     }
 
-    function findNearestGlyph(lx, ly, maxDist) {
-      let bestIdx = -1;
-      let bestDist = maxDist;
+    function findSelectedGlyph(lx, ly) {
+      const direct = hitTestGlyph(lx, ly, 6);
+      if (direct !== -1) return direct;
+
+      // Bridge inter-letter gaps smoothly so moving horizontally across a word
+      // transfers the rectangular cursor without flashing the pointer cursor in gaps.
+      let bandLeft = Infinity;
+      let bandRight = -Infinity;
+      let bandTop = Infinity;
+      let bandBottom = -Infinity;
       for (let i = 0; i < glyphs.length; i += 1) {
         const g = glyphs[i];
         if (!g.ch.trim()) continue;
         const gx0 = g.x + g.ox + g.box.x;
         const gy0 = g.y + g.oy + g.box.y;
+        bandLeft = Math.min(bandLeft, gx0);
+        bandRight = Math.max(bandRight, gx0 + g.box.w);
+        bandTop = Math.min(bandTop, gy0);
+        bandBottom = Math.max(bandBottom, gy0 + g.box.h);
+      }
+      if (lx < bandLeft - 4 || lx > bandRight + 4 || ly < bandTop - 6 || ly > bandBottom + 6) {
+        return -1;
+      }
+
+      let bestIdx = -1;
+      let bestDx = 28;
+      for (let i = 0; i < glyphs.length; i += 1) {
+        const g = glyphs[i];
+        if (!g.ch.trim()) continue;
+        const gx0 = g.x + g.ox + g.box.x;
         const gx1 = gx0 + g.box.w;
-        const gy1 = gy0 + g.box.h;
         const dx = lx < gx0 ? gx0 - lx : lx > gx1 ? lx - gx1 : 0;
-        const dy = ly < gy0 ? gy0 - ly : ly > gy1 ? ly - gy1 : 0;
-        const d = Math.hypot(dx, dy);
-        if (d < bestDist) {
-          bestDist = d;
+        if (dx < bestDx) {
+          bestDx = dx;
           bestIdx = i;
         }
       }
@@ -656,6 +675,7 @@ export default function TechText({
     const onPointerMove = (e) => {
       const p = propsRef.current;
       if (!layout) return;
+      pointer.lastMoveAt = performance.now();
       const { x: lx, y: ly, inRect } = toLocalCoords(e.clientX, e.clientY);
 
       if (pointer.dragIdx !== -1 && p.draggable) {
@@ -672,6 +692,7 @@ export default function TechText({
           pointer.y = ly;
           pointer.inside = true;
           pointer.lastMoveAt = performance.now();
+          container.setAttribute('data-cursor', 'hidden');
         }
         return;
       }
@@ -688,11 +709,10 @@ export default function TechText({
       pointer.inside = true;
       pointer.lastMoveAt = performance.now();
 
-      const hit = hitTestGlyph(lx, ly);
-      const nearest = hit !== -1 ? hit : findNearestGlyph(lx, ly, p.reach * 0.45);
-      pointer.activeIdx = nearest;
-      if (nearest !== -1 && (p.draggable || p.clickKick)) {
-        container.setAttribute('data-cursor', 'pointer');
+      const selected = findSelectedGlyph(lx, ly);
+      pointer.activeIdx = selected;
+      if (selected !== -1) {
+        container.setAttribute('data-cursor', 'hidden');
       } else {
         container.removeAttribute('data-cursor');
       }
@@ -704,7 +724,7 @@ export default function TechText({
       if (isBlockedByHigherLayer(e.clientX, e.clientY)) return;
 
       const { x: lx, y: ly } = toLocalCoords(e.clientX, e.clientY);
-      const hit = hitTestGlyph(lx, ly);
+      const hit = findSelectedGlyph(lx, ly);
       if (hit === -1) return;
 
       pointer.x = lx;
@@ -712,6 +732,7 @@ export default function TechText({
       pointer.inside = true;
       pointer.activeIdx = hit;
       pointer.lastMoveAt = performance.now();
+      container.setAttribute('data-cursor', 'hidden');
 
       if (p.draggable) {
         const g = glyphs[hit];
@@ -742,13 +763,29 @@ export default function TechText({
       }
     };
 
-    const onPointerUp = () => {
+    const onPointerUp = (e) => {
       const p = propsRef.current;
       if (pointer.dragIdx === -1) return;
       const idx = pointer.dragIdx;
       pointer.dragIdx = -1;
       if (pointer.movedDist < 5 && p.clickKick) {
         triggerClickKick(idx);
+      }
+      if (layout && e && Number.isFinite(e.clientX)) {
+        if (isBlockedByHigherLayer(e.clientX, e.clientY)) {
+          pointer.inside = false;
+          pointer.activeIdx = -1;
+          container.removeAttribute('data-cursor');
+          return;
+        }
+        const { x: lx, y: ly } = toLocalCoords(e.clientX, e.clientY);
+        const selected = findSelectedGlyph(lx, ly);
+        pointer.activeIdx = selected;
+        if (selected !== -1) {
+          container.setAttribute('data-cursor', 'hidden');
+        } else {
+          container.removeAttribute('data-cursor');
+        }
       }
     };
 
@@ -790,8 +827,12 @@ export default function TechText({
         introT = clamp(elapsedSec / Math.max(0.1, p.introDuration), 0, 1);
       }
 
-      // Automated idle sweep when pointer is away
-      const pointerIdle = !pointer.inside && pointer.dragIdx === -1;
+      // Automated idle sweep when pointer is away and settled
+      const pointerIdle =
+        !pointer.inside &&
+        pointer.dragIdx === -1 &&
+        now - pointer.lastMoveAt > 1400 &&
+        !document.querySelector('[data-tech-text][data-cursor="hidden"]');
       let sweepX = -9999;
       let sweepActive = false;
       if (p.sweep && pointerIdle && introT >= 1 && layout.totalWidth > 0) {
@@ -847,20 +888,19 @@ export default function TechText({
         if (p.intro === 'metrics' && introT < 1) {
           const charDelay = (i / Math.max(1, glyphs.length)) * 0.45;
           const localIntro = clamp((introT - charDelay) / 0.55, 0, 1);
-          targetReveal = 1 - smoothstep(0.35, 1, localIntro);
-        } else if (hasProbe && g.ch.trim()) {
+          targetReveal = localIntro < 0.72 ? 1 : 0;
+        } else if (g.ch.trim()) {
+          const isSelected = pointer.dragIdx === i || pointer.activeIdx === i;
           const gx0 = g.x + g.ox + g.box.x;
-          const gy0 = g.y + g.oy + g.box.y;
           const cx = gx0 + g.box.w * 0.5;
-          const cy = gy0 + g.box.h * 0.5;
-          const dist = Math.hypot(activeX - cx, activeY - cy);
-          const innerR = p.reach * clamp(1 - p.softness, 0.05, 0.92);
-          targetReveal = 1 - smoothstep(innerR, Math.max(innerR + 4, p.reach), dist);
-          if (pointer.dragIdx === i) targetReveal = 1;
+          const isSweepTarget =
+            sweepActive && Math.abs(sweepX - cx) <= Math.max(g.box.w * 0.55, 22);
+          if (isSelected || isSweepTarget || g.kickGlow > 0.15) {
+            targetReveal = 1;
+          }
         }
-        targetReveal = Math.max(targetReveal, g.kickGlow);
 
-        const rate = 1 - Math.exp(-14 * spd * dt);
+        const rate = 1 - Math.exp(-28 * spd * dt);
         g.reveal += (targetReveal - g.reveal) * rate;
       }
 
@@ -1034,17 +1074,18 @@ export default function TechText({
           }
         }
       } else {
-        // Per-letter reveal transition (solid -> dashed vector outline)
+        // Per-letter reveal without partial-opacity dimming on nearby glyphs
         for (let i = 0; i < glyphs.length; i += 1) {
           const g = glyphs[i];
           const it = getIntroTransform(i);
           const gx = g.x + g.ox + it.dx;
           const gy = g.y + g.oy + it.dy;
-          const rev = clamp(g.reveal, 0, 1);
 
-          drawSolidGlyph(ctx, g, gx, gy, (1 - rev) * it.alpha, layout.colorStr);
-          const strokeCol = lerpColor(layout.colorRgb, layout.accentRgb, Math.min(1, rev * 1.25));
-          drawOutlinedGlyph(ctx, g, gx, gy, rev * it.alpha, strokeCol);
+          if (g.reveal >= 0.45) {
+            drawOutlinedGlyph(ctx, g, gx, gy, it.alpha, layout.accentStr);
+          } else {
+            drawSolidGlyph(ctx, g, gx, gy, it.alpha, layout.colorStr);
+          }
         }
       }
 
@@ -1054,7 +1095,7 @@ export default function TechText({
       const showActiveUI = Boolean(activeGlyph && activeGlyph.ch.trim());
 
       if (showActiveUI) {
-        const padBox = 8;
+        const padBox = 6;
         const tx = activeGlyph.x + activeGlyph.ox + activeGlyph.box.x - padBox;
         const ty = activeGlyph.y + activeGlyph.oy + activeGlyph.box.y - padBox;
         const tw = activeGlyph.box.w + padBox * 2;
@@ -1066,15 +1107,15 @@ export default function TechText({
           selBox.w = tw;
           selBox.h = th;
         } else {
-          const boxLerp = 1 - Math.exp(-18 * dt);
+          const boxLerp = 1 - Math.exp(-22 * dt);
           selBox.x += (tx - selBox.x) * boxLerp;
           selBox.y += (ty - selBox.y) * boxLerp;
           selBox.w += (tw - selBox.w) * boxLerp;
           selBox.h += (th - selBox.h) * boxLerp;
         }
-        selBox.alpha = Math.min(1, selBox.alpha + dt * 10);
+        selBox.alpha = Math.min(1, selBox.alpha + dt * 14);
       } else {
-        selBox.alpha = Math.max(0, selBox.alpha - dt * 8);
+        selBox.alpha = Math.max(0, selBox.alpha - dt * 12);
       }
 
       if (selBox.alpha > 0.01) {
@@ -1105,18 +1146,18 @@ export default function TechText({
           ctx.restore();
         }
 
-        // Gliding blueprint selection frame
+        // Gliding rectangular cursor frame shaped to the character bounds
         if (p.selection) {
           ctx.save();
           ctx.globalAlpha = selBox.alpha;
-          ctx.strokeStyle = `rgba(${layout.accentRgb[0]}, ${layout.accentRgb[1]}, ${layout.accentRgb[2]}, 0.55)`;
-          ctx.lineWidth = 1;
+          ctx.strokeStyle = `rgba(${layout.accentRgb[0]}, ${layout.accentRgb[1]}, ${layout.accentRgb[2]}, 0.85)`;
+          ctx.lineWidth = 1.25;
           ctx.strokeRect(selBox.x, selBox.y, selBox.w, selBox.h);
 
           // Crisp corner ticks
-          const tick = 6;
+          const tick = 7;
           ctx.strokeStyle = layout.accentStr;
-          ctx.lineWidth = 1.5;
+          ctx.lineWidth = 2;
           ctx.beginPath();
           // Top-left
           ctx.moveTo(selBox.x, selBox.y + tick);
