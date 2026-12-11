@@ -631,14 +631,51 @@ export default function TechText({
       };
     }
 
+    function getLayerZIndex(el) {
+      let node = el;
+      while (node && node !== document.body) {
+        const z = getComputedStyle(node).zIndex;
+        if (z !== 'auto') {
+          const parsed = Number(z);
+          if (Number.isFinite(parsed)) return parsed;
+        }
+        node = node.parentElement;
+      }
+      return 0;
+    }
+
     function isBlockedByHigherLayer(clientX, clientY) {
       const topEl = document.elementFromPoint(clientX, clientY);
-      if (!topEl) return false;
-      const topTech = topEl.closest('[data-tech-text]');
-      if (topTech && topTech !== container) return true;
-      if (topEl === container || topEl === canvas || container.contains(topEl)) return false;
-      // Block if a higher-z interactive control (e.g. photo card, navbar) sits under pointer
-      return Boolean(topEl.closest('button, a, header, [role="button"], input, textarea'));
+      if (topEl) {
+        const topTech = topEl.closest('[data-tech-text]');
+        if (topTech && topTech !== container) return true;
+        if (
+          topEl !== container &&
+          topEl !== canvas &&
+          !container.contains(topEl) &&
+          topEl.closest('button, a, header, [data-tech-frame], [role="button"], input, textarea')
+        ) {
+          return true;
+        }
+      }
+
+      // Check sibling TechText layers geometrically so pointer-events-none containers
+      // never block underlying cards/links while still honoring stacked glyph overlap.
+      const selfZ = getLayerZIndex(container);
+      const allTech = document.querySelectorAll('[data-tech-text="true"]');
+      for (let i = 0; i < allTech.length; i += 1) {
+        const other = allTech[i];
+        if (other === container) continue;
+        const otherZ = getLayerZIndex(other);
+        const isAbove =
+          otherZ > selfZ ||
+          (otherZ === selfZ &&
+            Boolean(container.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING));
+        if (isAbove && other.__techTextHasHit?.(clientX, clientY)) {
+          return true;
+        }
+      }
+      return false;
     }
 
     function hitTestGlyph(lx, ly, pad = 6) {
@@ -1345,7 +1382,7 @@ export default function TechText({
                 topEl !== container &&
                 !container.contains(topEl) &&
                 !topEl.contains(container) &&
-                topEl.closest('button, a, header, [data-tech-text], img, p, h1, h2, h3, figure')
+                topEl.closest('button, a, header, [data-tech-text], [data-tech-frame], img, p, h1, h2, h3, figure')
               ) {
                 return true;
               }
@@ -1380,6 +1417,12 @@ export default function TechText({
     }
     rebuildLayout();
 
+    container.__techTextHasHit = (clientX, clientY) => {
+      if (!layout) return false;
+      const { x: lx, y: ly } = toLocalCoords(clientX, clientY);
+      return findSelectedGlyph(lx, ly) !== -1;
+    };
+
     const moveCaptureOpts = { capture: true, passive: true };
     window.addEventListener('resize', rebuildLayout);
     window.addEventListener('pointermove', onPointerMove, moveCaptureOpts);
@@ -1395,6 +1438,7 @@ export default function TechText({
       destroyed = true;
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      delete container.__techTextHasHit;
       container.removeAttribute('data-cursor');
       container.removeAttribute('data-tech-dragging');
       container.removeAttribute('data-tech-floating');
@@ -1415,7 +1459,7 @@ export default function TechText({
     <div
       ref={containerRef}
       data-tech-text="true"
-      className={`relative select-none ${alignClass} ${className}`}
+      className={`pointer-events-none relative select-none ${alignClass} ${className}`}
       style={{
         touchAction: 'pan-y',
         ...style,

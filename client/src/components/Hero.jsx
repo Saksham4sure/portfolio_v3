@@ -44,6 +44,7 @@ export default function Hero() {
 
   const handlePhotoMove = (e) => {
     if (e.pointerType && e.pointerType !== 'mouse') return;
+    if (e.target instanceof Element && e.target.closest('[data-social-strip], a')) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const stage = photoStageRef.current;
     const img = photoImgRef.current;
@@ -108,6 +109,9 @@ export default function Hero() {
   const focusDimClass = `transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
     isImageFocused ? 'opacity-35' : 'opacity-100'
   }`;
+  const headlineDimClass = `transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+    isImageFocused ? 'opacity-25' : 'opacity-100'
+  }`;
 
   return (
     <section
@@ -153,16 +157,20 @@ export default function Hero() {
       <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-center px-6 py-6 sm:px-8 md:px-[9.8%] md:py-4">
         <div className="relative flex w-full flex-col">
           {/* Top-left serif heading */}
-          <div className="hero-fade order-1 flex items-center justify-between">
+          <div className="hero-fade pointer-events-none relative z-10 order-1 flex items-center justify-between">
             <p
-              className={`mb-1 font-serif text-[clamp(2.5rem,11.5vw,4.4rem)] font-normal leading-[0.86] tracking-[-0.015em] text-[#CBC7C1] italic md:text-[clamp(2.4rem,min(5.6vw,9dvh),5.2rem)] ${focusDimClass}`}
+              className={`pointer-events-auto mb-1 font-serif text-[clamp(2.5rem,11.5vw,4.4rem)] font-normal leading-[0.86] tracking-[-0.015em] text-[#CBC7C1] italic md:text-[clamp(2.4rem,min(5.6vw,9dvh),5.2rem)] ${headlineDimClass}`}
             >
-              Creating
+              Exploring
             </p>
           </div>
 
-          {/* Framed Portrait Card on upper-right (tall portrait on mobile, Awwwards focus hover on desktop) */}
-          <div className="hero-fade order-4 mt-4 md:order-2 md:absolute md:right-[6.5%] md:top-[-5%] md:z-30 md:mt-0">
+          {/* Framed Portrait Card on upper-right (behind overlapping headlines by default, comes forward on hover) */}
+          <div
+            className={`hero-fade order-4 mt-4 md:order-2 md:absolute md:right-[6.5%] md:top-[-5%] md:mt-0 ${
+              isImageFocused ? 'z-30' : 'z-0'
+            }`}
+          >
             <TechFrame
               label="PORTRAIT"
               color="#CBC7C1"
@@ -245,11 +253,11 @@ export default function Hero() {
 
           {/* Dominant Left Headline: DIGITAL (TechText interactive canvas) */}
           <div
-            className={`hero-fade order-2 relative z-10 mt-2 has-[[data-tech-floating='true']]:z-40 md:mt-2 ${focusDimClass}`}
+            className={`hero-fade pointer-events-none order-2 relative z-10 mt-2 has-[[data-tech-floating='true']]:z-40 md:mt-2 ${headlineDimClass}`}
           >
-            <h1 aria-label="Creating Digital Experiences" className="m-0 font-normal">
+            <h1 aria-label="EXPLORING CREATIVE DIMENSIONS" className="pointer-events-none m-0 font-normal">
               <TechText
-                text="DIGITAL"
+                text="CREATIVE"
                 fontSize="auto"
                 fontWeight={400}
                 letterSpacing="0.005em"
@@ -279,10 +287,10 @@ export default function Hero() {
           </div>
 
           {/* Bottom Split Row: Left Creative Caption + Overlapping Terracotta EXPERIENCES */}
-          <div
-            className={`hero-fade order-3 relative z-20 -mt-[0.95rem] flex flex-col gap-3 has-[[data-tech-floating='true']]:z-40 md:-mt-[clamp(1.8rem,5.8dvh,3.8rem)] md:flex-row md:items-start md:justify-between md:gap-4 ${focusDimClass}`}
-          >
-            <div className="order-2 border-y border-white/[0.06] py-2 md:order-1 md:border-y-0 md:py-0 md:pt-[clamp(2.4rem,7.8dvh,4.8rem)]">
+          <div className="hero-fade pointer-events-none order-3 relative z-20 -mt-[0.95rem] flex flex-col gap-3 has-[[data-tech-floating='true']]:z-40 md:-mt-[clamp(1.8rem,5.8dvh,3.8rem)] md:flex-row md:items-start md:justify-between md:gap-4">
+            <div
+              className={`pointer-events-auto order-2 border-y border-white/[0.06] py-2 md:order-1 md:border-y-0 md:py-0 md:pt-[clamp(2.4rem,7.8dvh,4.8rem)] ${focusDimClass}`}
+            >
               <p className="font-mono text-[9px] leading-[1.6] tracking-[0.11em] text-[#7E7A78] uppercase sm:text-[9.5px]">
                 FULL-STACK CREATIVE DEVELOPMENT &bull;
                 <br className="hidden md:inline" />{' '}
@@ -290,9 +298,9 @@ export default function Hero() {
               </p>
             </div>
 
-            <div className="order-1 self-end md:order-2 md:self-auto">
+            <div className={`pointer-events-none order-1 self-end md:order-2 md:self-auto ${headlineDimClass}`}>
               <TechText
-                text="EXPERIENCES"
+                text="DIMENSIONS"
                 fontSize="auto"
                 fontWeight={400}
                 letterSpacing="0.005em"
