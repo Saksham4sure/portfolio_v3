@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import heroEditorialImg from '../assets/hero-editorial.jpg';
+import sakshamImg from '../assets/saksham.png';
 import { useLenis } from '../context/LenisContext.jsx';
 import { gsap, useGSAP } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
@@ -205,7 +205,7 @@ export default function Hero() {
                 >
                   <img
                     ref={photoImgRef}
-                    src={heroEditorialImg}
+                    src={sakshamImg}
                     alt="Saksham portrait preview"
                     className={`h-full w-full object-cover object-center will-change-transform transition-[filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       isImageFocused
