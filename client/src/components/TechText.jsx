@@ -1039,10 +1039,9 @@ export default function TechText({
       for (let i = 0; i < glyphs.length; i += 1) {
         if (i === idx || !glyphs[i].ch.trim()) continue;
         const dist = Math.abs(i - idx);
-        if (dist <= 3) {
-          glyphs[i].rippleDelay = dist * 0.045;
-          glyphs[i].rippleImpulse = -kick * (0.42 / dist);
-        }
+        const falloff = Math.max(0.26, 0.55 * Math.pow(0.88, dist - 1));
+        glyphs[i].rippleDelay = dist * 0.04;
+        glyphs[i].rippleImpulse = -kick * falloff;
       }
     };
 
