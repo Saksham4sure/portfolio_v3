@@ -11,12 +11,15 @@ export default function WaveFlipText({
   flipClassName = 'text-[#C47A50]',
 }) {
   const containerRef = useRef(null);
+  const tweenRef = useRef(null);
 
   const runWave = (targetAngle, duration, stagger, ease, clearOnZero = false) => {
     const chars = containerRef.current?.querySelectorAll('[data-wave-char]');
     if (!chars?.length) return;
+    // Kill the parent staggered tween directly; gsap.killTweensOf leaves un-initted staggered children alive
+    tweenRef.current?.kill();
     gsap.killTweensOf(chars);
-    gsap.to(chars, {
+    tweenRef.current = gsap.to(chars, {
       rotateX: targetAngle,
       duration,
       stagger,
@@ -26,6 +29,8 @@ export default function WaveFlipText({
         : undefined,
     });
   };
+
+  useEffect(() => () => tweenRef.current?.kill(), []);
 
   useEffect(() => {
     if (typeof active !== 'boolean') return;
