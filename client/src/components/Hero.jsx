@@ -1,11 +1,77 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import sakshamImg from '../assets/saksham.png';
 import { useLenis } from '../context/LenisContext.jsx';
 import { gsap, useGSAP } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
-import { SOCIAL_LINKS } from './Navbar.jsx';
+import PortraitDossier from './PortraitDossier.jsx';
 import TechFrame from './TechFrame.jsx';
 import TechText from './TechText.jsx';
+
+const EMAIL_ADDRESS = 'sakshamorig123@gmail.com';
+
+async function copyToClipboard(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fallback for restricted clipboard contexts
+    }
+  }
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    textarea.style.pointerEvents = 'none';
+    document.body.appendChild(textarea);
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    const copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return copied;
+  } catch {
+    return false;
+  }
+}
+
+function MailIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+      <rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1" stroke="currentColor" strokeWidth="1.25" />
+      <path d="M2.25 4.25L8 8.75L13.75 4.25" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function CopyIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+      <rect x="5.25" y="5.25" width="8.5" height="8.5" rx="1" stroke="currentColor" strokeWidth="1.2" />
+      <path
+        d="M3.25 10.75H2.75a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v.5"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function CheckIcon({ className = '' }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+      <path
+        d="M3 8.5L6.5 12L13 4.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="square"
+        strokeLinejoin="miter"
+      />
+    </svg>
+  );
+}
 
 function Crosshair({ className = '' }) {
   return (
@@ -22,11 +88,36 @@ function Crosshair({ className = '' }) {
 
 export default function Hero() {
   const heroRef = useRef(null);
+  const portraitCardRef = useRef(null);
   const photoStageRef = useRef(null);
   const photoImgRef = useRef(null);
   const sheenRef = useRef(null);
+  const copyTimerRef = useRef(null);
   const { scrollTo } = useLenis();
-  const [isImageFocused, setIsImageFocused] = useState(false);
+  const [isFrameHovered, setIsFrameHovered] = useState(false);
+  const [isTouchFocused, setIsTouchFocused] = useState(false);
+  const [isEmailHovered, setIsEmailHovered] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const isImageFocused = isFrameHovered || isTouchFocused;
+  const isCardElevated = isImageFocused || isEmailHovered;
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isTouchFocused) return undefined;
+    const onOutsidePointerDown = (e) => {
+      if (portraitCardRef.current && !portraitCardRef.current.contains(e.target)) {
+        setIsTouchFocused(false);
+      }
+    };
+    window.addEventListener('pointerdown', onOutsidePointerDown);
+    return () => window.removeEventListener('pointerdown', onOutsidePointerDown);
+  }, [isTouchFocused]);
 
   useGSAP(
     () => {
@@ -44,7 +135,7 @@ export default function Hero() {
 
   const handlePhotoMove = (e) => {
     if (e.pointerType && e.pointerType !== 'mouse') return;
-    if (e.target instanceof Element && e.target.closest('[data-social-strip], a')) return;
+    if (e.target instanceof Element && e.target.closest('[data-email-strip], a, button')) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const stage = photoStageRef.current;
     const img = photoImgRef.current;
@@ -102,8 +193,24 @@ export default function Hero() {
   };
 
   const handleFrameHoverChange = (focused) => {
-    setIsImageFocused(focused);
+    setIsFrameHovered(focused);
     if (!focused) resetPhotoTransform();
+  };
+
+  const handleCardPointerUp = (e) => {
+    if (!e.pointerType || e.pointerType === 'mouse') return;
+    if (e.target instanceof Element && e.target.closest('[data-email-strip], a, button')) return;
+    setIsTouchFocused((prev) => !prev);
+  };
+
+  const handleCopyEmail = async () => {
+    const ok = await copyToClipboard(EMAIL_ADDRESS);
+    if (!ok) return;
+    setCopied(true);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => {
+      setCopied(false);
+    }, 2000);
   };
 
   const focusDimClass = `transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -167,20 +274,25 @@ export default function Hero() {
 
           {/* Framed Portrait Card on upper-right (behind overlapping headlines by default, comes forward on hover) */}
           <div
+            ref={portraitCardRef}
             className={`hero-fade order-4 mt-4 md:order-2 md:absolute md:right-[6.5%] md:top-[-5%] md:mt-0 ${
-              isImageFocused ? 'z-30' : 'z-0'
+              isCardElevated ? 'z-30 [transform:translateZ(0)]' : 'z-0'
             }`}
           >
+            <PortraitDossier visible={isImageFocused} />
+
             <TechFrame
               label="PORTRAIT"
               color="#CBC7C1"
               specks={16}
+              ignoreSelector="[data-email-strip], a, button"
               onHoverChange={handleFrameHoverChange}
-              className="w-full md:w-[min(21vw,272px)]"
+              className="w-full md:w-[clamp(218px,21vw,272px)]"
             >
               <div
                 onPointerMove={handlePhotoMove}
                 onPointerLeave={resetPhotoTransform}
+                onPointerUp={handleCardPointerUp}
                 className={`border bg-[#111010]/95 p-2.5 text-left transition-[border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] md:p-3 ${
                   isImageFocused
                     ? 'border-[#CBC7C1]/50 shadow-[0_24px_65px_rgba(0,0,0,0.75)]'
@@ -206,7 +318,7 @@ export default function Hero() {
                   <img
                     ref={photoImgRef}
                     src={sakshamImg}
-                    alt="Saksham portrait preview"
+                    alt="Saksham Shrestha portrait preview"
                     className={`h-full w-full object-cover object-center will-change-transform transition-[filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       isImageFocused
                         ? 'grayscale-0 brightness-100 contrast-[1.04]'
@@ -223,29 +335,74 @@ export default function Hero() {
                   />
                 </div>
 
-                {/* Social links strip replacing project archive caption */}
+                {/* Click-to-copy Gmail strip */}
                 <div
-                  data-social-strip="true"
-                  className="mt-2 flex items-center justify-between border-t border-white/[0.06] pt-2"
+                  data-email-strip="true"
+                  onMouseEnter={() => setIsEmailHovered(true)}
+                  onMouseLeave={() => setIsEmailHovered(false)}
+                  className="mt-2 border-t border-white/[0.06] pt-2"
                 >
-                  <span className="font-mono text-[8px] tracking-[0.12em] text-[#7E7A78] uppercase">
-                    CONNECT
+                  <button
+                    type="button"
+                    onClick={handleCopyEmail}
+                    onFocus={() => setIsEmailHovered(true)}
+                    onBlur={() => setIsEmailHovered(false)}
+                    aria-label={
+                      copied ? `${EMAIL_ADDRESS} copied to clipboard` : `Copy email ${EMAIL_ADDRESS}`
+                    }
+                    title={copied ? 'Copied!' : `Click to copy ${EMAIL_ADDRESS}`}
+                    className={`group flex w-full cursor-pointer items-center justify-between gap-2 px-1 py-0.5 text-left transition-colors duration-200 focus-visible:outline-none ${
+                      copied
+                        ? 'bg-[#A14636]/12 text-[#CBC7C1]'
+                        : 'text-[#85817F] hover:bg-white/[0.03] hover:text-[#CBC7C1] focus-visible:bg-white/[0.04] focus-visible:text-[#CBC7C1]'
+                    }`}
+                  >
+                    <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                      <span className="relative flex h-3 w-3 shrink-0 items-center justify-center">
+                        <MailIcon
+                          className={`h-3 w-3 transition-all duration-250 ${
+                            copied
+                              ? 'scale-75 opacity-0'
+                              : 'scale-100 text-[#A14636]/85 opacity-100 group-hover:text-[#A14636]'
+                          }`}
+                        />
+                        <CheckIcon
+                          className={`absolute h-3 w-3 text-[#A14636] transition-all duration-250 ${
+                            copied ? 'scale-100 opacity-100' : 'scale-75 opacity-0'
+                          }`}
+                        />
+                      </span>
+
+                      <span className="relative block h-3.5 min-w-0 flex-1 overflow-hidden">
+                        <span
+                          className={`block truncate font-mono text-[8.5px] leading-3.5 tracking-[0.015em] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-[9px] ${
+                            copied ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'
+                          }`}
+                        >
+                          {EMAIL_ADDRESS}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className={`absolute inset-0 flex items-center font-mono text-[8.5px] leading-3.5 tracking-[0.11em] text-[#CBC7C1] uppercase transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            copied ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
+                          }`}
+                        >
+                          COPIED TO CLIPBOARD
+                        </span>
+                      </span>
+                    </span>
+
+                    <span className="flex shrink-0 items-center font-mono text-[7.5px] tracking-[0.1em] uppercase">
+                      {copied ? (
+                        <span className="text-[#A14636]">OK</span>
+                      ) : (
+                        <CopyIcon className="h-3 w-3 text-[#6E6A68] transition-colors duration-200 group-hover:text-[#CBC7C1]" />
+                      )}
+                    </span>
+                  </button>
+                  <span className="sr-only" aria-live="polite">
+                    {copied ? `${EMAIL_ADDRESS} copied to clipboard` : ''}
                   </span>
-                  <div className="flex items-center gap-3 sm:gap-2.5">
-                    {SOCIAL_LINKS.map((item) => (
-                      <a
-                        key={item.name}
-                        href={item.href}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={item.name}
-                        title={item.name}
-                        className="text-[#85817F] transition-all duration-200 hover:-translate-y-0.5 hover:text-[#CBC7C1] focus-visible:text-[#CBC7C1] focus-visible:outline-none"
-                      >
-                        {item.icon}
-                      </a>
-                    ))}
-                  </div>
                 </div>
               </div>
             </TechFrame>
