@@ -9,6 +9,206 @@ function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
 }
 
+const sweepGroups = new Map();
+
+function createSweepGroup(key = null) {
+  return {
+    key,
+    members: [],
+    cursor: 0,
+    direction: 1,
+    dwellRemaining: 0,
+    lastTickAt: 0,
+    lastActivityAt: 0,
+    wasIdle: false,
+    activeMember: null,
+    activeGlyphIdx: -1,
+    handoff: null,
+  };
+}
+
+function getSweepGroup(groupKey) {
+  if (!groupKey) return createSweepGroup(null);
+  let group = sweepGroups.get(groupKey);
+  if (!group) {
+    group = createSweepGroup(groupKey);
+    sweepGroups.set(groupKey, group);
+  }
+  return group;
+}
+
+function sortSweepMembers(members) {
+  members.sort((a, b) => {
+    if (a.container === b.container) return 0;
+    const pos = a.container.compareDocumentPosition(b.container);
+    if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+    if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+    return 0;
+  });
+}
+
+function registerSweepMember(group, member) {
+  group.members.push(member);
+  sortSweepMembers(group.members);
+  return () => {
+    const idx = group.members.indexOf(member);
+    if (idx !== -1) group.members.splice(idx, 1);
+    if (group.activeMember === member) {
+      group.activeMember = null;
+      group.activeGlyphIdx = -1;
+    }
+    if (group.handoff && group.handoff.target === member) {
+      group.handoff = null;
+    }
+    if (group.members.length === 0) {
+      group.wasIdle = false;
+      group.lastTickAt = 0;
+      if (group.key && sweepGroups.get(group.key) === group) {
+        sweepGroups.delete(group.key);
+      }
+    }
+  };
+}
+
+function markSweepGroupActivity(group, now) {
+  if (now > group.lastActivityAt) {
+    group.lastActivityAt = now;
+  }
+}
+
+function randomIdleDwell(speed, isCrossJump = false) {
+  const base = 0.22 + Math.random() * 0.78 + (isCrossJump ? 0.14 : 0);
+  return base / Math.max(0.1, speed || 1);
+}
+
+function tickSweepGroup(group, now) {
+  if (now <= group.lastTickAt) return;
+  const dt = group.lastTickAt > 0 ? Math.min((now - group.lastTickAt) / 1000, 0.05) : 0;
+  group.lastTickAt = now;
+
+  const visibleMembers = [];
+  let allIntrosDone = true;
+  let anyBusy = false;
+
+  for (let i = 0; i < group.members.length; i += 1) {
+    const m = group.members[i];
+    if (!m.isEnabled()) continue;
+    if (m.isInteractiveBusy()) anyBusy = true;
+    if (!m.isReadyInViewport()) continue;
+    if (!m.isIntroDone()) allIntrosDone = false;
+    visibleMembers.push(m);
+  }
+
+  const hasGlobalSelection = Boolean(
+    document.querySelector('[data-cursor="selection"], [data-tech-dragging="true"]')
+  );
+  const pointerSettled = now - group.lastActivityAt > 1400;
+  const canRunIdle =
+    allIntrosDone &&
+    !anyBusy &&
+    !hasGlobalSelection &&
+    pointerSettled &&
+    visibleMembers.length > 0;
+
+  if (!canRunIdle) {
+    group.wasIdle = false;
+    group.activeMember = null;
+    group.activeGlyphIdx = -1;
+    group.handoff = null;
+    return;
+  }
+
+  const steps = [];
+  for (let i = 0; i < visibleMembers.length; i += 1) {
+    const m = visibleMembers[i];
+    const indices = m.getSelectableIndices();
+    for (let j = 0; j < indices.length; j += 1) {
+      steps.push({ member: m, glyphIdx: indices[j] });
+    }
+  }
+
+  if (steps.length === 0) {
+    group.wasIdle = false;
+    group.activeMember = null;
+    group.activeGlyphIdx = -1;
+    group.handoff = null;
+    return;
+  }
+
+  if (!group.wasIdle) {
+    group.wasIdle = true;
+    group.handoff = null;
+    group.cursor = clamp(group.cursor, 0, steps.length - 1);
+    if (group.direction !== 1 && group.direction !== -1) {
+      group.direction = 1;
+    }
+    const startStep = steps[group.cursor];
+    group.activeMember = startStep.member;
+    group.activeGlyphIdx = startStep.glyphIdx;
+    group.dwellRemaining = randomIdleDwell(startStep.member.getSpeed(), false);
+    return;
+  }
+
+  // Keep cursor anchored to the current active character if visible members changed dynamically
+  if (group.activeMember && group.activeGlyphIdx !== -1) {
+    const matchedIdx = steps.findIndex(
+      (s) => s.member === group.activeMember && s.glyphIdx === group.activeGlyphIdx
+    );
+    if (matchedIdx !== -1) {
+      group.cursor = matchedIdx;
+    }
+  }
+  group.cursor = clamp(group.cursor, 0, steps.length - 1);
+
+  group.dwellRemaining -= dt;
+  if (group.dwellRemaining <= 0) {
+    const prevMember = group.activeMember;
+    let nextCursor = group.cursor;
+
+    if (steps.length > 1) {
+      nextCursor = group.cursor + group.direction;
+      if (nextCursor >= steps.length) {
+        group.direction = -1;
+        nextCursor = steps.length - 2;
+      } else if (nextCursor < 0) {
+        group.direction = 1;
+        nextCursor = 1;
+      }
+    } else {
+      nextCursor = 0;
+    }
+
+    const nextStep = steps[nextCursor];
+    const isCrossJump = Boolean(prevMember && prevMember !== nextStep.member);
+
+    if (isCrossJump) {
+      const snapshot = prevMember.getSelBoxViewport();
+      group.handoff = snapshot
+        ? {
+            target: nextStep.member,
+            x: snapshot.x,
+            y: snapshot.y,
+            w: snapshot.w,
+            h: snapshot.h,
+            accentRgb: snapshot.accentRgb,
+            consumed: false,
+          }
+        : null;
+    } else {
+      group.handoff = null;
+    }
+
+    group.cursor = nextCursor;
+    group.activeMember = nextStep.member;
+    group.activeGlyphIdx = nextStep.glyphIdx;
+    group.dwellRemaining = randomIdleDwell(nextStep.member.getSpeed(), isCrossJump);
+  } else {
+    const currStep = steps[group.cursor];
+    group.activeMember = currStep.member;
+    group.activeGlyphIdx = currStep.glyphIdx;
+  }
+}
+
 function smoothstep(edge0, edge1, x) {
   if (edge0 === edge1) return x >= edge1 ? 1 : 0;
   const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
@@ -346,6 +546,7 @@ export default function TechText({
   introDuration = 1.1,
   guides = false,
   sweep = true,
+  sweepGroup = 'default',
   speed = 1,
   className = '',
   style = {},
@@ -381,6 +582,7 @@ export default function TechText({
     introDuration,
     guides,
     sweep,
+    sweepGroup,
     speed,
   };
 
@@ -402,7 +604,8 @@ export default function TechText({
     let layout = null;
     let glyphs = [];
     let speckParticles = [];
-    let selBox = { x: 0, y: 0, w: 0, h: 0, radius: 0, alpha: 0, source: 'none' };
+    let selBox = { x: 0, y: 0, w: 0, h: 0, radius: 0, alpha: 0, source: 'none', accentRgb: null };
+    const idleGroup = getSweepGroup(sweepGroup);
 
     const pointer = {
       x: 0,
@@ -744,7 +947,9 @@ export default function TechText({
     const onPointerMove = (e) => {
       const p = propsRef.current;
       if (!layout) return;
-      pointer.lastMoveAt = performance.now();
+      const now = performance.now();
+      pointer.lastMoveAt = now;
+      markSweepGroupActivity(idleGroup, now);
       const { x: lx, y: ly, inRect } = toLocalCoords(e.clientX, e.clientY);
 
       if (pointer.dragIdx !== -1 && p.draggable) {
@@ -760,7 +965,7 @@ export default function TechText({
           pointer.x = lx;
           pointer.y = ly;
           pointer.inside = true;
-          pointer.lastMoveAt = performance.now();
+          pointer.lastMoveAt = now;
           container.setAttribute('data-cursor', 'selection');
         }
         return;
@@ -782,7 +987,7 @@ export default function TechText({
       }
 
       pointer.inside = true;
-      pointer.lastMoveAt = performance.now();
+      pointer.lastMoveAt = now;
 
       const selected = findSelectedGlyph(lx, ly);
       pointer.activeIdx = selected;
@@ -796,6 +1001,8 @@ export default function TechText({
     const onPointerDown = (e) => {
       const p = propsRef.current;
       if (!layout || e.button > 0) return;
+      const now = performance.now();
+      markSweepGroupActivity(idleGroup, now);
       if (isBlockedByHigherLayer(e.clientX, e.clientY)) return;
 
       const { x: lx, y: ly } = toLocalCoords(e.clientX, e.clientY);
@@ -806,7 +1013,7 @@ export default function TechText({
       pointer.y = ly;
       pointer.inside = true;
       pointer.activeIdx = hit;
-      pointer.lastMoveAt = performance.now();
+      pointer.lastMoveAt = now;
       container.setAttribute('data-cursor', 'selection');
 
       if (p.draggable) {
@@ -841,6 +1048,11 @@ export default function TechText({
 
     const onPointerUp = (e) => {
       const p = propsRef.current;
+      if (layout) {
+        const now = performance.now();
+        pointer.lastMoveAt = now;
+        markSweepGroupActivity(idleGroup, now);
+      }
       if (pointer.dragIdx === -1) return;
       const idx = pointer.dragIdx;
       pointer.dragIdx = -1;
@@ -877,11 +1089,63 @@ export default function TechText({
     let lastTime = performance.now();
     let wasClearedOffscreen = false;
     let isFloating = false;
+    let cachedIntroDone = false;
+
+    const sweepMember = {
+      container,
+      isEnabled: () => Boolean(propsRef.current.sweep),
+      isIntroDone: () => cachedIntroDone,
+      getSpeed: () => Math.max(0.1, Number(propsRef.current.speed) || 1),
+      isInteractiveBusy: () => {
+        if (pointer.dragIdx !== -1 || pointer.activeIdx !== -1) return true;
+        if (propsRef.current.reveal === 'radial' && pointer.inside) return true;
+        for (let i = 0; i < glyphs.length; i += 1) {
+          if (Math.abs(glyphs[i].ox) > 1 || Math.abs(glyphs[i].oy) > 1) return true;
+        }
+        return false;
+      },
+      isReadyInViewport: () => {
+        if (!layout || layout.totalWidth <= 0) return false;
+        const rect = container.getBoundingClientRect();
+        if (
+          rect.width < 4 ||
+          rect.height < 4 ||
+          rect.bottom < -40 ||
+          rect.top > layout.ch + 40 ||
+          rect.right < -40 ||
+          rect.left > layout.cw + 40
+        ) {
+          return false;
+        }
+        return glyphs.some((g) => g.ch.trim());
+      },
+      getSelectableIndices: () => {
+        const out = [];
+        for (let i = 0; i < glyphs.length; i += 1) {
+          if (glyphs[i].ch.trim()) out.push(i);
+        }
+        return out;
+      },
+      getSelBoxViewport: () => {
+        if (selBox.alpha < 0.06 || selBox.source !== 'sweep') return null;
+        const rect = container.getBoundingClientRect();
+        const currRgb = selBox.accentRgb || (layout ? layout.accentRgb : null);
+        return {
+          x: rect.left + selBox.x,
+          y: rect.top + selBox.y,
+          w: selBox.w,
+          h: selBox.h,
+          accentRgb: currRgb ? [...currRgb] : null,
+        };
+      },
+    };
+    const unregisterSweepMember = registerSweepMember(idleGroup, sweepMember);
 
     function drawFrame(now) {
       rafId = requestAnimationFrame(drawFrame);
       if (destroyed || !layout) return;
 
+      const p = propsRef.current;
       const containerRect = container.getBoundingClientRect();
       const canvasRect = canvas.getBoundingClientRect();
       const originX = containerRect.left - canvasRect.left;
@@ -904,6 +1168,14 @@ export default function TechText({
           container.removeAttribute('data-tech-floating');
         }
       }
+
+      const elapsedSec = (now - startTime) / 1000;
+      let introT = 1;
+      if (p.intro && p.intro !== 'none' && p.introDuration > 0) {
+        introT = clamp(elapsedSec / Math.max(0.1, p.introDuration), 0, 1);
+      }
+      cachedIntroDone = introT >= 1;
+
       if (
         !hasMotion &&
         (containerRect.bottom < -350 ||
@@ -914,18 +1186,19 @@ export default function TechText({
         if (!wasClearedOffscreen) {
           ctx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
           ctx.clearRect(0, 0, layout.cw, layout.ch);
+          selBox.alpha = 0;
+          selBox.source = 'none';
+          selBox.accentRgb = null;
           wasClearedOffscreen = true;
         }
         return;
       }
       wasClearedOffscreen = false;
 
-      const p = propsRef.current;
       const dt = Math.min((now - lastTime) / 1000, 0.04);
       lastTime = now;
 
       const spd = Math.max(0.1, Number(p.speed) || 1);
-      const elapsedSec = (now - startTime) / 1000;
 
       // Keep speck count synced if prop changes
       if (speckParticles.length !== Math.max(0, Math.round(p.specks))) {
@@ -938,45 +1211,46 @@ export default function TechText({
       const damping = Math.max(6, (1 - b * 0.68) * 26);
       const dampFactor = Math.exp(-damping * dt);
 
-      // Intro progress
-      let introT = 1;
-      if (p.intro && p.intro !== 'none' && p.introDuration > 0) {
-        introT = clamp(elapsedSec / Math.max(0.1, p.introDuration), 0, 1);
-      }
-
-      // Automated idle sweep when pointer is away and settled
-      const pointerIdle =
-        !pointer.inside &&
-        pointer.dragIdx === -1 &&
-        now - pointer.lastMoveAt > 1400 &&
-        !document.querySelector('[data-cursor="selection"]');
+      // Coordinated idle sweep across connected TechText instances (random stay + ping-pong reverse)
       let sweepX = -9999;
+      let sweepY = layout.baselineY - layout.fontAscent * 0.45;
       let sweepActive = false;
       let sweepIdx = -1;
-      if (p.sweep && pointerIdle && introT >= 1 && layout.totalWidth > 0) {
-        const cycleDur = Math.max(2.6, 4.2 / spd);
-        const phase = (elapsedSec % cycleDur) / cycleDur;
-        if (phase < 0.72) {
-          const t = phase / 0.72;
-          sweepX = layout.startX - 28 + t * (layout.totalWidth + 56);
+      let handoffForSelf = null;
+
+      if (p.sweep) {
+        tickSweepGroup(idleGroup, now);
+        if (
+          idleGroup.wasIdle &&
+          idleGroup.activeMember === sweepMember &&
+          idleGroup.activeGlyphIdx >= 0 &&
+          idleGroup.activeGlyphIdx < glyphs.length &&
+          glyphs[idleGroup.activeGlyphIdx].ch.trim()
+        ) {
           sweepActive = true;
-          let bestDist = Infinity;
-          for (let i = 0; i < glyphs.length; i += 1) {
-            const g = glyphs[i];
-            if (!g.ch.trim()) continue;
-            const cx = g.x + g.ox + g.box.x + g.box.w * 0.5;
-            const d = Math.abs(sweepX - cx);
-            if (d < Math.max(g.box.w * 0.65, 32) && d < bestDist) {
-              bestDist = d;
-              sweepIdx = i;
-            }
+          sweepIdx = idleGroup.activeGlyphIdx;
+          if (
+            idleGroup.handoff &&
+            idleGroup.handoff.target === sweepMember &&
+            !idleGroup.handoff.consumed
+          ) {
+            handoffForSelf = idleGroup.handoff;
+            idleGroup.handoff.consumed = true;
+          }
+          const sg = glyphs[sweepIdx];
+          if (selBox.alpha > 0.05 && selBox.source === 'sweep') {
+            sweepX = selBox.x + selBox.w * 0.5;
+            sweepY = selBox.y + selBox.h * 0.5;
+          } else {
+            sweepX = sg.x + sg.ox + sg.box.x + sg.box.w * 0.5;
+            sweepY = sg.y + sg.oy + sg.box.y + sg.box.h * 0.5;
           }
         }
       }
 
       const activeX = pointer.inside ? pointer.x : sweepX;
-      const activeY = pointer.inside ? pointer.y : layout.baselineY - layout.fontAscent * 0.45;
-      const hasProbe = pointer.inside || sweepActive;
+      const activeY = pointer.inside ? pointer.y : sweepY;
+      const hasProbe = (p.reveal === 'radial' && pointer.inside) || sweepActive;
 
       // Update per-glyph physics & reveal
       for (let i = 0; i < glyphs.length; i += 1) {
@@ -1222,6 +1496,18 @@ export default function TechText({
       const activeGlyph = activeIdx !== -1 ? glyphs[activeIdx] : null;
       const showActiveUI = Boolean(activeGlyph && activeGlyph.ch.trim());
 
+      const activeCursorOwner = document.querySelector(
+        '[data-cursor="selection"], [data-tech-dragging="true"]'
+      );
+      const anotherSelectionActive = Boolean(activeCursorOwner && activeCursorOwner !== container);
+      const handedOffToOtherSweep = Boolean(
+        selBox.source === 'sweep' &&
+          p.sweep &&
+          idleGroup.wasIdle &&
+          idleGroup.activeMember &&
+          idleGroup.activeMember !== sweepMember
+      );
+
       if (showActiveUI) {
         const padBox = 6;
         const tx = activeGlyph.x + activeGlyph.ox + activeGlyph.box.x - padBox;
@@ -1229,19 +1515,31 @@ export default function TechText({
         const tw = activeGlyph.box.w + padBox * 2;
         const th = activeGlyph.box.h + padBox * 2;
 
-        if (selBox.alpha < 0.06 && nextSource === 'pointer') {
+        if (handoffForSelf) {
+          selBox.x = handoffForSelf.x - containerRect.left;
+          selBox.y = handoffForSelf.y - containerRect.top;
+          selBox.w = handoffForSelf.w;
+          selBox.h = handoffForSelf.h;
+          selBox.radius = 0;
+          selBox.alpha = 1;
+          selBox.accentRgb = handoffForSelf.accentRgb ? [...handoffForSelf.accentRgb] : null;
+        }
+
+        if (!handoffForSelf && selBox.alpha < 0.06 && nextSource === 'pointer') {
           // Morph smoothly out of the 32x32 cursor circle into the character rectangle
           selBox.x = pointer.x - 16;
           selBox.y = pointer.y - 16;
           selBox.w = 32;
           selBox.h = 32;
           selBox.radius = 16;
-        } else if (selBox.alpha < 0.06) {
+          selBox.accentRgb = null;
+        } else if (!handoffForSelf && selBox.alpha < 0.06) {
           selBox.x = tx;
           selBox.y = ty;
           selBox.w = tw;
           selBox.h = th;
           selBox.radius = 0;
+          selBox.accentRgb = null;
         } else {
           const boxLerp = 1 - Math.exp(-20 * dt);
           selBox.x += (tx - selBox.x) * boxLerp;
@@ -1249,9 +1547,30 @@ export default function TechText({
           selBox.w += (tw - selBox.w) * boxLerp;
           selBox.h += (th - selBox.h) * boxLerp;
           selBox.radius += (0 - selBox.radius) * Math.min(1, boxLerp * 1.15);
+          if (nextSource === 'pointer') {
+            selBox.accentRgb = null;
+          } else if (selBox.accentRgb) {
+            const colorLerp = 1 - Math.exp(-16 * dt);
+            selBox.accentRgb[0] += (layout.accentRgb[0] - selBox.accentRgb[0]) * colorLerp;
+            selBox.accentRgb[1] += (layout.accentRgb[1] - selBox.accentRgb[1]) * colorLerp;
+            selBox.accentRgb[2] += (layout.accentRgb[2] - selBox.accentRgb[2]) * colorLerp;
+            if (
+              Math.abs(layout.accentRgb[0] - selBox.accentRgb[0]) < 0.5 &&
+              Math.abs(layout.accentRgb[1] - selBox.accentRgb[1]) < 0.5 &&
+              Math.abs(layout.accentRgb[2] - selBox.accentRgb[2]) < 0.5
+            ) {
+              selBox.accentRgb = null;
+            }
+          }
         }
         selBox.source = nextSource;
         selBox.alpha = Math.min(1, selBox.alpha + dt * (nextSource === 'pointer' ? 14 : 9));
+      } else if (anotherSelectionActive || handedOffToOtherSweep) {
+        // Guarantee strictly one character selection exists across connected instances and overlays
+        selBox.alpha = 0;
+        selBox.source = 'none';
+        selBox.radius = 0;
+        selBox.accentRgb = null;
       } else {
         if (selBox.source === 'pointer' && selBox.alpha > 0.02) {
           // Morph cleanly back from character rectangle toward the 32x32 circle cursor
@@ -1268,10 +1587,22 @@ export default function TechText({
         if (selBox.alpha <= 0.01) {
           selBox.source = 'none';
           selBox.radius = 0;
+          selBox.accentRgb = null;
         }
       }
 
       if (selBox.alpha > 0.01) {
+        const boxRgb = selBox.accentRgb
+          ? [
+              Math.round(selBox.accentRgb[0]),
+              Math.round(selBox.accentRgb[1]),
+              Math.round(selBox.accentRgb[2]),
+            ]
+          : layout.accentRgb;
+        const boxAccentStr = selBox.accentRgb
+          ? `rgb(${boxRgb[0]}, ${boxRgb[1]}, ${boxRgb[2]})`
+          : layout.accentStr;
+
         // Blinking square speck particles both inside and outside the active selection box
         if (p.specks > 0 && showActiveUI) {
           ctx.save();
@@ -1290,7 +1621,7 @@ export default function TechText({
             const py = selBox.y + sp.ry * selBox.h;
             const sz = sp.size;
             ctx.globalAlpha = alphaVal;
-            ctx.fillStyle = sp.accent ? layout.accentStr : layout.colorStr;
+            ctx.fillStyle = sp.accent ? boxAccentStr : layout.colorStr;
             ctx.fillRect(Math.round(px - sz * 0.5), Math.round(py - sz * 0.5), Math.round(sz), Math.round(sz));
           }
           ctx.restore();
@@ -1300,7 +1631,7 @@ export default function TechText({
         if (p.selection) {
           ctx.save();
           ctx.globalAlpha = selBox.alpha;
-          ctx.strokeStyle = `rgba(${layout.accentRgb[0]}, ${layout.accentRgb[1]}, ${layout.accentRgb[2]}, 0.85)`;
+          ctx.strokeStyle = `rgba(${boxRgb[0]}, ${boxRgb[1]}, ${boxRgb[2]}, 0.85)`;
           ctx.lineWidth = 1.25;
           const r = clamp(selBox.radius, 0, Math.min(selBox.w, selBox.h) * 0.5);
           ctx.beginPath();
@@ -1321,7 +1652,7 @@ export default function TechText({
           // Crisp corner ticks grow cleanly as the circle squares into a rectangle
           const tick = 7 * (1 - clamp(selBox.radius / 12, 0, 1));
           if (tick > 0.6) {
-            ctx.strokeStyle = layout.accentStr;
+            ctx.strokeStyle = boxAccentStr;
             ctx.lineWidth = 2;
             ctx.beginPath();
             // Top-left
@@ -1394,7 +1725,7 @@ export default function TechText({
 
           ctx.fillStyle = 'rgba(14, 15, 16, 0.88)';
           ctx.fillRect(lx, ly, pillW, pillH);
-          ctx.strokeStyle = `rgba(${layout.accentRgb[0]}, ${layout.accentRgb[1]}, ${layout.accentRgb[2]}, 0.7)`;
+          ctx.strokeStyle = `rgba(${boxRgb[0]}, ${boxRgb[1]}, ${boxRgb[2]}, 0.7)`;
           ctx.lineWidth = 1;
           ctx.strokeRect(lx, ly, pillW, pillH);
           ctx.fillStyle = layout.colorStr;
@@ -1438,6 +1769,7 @@ export default function TechText({
       destroyed = true;
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      unregisterSweepMember();
       delete container.__techTextHasHit;
       container.removeAttribute('data-cursor');
       container.removeAttribute('data-tech-dragging');
@@ -1450,7 +1782,7 @@ export default function TechText({
       document.removeEventListener('mouseout', onPointerLeaveWindow);
       window.removeEventListener('blur', onPointerLeaveWindow);
     };
-  }, [text, fontFamily, fontSize, fontWeight, letterSpacing, color, accentColor, align]);
+  }, [text, fontFamily, fontSize, fontWeight, letterSpacing, color, accentColor, align, sweepGroup]);
 
   const alignClass =
     align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';

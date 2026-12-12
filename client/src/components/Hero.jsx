@@ -437,6 +437,7 @@ export default function Hero() {
                 introDuration={1.0}
                 guides={false}
                 sweep
+                sweepGroup="hero-headline"
                 speed={1}
                 className="font-condensed w-fit text-[clamp(3.6rem,31vw,9rem)] leading-[0.82] uppercase md:text-[clamp(4.2rem,min(18.5vw,36dvh),18.8rem)]"
               />
@@ -480,6 +481,7 @@ export default function Hero() {
                 introDuration={1.15}
                 guides={false}
                 sweep
+                sweepGroup="hero-headline"
                 speed={0.95}
                 className="font-condensed w-fit text-[clamp(3rem,21.5vw,6.8rem)] leading-[0.82] uppercase md:text-right md:text-[clamp(3.4rem,min(15.8vw,27.5dvh),15.5rem)]"
               />
