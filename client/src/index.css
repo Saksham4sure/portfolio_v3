@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #0e0f10;
-  --color-primary: #cbc7c1;
-  --color-secondary: #85817f;
-  --color-accent: #a14636;
-  --color-accent-soft: #c46858;
-  --color-border: #2a2827;
-  --color-muted: #77716e;
-  --color-dark: #0e0f10;
+  --color-bg: #141517;
+  --color-primary: #f2efe9;
+  --color-secondary: #b8b3ad;
+  --color-accent: #dc6c57;
+  --color-accent-soft: #e68875;
+  --color-border: #3e3a38;
+  --color-muted: #a6a19b;
+  --color-dark: #141517;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Manrope", "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
@@ -17,14 +17,14 @@
 }
 
 :root {
-  --bg: #0e0f10;
-  --primary: #cbc7c1;
-  --secondary: #85817f;
-  --accent: #a14636;
-  --accent-soft: #c46858;
-  --border-subtle: #2a2827;
-  --muted: #77716e;
-  --dark: #0e0f10;
+  --bg: #141517;
+  --primary: #f2efe9;
+  --secondary: #b8b3ad;
+  --accent: #dc6c57;
+  --accent-soft: #e68875;
+  --border-subtle: #3e3a38;
+  --muted: #a6a19b;
+  --dark: #141517;
 }
 
 html.lenis,

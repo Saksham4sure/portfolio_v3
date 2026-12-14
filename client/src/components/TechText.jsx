@@ -1722,7 +1722,7 @@ export default function TechText({
           const belowY = Math.min(maxY, selBox.y + selBox.h + 4);
           const ly = aboveY >= minY && !isOccludedAt(aboveY) ? aboveY : belowY;
 
-          ctx.fillStyle = 'rgba(14, 15, 16, 0.88)';
+          ctx.fillStyle = 'rgba(20, 21, 23, 0.9)';
           ctx.fillRect(lx, ly, pillW, pillH);
           ctx.strokeStyle = `rgba(${boxRgb[0]}, ${boxRgb[1]}, ${boxRgb[2]}, 0.7)`;
           ctx.lineWidth = 1;

@@ -44,9 +44,9 @@ export default function CustomCursor() {
         isSelectionActive = selectionActive;
         gsap.to(dot, {
           scale: selectionActive ? 1.25 : isInteractive ? 0.75 : 1,
-          backgroundColor: selectionActive ? '#ECE8E2' : isInteractive ? '#A14636' : '#CBC7C1',
+          backgroundColor: selectionActive ? '#FFFFFF' : isInteractive ? '#DC6C57' : '#F2EFE9',
           boxShadow: selectionActive
-            ? '0 0 0 1.5px rgba(14, 15, 16, 0.9)'
+            ? '0 0 0 1.5px rgba(20, 21, 23, 0.9)'
             : '0 0 0 0px rgba(0, 0, 0, 0)',
           duration: 0.16,
           ease: 'power2.out',
@@ -95,15 +95,15 @@ export default function CustomCursor() {
         if (ringVisible) {
           gsap.to(ring, {
             scale: 1.55,
-            borderColor: 'rgba(161, 70, 54, 0.85)',
-            backgroundColor: 'rgba(161, 70, 54, 0.1)',
+            borderColor: 'rgba(220, 108, 87, 0.9)',
+            backgroundColor: 'rgba(220, 108, 87, 0.12)',
             duration: 0.28,
             ease: 'power3.out',
           });
         }
         gsap.to(dot, {
           scale: 0.75,
-          backgroundColor: '#A14636',
+          backgroundColor: '#DC6C57',
           duration: 0.22,
           ease: 'power3.out',
         });
@@ -111,7 +111,7 @@ export default function CustomCursor() {
         if (ringVisible) {
           gsap.to(ring, {
             scale: 1,
-            borderColor: 'rgba(203, 199, 193, 0.45)',
+            borderColor: 'rgba(242, 239, 233, 0.55)',
             backgroundColor: 'rgba(0, 0, 0, 0)',
             duration: 0.28,
             ease: 'power3.out',
@@ -119,7 +119,7 @@ export default function CustomCursor() {
         }
         gsap.to(dot, {
           scale: 1,
-          backgroundColor: '#CBC7C1',
+          backgroundColor: '#F2EFE9',
           duration: 0.22,
           ease: 'power3.out',
         });
@@ -210,11 +210,11 @@ export default function CustomCursor() {
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[9999] hidden md:block">
       <div
         ref={ringRef}
-        className="fixed left-0 top-0 h-8 w-8 rounded-full border border-[#CBC7C1]/45 opacity-0 will-change-transform"
+        className="fixed left-0 top-0 h-8 w-8 rounded-full border border-[#F2EFE9]/55 opacity-0 will-change-transform"
       />
       <div
         ref={dotRef}
-        className="fixed left-0 top-0 h-1.5 w-1.5 rounded-full bg-[#CBC7C1] opacity-0 will-change-transform"
+        className="fixed left-0 top-0 h-1.5 w-1.5 rounded-full bg-[#F2EFE9] opacity-0 will-change-transform"
       />
     </div>
   );

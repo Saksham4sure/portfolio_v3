@@ -11,7 +11,7 @@ export default function App() {
   return (
     <AuthProvider>
       <LenisProvider>
-        <div className="flex min-h-screen flex-col bg-[#0E0F10] text-[#CBC7C1]">
+        <div className="flex min-h-screen flex-col bg-[#141517] text-[#F2EFE9]">
           <CustomCursor />
           <Navbar />
           <div className="flex-1">

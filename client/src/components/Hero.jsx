@@ -79,7 +79,7 @@ function Crosshair({ className = '' }) {
       viewBox="0 0 12 12"
       fill="none"
       aria-hidden="true"
-      className={`h-3 w-3 text-white/35 ${className}`}
+      className={`h-3 w-3 text-white/50 ${className}`}
     >
       <path d="M6 0.5V11.5M0.5 6H11.5" stroke="currentColor" strokeWidth="1" />
     </svg>
@@ -214,27 +214,27 @@ export default function Hero() {
   };
 
   const focusDimClass = `transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-    isImageFocused ? 'opacity-35' : 'opacity-100'
+    isImageFocused ? 'opacity-50' : 'opacity-100'
   }`;
   const headlineDimClass = `transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-    isImageFocused ? 'opacity-25' : 'opacity-100'
+    isImageFocused ? 'opacity-35' : 'opacity-100'
   }`;
 
   return (
     <section
       id="hero"
       ref={heroRef}
-      className="relative flex min-h-[calc(100dvh-50px)] w-full flex-col justify-between overflow-x-clip bg-[#0E0F10] pb-3 pt-0 text-[#CBC7C1] sm:pb-4"
+      className="relative flex min-h-[calc(100dvh-50px)] w-full flex-col justify-between overflow-x-clip bg-[#141517] pb-3 pt-0 text-[#F2EFE9] sm:pb-4"
     >
       {/* Subtle atmospheric film grain & warm ambient spotlight glow behind portrait card */}
       <div
         aria-hidden="true"
-        className="editorial-grain pointer-events-none absolute inset-0 z-0 opacity-[0.045]"
+        className="editorial-grain pointer-events-none absolute inset-0 z-0 opacity-[0.035]"
       />
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_73%_34%,rgba(161,70,54,0.24),transparent_40%)] transition-all duration-700 ease-out ${
-          isImageFocused ? 'scale-105 opacity-100' : 'scale-100 opacity-65'
+        className={`pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_73%_34%,rgba(220,108,87,0.32),transparent_48%),radial-gradient(circle_at_24%_42%,rgba(242,239,233,0.065),transparent_52%)] transition-all duration-700 ease-out ${
+          isImageFocused ? 'scale-105 opacity-100' : 'scale-100 opacity-85'
         }`}
       />
 
@@ -244,14 +244,14 @@ export default function Hero() {
         className="pointer-events-none absolute inset-0 z-0 mx-auto w-full max-w-[1600px]"
       >
         {/* Vertical grid lines */}
-        <div className="absolute inset-y-0 left-3.5 w-px bg-white/[0.05] md:left-[9.8%]" />
-        <div className="absolute inset-y-0 left-1/2 hidden w-px bg-white/[0.04] md:block" />
-        <div className="absolute inset-y-0 right-3.5 w-px bg-white/[0.05] md:right-[9.8%]" />
+        <div className="absolute inset-y-0 left-3.5 w-px bg-white/[0.08] md:left-[9.8%]" />
+        <div className="absolute inset-y-0 left-1/2 hidden w-px bg-white/[0.06] md:block" />
+        <div className="absolute inset-y-0 right-3.5 w-px bg-white/[0.08] md:right-[9.8%]" />
 
         {/* Horizontal grid lines */}
-        <div className="absolute inset-x-0 top-3.5 h-px bg-white/[0.05] md:top-[14%]" />
-        <div className="absolute inset-x-0 top-[53%] hidden h-px bg-white/[0.05] md:block" />
-        <div className="absolute inset-x-0 bottom-[7.25rem] h-px bg-white/[0.05] sm:bottom-24 md:bottom-[12%]" />
+        <div className="absolute inset-x-0 top-3.5 h-px bg-white/[0.08] md:top-[14%]" />
+        <div className="absolute inset-x-0 top-[53%] hidden h-px bg-white/[0.08] md:block" />
+        <div className="absolute inset-x-0 bottom-[7.25rem] h-px bg-white/[0.08] sm:bottom-24 md:bottom-[12%]" />
 
         {/* Four corner registration crosshairs */}
         <Crosshair className="absolute left-3.5 top-3.5 -translate-x-1/2 -translate-y-1/2 md:left-[9.8%] md:top-[14%]" />
@@ -266,7 +266,7 @@ export default function Hero() {
           {/* Top-left serif heading */}
           <div className="hero-fade pointer-events-none relative z-10 order-1 flex items-center justify-between">
             <p
-              className={`pointer-events-auto mb-1 pb-2.5 font-serif text-[clamp(2.5rem,11.5vw,4.4rem)] font-normal leading-[0.86] tracking-[-0.015em] text-[#CBC7C1] italic md:pb-3.5 md:text-[clamp(2.4rem,min(5.6vw,9dvh),5.2rem)] ${headlineDimClass}`}
+              className={`pointer-events-auto mb-1 pb-2.5 font-serif text-[clamp(2.5rem,11.5vw,4.4rem)] font-normal leading-[0.86] tracking-[-0.015em] text-[#F2EFE9] italic md:pb-3.5 md:text-[clamp(2.4rem,min(5.6vw,9dvh),5.2rem)] ${headlineDimClass}`}
             >
               Exploring
             </p>
@@ -283,7 +283,7 @@ export default function Hero() {
 
             <TechFrame
               label="PORTRAIT"
-              color="#CBC7C1"
+              color="#F0EDE8"
               specks={16}
               ignoreSelector="[data-email-strip], a, button"
               onHoverChange={handleFrameHoverChange}
@@ -293,17 +293,17 @@ export default function Hero() {
                 onPointerMove={handlePhotoMove}
                 onPointerLeave={resetPhotoTransform}
                 onPointerUp={handleCardPointerUp}
-                className={`border bg-[#111010]/95 p-2.5 text-left transition-[border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] md:p-3 ${
+                className={`border bg-[#1B1C1F]/95 p-2.5 text-left transition-[border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] md:p-3 ${
                   isImageFocused
-                    ? 'border-[#CBC7C1]/50 shadow-[0_24px_65px_rgba(0,0,0,0.75)]'
-                    : 'border-[#2E2A29]'
+                    ? 'border-[#F2EFE9]/65 shadow-[0_24px_65px_rgba(0,0,0,0.7)]'
+                    : 'border-[#45413F]'
                 }`}
               >
-                <div className="mb-2 flex items-center justify-between font-mono text-[8px] tracking-[0.11em] text-[#7E7A78] uppercase">
+                <div className="mb-2 flex items-center justify-between font-mono text-[8px] tracking-[0.11em] text-[#B8B3AD] uppercase">
                   <span>KATHMANDU &bull; 27&deg; 41&apos;N</span>
                   <span
                     className={`transition-colors duration-300 ${
-                      isImageFocused ? 'text-[#A14636]' : 'text-[#5C5856]'
+                      isImageFocused ? 'text-[#E0745F]' : 'text-[#9E9993]'
                     }`}
                   >
                     {isImageFocused ? '● FOCUS' : "85° 19'E"}
@@ -313,7 +313,7 @@ export default function Hero() {
                 {/* Tall portrait crop on mobile (4:5), crisp square on desktop, smooth 3D parallax stage */}
                 <div
                   ref={photoStageRef}
-                  className="relative aspect-[4/5] w-full overflow-hidden border border-[#252221] bg-[#161515] will-change-transform md:aspect-square"
+                  className="relative aspect-[4/5] w-full overflow-hidden border border-[#383432] bg-[#1E1F22] will-change-transform md:aspect-square"
                 >
                   <img
                     ref={photoImgRef}
@@ -321,8 +321,8 @@ export default function Hero() {
                     alt="Saksham Shrestha portrait preview"
                     className={`h-full w-full object-cover object-center will-change-transform transition-[filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       isImageFocused
-                        ? 'grayscale-0 brightness-100 contrast-[1.04]'
-                        : 'grayscale-[42%] brightness-[0.88] contrast-[1.02]'
+                        ? 'grayscale-0 brightness-[1.08] contrast-[1.05]'
+                        : 'grayscale-[8%] brightness-[1.04] contrast-[1.03]'
                     }`}
                   />
                   {/* Smooth cursor-following specular sheen active only on hover */}
@@ -340,7 +340,7 @@ export default function Hero() {
                   data-email-strip="true"
                   onMouseEnter={() => setIsEmailHovered(true)}
                   onMouseLeave={() => setIsEmailHovered(false)}
-                  className="mt-2 border-t border-white/[0.06] pt-2"
+                  className="mt-2 border-t border-white/[0.10] pt-2"
                 >
                   <button
                     type="button"
@@ -353,8 +353,8 @@ export default function Hero() {
                     title={copied ? 'Copied!' : `Click to copy ${EMAIL_ADDRESS}`}
                     className={`group flex w-full cursor-pointer items-center justify-between gap-2 px-1 py-0.5 text-left transition-colors duration-200 focus-visible:outline-none ${
                       copied
-                        ? 'bg-[#A14636]/12 text-[#CBC7C1]'
-                        : 'text-[#85817F] hover:bg-white/[0.03] hover:text-[#CBC7C1] focus-visible:bg-white/[0.04] focus-visible:text-[#CBC7C1]'
+                        ? 'bg-[#DC6C57]/15 text-[#F2EFE9]'
+                        : 'text-[#C4BFBA] hover:bg-white/[0.04] hover:text-[#F2EFE9] focus-visible:bg-white/[0.05] focus-visible:text-[#F2EFE9]'
                     }`}
                   >
                     <span className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -363,11 +363,11 @@ export default function Hero() {
                           className={`h-3 w-3 transition-all duration-250 ${
                             copied
                               ? 'scale-75 opacity-0'
-                              : 'scale-100 text-[#A14636]/85 opacity-100 group-hover:text-[#A14636]'
+                              : 'scale-100 text-[#DC6C57] opacity-100 group-hover:text-[#E68875]'
                           }`}
                         />
                         <CheckIcon
-                          className={`absolute h-3 w-3 text-[#A14636] transition-all duration-250 ${
+                          className={`absolute h-3 w-3 text-[#DC6C57] transition-all duration-250 ${
                             copied ? 'scale-100 opacity-100' : 'scale-75 opacity-0'
                           }`}
                         />
@@ -383,7 +383,7 @@ export default function Hero() {
                         </span>
                         <span
                           aria-hidden="true"
-                          className={`absolute inset-0 flex items-center font-mono text-[8.5px] leading-3.5 tracking-[0.11em] text-[#CBC7C1] uppercase transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          className={`absolute inset-0 flex items-center font-mono text-[8.5px] leading-3.5 tracking-[0.11em] text-[#F2EFE9] uppercase transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                             copied ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
                           }`}
                         >
@@ -394,9 +394,9 @@ export default function Hero() {
 
                     <span className="flex shrink-0 items-center font-mono text-[7.5px] tracking-[0.1em] uppercase">
                       {copied ? (
-                        <span className="text-[#A14636]">OK</span>
+                        <span className="text-[#DC6C57]">OK</span>
                       ) : (
-                        <CopyIcon className="h-3 w-3 text-[#6E6A68] transition-colors duration-200 group-hover:text-[#CBC7C1]" />
+                        <CopyIcon className="h-3 w-3 text-[#ABA6A0] transition-colors duration-200 group-hover:text-[#F2EFE9]" />
                       )}
                     </span>
                   </button>
@@ -418,8 +418,8 @@ export default function Hero() {
                 fontSize="auto"
                 fontWeight={400}
                 letterSpacing="0.005em"
-                color="#C8C5BF"
-                accentColor="#C8C5BF"
+                color="#F0EDE8"
+                accentColor="#F0EDE8"
                 align="left"
                 reach={175}
                 softness={0.7}
@@ -447,9 +447,9 @@ export default function Hero() {
           {/* Bottom Split Row: Left Creative Caption + Overlapping Terracotta EXPERIENCES */}
           <div className="hero-fade pointer-events-none order-3 relative z-20 -mt-[0.95rem] flex flex-col gap-3 has-[[data-tech-floating='true']]:z-40 md:-mt-[clamp(1.8rem,5.8dvh,3.8rem)] md:flex-row md:items-start md:justify-between md:gap-4">
             <div
-              className={`pointer-events-auto order-2 border-y border-white/[0.06] py-2 md:order-1 md:border-y-0 md:py-0 md:pt-[clamp(2.4rem,7.8dvh,4.8rem)] ${focusDimClass}`}
+              className={`pointer-events-auto order-2 border-y border-white/[0.10] py-2 md:order-1 md:border-y-0 md:py-0 md:pt-[clamp(2.4rem,7.8dvh,4.8rem)] ${focusDimClass}`}
             >
-              <p className="font-mono text-[9px] leading-[1.6] tracking-[0.11em] text-[#7E7A78] uppercase sm:text-[9.5px]">
+              <p className="font-mono text-[9px] leading-[1.6] tracking-[0.11em] text-[#B8B3AD] uppercase sm:text-[9.5px]">
                 FULL-STACK CREATIVE DEVELOPMENT &bull;
                 <br className="hidden md:inline" />{' '}
                 INTERACTIVE CRAFT
@@ -462,8 +462,8 @@ export default function Hero() {
                 fontSize="auto"
                 fontWeight={400}
                 letterSpacing="0.005em"
-                color="#A14636"
-                accentColor="#A14636"
+                color="#DC6C57"
+                accentColor="#DC6C57"
                 align="right"
                 reach={155}
                 softness={0.7}
@@ -499,18 +499,18 @@ export default function Hero() {
               leadingDot
               onClick={() => scrollTo('#contact')}
               ariaLabel="Available — Jump to contact"
-              className="h-[28px] border-[#2B2828] px-3 sm:h-[30px] sm:px-3.5"
-              textClassName="font-mono text-[9.5px] font-normal tracking-[0.1em] text-[#A4A09E] uppercase sm:text-[10px]"
+              className="h-[28px] border-[#423E3C] px-3 sm:h-[30px] sm:px-3.5"
+              textClassName="font-mono text-[9.5px] font-normal tracking-[0.1em] text-[#E5E1DC] uppercase sm:text-[10px]"
             />
           </div>
 
-          <p className="order-1 col-span-2 max-w-[360px] justify-self-center text-center text-[11px] leading-[1.45] font-normal text-[#7E7A78] sm:order-2 sm:col-span-1">
+          <p className="order-1 col-span-2 max-w-[360px] justify-self-center text-center text-[11px] leading-[1.45] font-normal text-[#B8B3AD] sm:order-2 sm:col-span-1">
             Independent developer passionate about creating meaningful digital experiences that bring
             ideas to life.
           </p>
 
           <div className="order-3 justify-self-end text-right">
-            <p className="whitespace-nowrap font-mono text-[8px] leading-[1.55] font-normal tracking-[0.05em] text-[#77716E] uppercase sm:text-[9.5px] sm:tracking-[0.06em]">
+            <p className="whitespace-nowrap font-mono text-[8px] leading-[1.55] font-normal tracking-[0.05em] text-[#ACA7A1] uppercase sm:text-[9.5px] sm:tracking-[0.06em]">
               Based in Nepal &middot; GMT +5:45
               <br />
               27&deg; 43&apos; N | 85&deg; 19&apos; E

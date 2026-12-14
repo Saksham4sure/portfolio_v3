@@ -37,17 +37,17 @@ export default function ContactSection() {
   return (
     <section
       id="contact"
-      className="border-t border-[#33302F] bg-[#141414] px-6 py-24 sm:px-10 md:px-12"
+      className="border-t border-[#3E3A38] bg-[#191A1D] px-6 py-24 sm:px-10 md:px-12"
     >
       <div className="mx-auto grid max-w-[1440px] gap-12 lg:grid-cols-5">
         <div className="lg:col-span-2">
-          <p className="font-mono text-[11px] font-normal tracking-[0.18em] text-[#A96354] uppercase">
+          <p className="font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase">
             Contact
           </p>
-          <h2 className="font-display mt-2 text-3xl font-bold tracking-tight text-[#D0CDCC]">
+          <h2 className="font-display mt-2 text-3xl font-bold tracking-tight text-[#F2EFE9]">
             Let&apos;s Build Something Meaningful.
           </h2>
-          <p className="mt-4 max-w-md text-sm leading-relaxed text-[#85817F]">
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-[#B8B3AD]">
             Have a project, collaboration, or engineering challenge in mind? Send a message and
             I&apos;ll respond shortly.
           </p>
@@ -55,11 +55,11 @@ export default function ContactSection() {
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 border border-[#33302F] bg-[#101010] p-6 sm:p-8 lg:col-span-3"
+          className="space-y-4 border border-[#3E3A38] bg-[#141517] p-6 sm:p-8 lg:col-span-3"
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="contact-name" className="block text-xs font-medium text-[#D0CDCC]">
+              <label htmlFor="contact-name" className="block text-xs font-medium text-[#F0EDE8]">
                 Name
               </label>
               <input
@@ -70,12 +70,12 @@ export default function ContactSection() {
                 value={form.name}
                 onChange={handleChange}
                 placeholder="Jane Doe"
-                className="mt-1.5 w-full border border-[#33302F] bg-[#141414] px-3.5 py-2.5 text-sm text-[#D0CDCC] placeholder:text-[#77716E] outline-none transition-colors duration-200 focus:border-[#A96354]"
+                className="mt-1.5 w-full border border-[#3E3A38] bg-[#1D1E21] px-3.5 py-2.5 text-sm text-[#F2EFE9] placeholder:text-[#8E8983] outline-none transition-colors duration-200 focus:border-[#DC6C57]"
               />
             </div>
 
             <div>
-              <label htmlFor="contact-email" className="block text-xs font-medium text-[#D0CDCC]">
+              <label htmlFor="contact-email" className="block text-xs font-medium text-[#F0EDE8]">
                 Email
               </label>
               <input
@@ -86,13 +86,13 @@ export default function ContactSection() {
                 value={form.email}
                 onChange={handleChange}
                 placeholder="jane@example.com"
-                className="mt-1.5 w-full border border-[#33302F] bg-[#141414] px-3.5 py-2.5 text-sm text-[#D0CDCC] placeholder:text-[#77716E] outline-none transition-colors duration-200 focus:border-[#A96354]"
+                className="mt-1.5 w-full border border-[#3E3A38] bg-[#1D1E21] px-3.5 py-2.5 text-sm text-[#F2EFE9] placeholder:text-[#8E8983] outline-none transition-colors duration-200 focus:border-[#DC6C57]"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="contact-subject" className="block text-xs font-medium text-[#D0CDCC]">
+            <label htmlFor="contact-subject" className="block text-xs font-medium text-[#F0EDE8]">
               Subject
             </label>
             <input
@@ -102,12 +102,12 @@ export default function ContactSection() {
               value={form.subject}
               onChange={handleChange}
               placeholder="Project inquiry"
-              className="mt-1.5 w-full border border-[#33302F] bg-[#141414] px-3.5 py-2.5 text-sm text-[#D0CDCC] placeholder:text-[#77716E] outline-none transition-colors duration-200 focus:border-[#A96354]"
+              className="mt-1.5 w-full border border-[#3E3A38] bg-[#1D1E21] px-3.5 py-2.5 text-sm text-[#F2EFE9] placeholder:text-[#8E8983] outline-none transition-colors duration-200 focus:border-[#DC6C57]"
             />
           </div>
 
           <div>
-            <label htmlFor="contact-message" className="block text-xs font-medium text-[#D0CDCC]">
+            <label htmlFor="contact-message" className="block text-xs font-medium text-[#F0EDE8]">
               Message
             </label>
             <textarea
@@ -118,7 +118,7 @@ export default function ContactSection() {
               value={form.message}
               onChange={handleChange}
               placeholder="Tell me about your project..."
-              className="mt-1.5 w-full border border-[#33302F] bg-[#141414] px-3.5 py-2.5 text-sm text-[#D0CDCC] placeholder:text-[#77716E] outline-none transition-colors duration-200 focus:border-[#A96354]"
+              className="mt-1.5 w-full border border-[#3E3A38] bg-[#1D1E21] px-3.5 py-2.5 text-sm text-[#F2EFE9] placeholder:text-[#8E8983] outline-none transition-colors duration-200 focus:border-[#DC6C57]"
             />
           </div>
 
@@ -126,7 +126,7 @@ export default function ContactSection() {
             <p
               className={`border px-4 py-2.5 text-xs font-medium ${
                 status.type === 'success'
-                  ? 'border-[#A96354]/45 bg-[#A96354]/15 text-[#D0CDCC]'
+                  ? 'border-[#DC6C57]/55 bg-[#DC6C57]/15 text-[#F2EFE9]'
                   : 'border-rose-500/35 bg-rose-950/30 text-rose-300'
               }`}
             >
@@ -137,7 +137,7 @@ export default function ContactSection() {
           <button
             type="submit"
             disabled={submitting}
-            className="cursor-pointer border border-[#33302F] bg-[#D0CDCC] px-6 py-3 font-mono text-[11px] font-normal tracking-[0.14em] text-[#101010] uppercase transition-colors duration-200 hover:border-[#A96354] hover:bg-[#A96354] hover:text-[#101010] disabled:cursor-not-allowed disabled:opacity-60"
+            className="cursor-pointer border border-[#3E3A38] bg-[#F2EFE9] px-6 py-3 font-mono text-[11px] font-normal tracking-[0.14em] text-[#141517] uppercase transition-colors duration-200 hover:border-[#DC6C57] hover:bg-[#DC6C57] hover:text-[#141517] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? 'Sending...' : 'Send Message'}
           </button>
