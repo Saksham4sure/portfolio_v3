@@ -16,7 +16,7 @@ const SKILL_CARDS = [
     borderColor: 'rgba(255, 255, 255, 0.34)',
     sheenColor: 'rgba(255, 255, 255, 0.24)',
     fanOffsetDesktop: -30,
-    fanOffsetMobile: -22.5,
+    fanOffsetMobile: -18,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
         <rect x="18" y="20" width="84" height="80" rx="8" stroke="currentColor" strokeWidth="4.5" />
@@ -39,7 +39,7 @@ const SKILL_CARDS = [
     borderColor: 'rgba(255, 255, 255, 0.65)',
     sheenColor: 'rgba(255, 255, 255, 0.42)',
     fanOffsetDesktop: -20,
-    fanOffsetMobile: -15,
+    fanOffsetMobile: -12,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
         <path
@@ -64,7 +64,7 @@ const SKILL_CARDS = [
     borderColor: 'rgba(255, 244, 214, 0.55)',
     sheenColor: 'rgba(255, 250, 232, 0.34)',
     fanOffsetDesktop: -10,
-    fanOffsetMobile: -7.5,
+    fanOffsetMobile: -6,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
         <path
@@ -112,7 +112,7 @@ const SKILL_CARDS = [
     borderColor: 'rgba(255, 254, 232, 0.72)',
     sheenColor: 'rgba(255, 255, 240, 0.44)',
     fanOffsetDesktop: 10,
-    fanOffsetMobile: 7.5,
+    fanOffsetMobile: 6,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
         <rect x="22" y="24" width="76" height="22" rx="5" stroke="currentColor" strokeWidth="4.5" />
@@ -133,7 +133,7 @@ const SKILL_CARDS = [
     borderColor: 'rgba(255, 236, 234, 0.56)',
     sheenColor: 'rgba(255, 246, 242, 0.36)',
     fanOffsetDesktop: 20,
-    fanOffsetMobile: 15,
+    fanOffsetMobile: 12,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
         <ellipse cx="60" cy="34" rx="34" ry="12" stroke="currentColor" strokeWidth="4.5" />
@@ -162,7 +162,7 @@ const SKILL_CARDS = [
     borderColor: 'rgba(255, 255, 255, 0.7)',
     sheenColor: 'rgba(255, 255, 255, 0.45)',
     fanOffsetDesktop: 30,
-    fanOffsetMobile: 22.5,
+    fanOffsetMobile: 18,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
         <circle cx="60" cy="60" r="36" stroke="currentColor" strokeWidth="4.5" />
@@ -212,21 +212,30 @@ export default function SkillsSection() {
   const cardInnerRefs = useRef([]);
   const cardSheenRefs = useRef([]);
   const cardWrapRefs = useRef([]);
+  const centeredRef = useRef(false);
 
   const [hoveredIdx, setHoveredIdx] = useState(null);
   const [touchFocusedIdx, setTouchFocusedIdx] = useState(null);
+  const [isDeckCentered, setIsDeckCentered] = useState(false);
   const activeIdx = hoveredIdx !== null ? hoveredIdx : touchFocusedIdx;
+  const displayIdx = activeIdx !== null ? activeIdx : isDeckCentered ? 3 : null;
 
   const updateArcPositions = useCallback((progress) => {
     const stageArea = stageAreaRef.current;
     if (!stageArea) return;
 
+    const nextCentered = progress >= 0.34 && progress <= 0.72;
+    if (centeredRef.current !== nextCentered) {
+      centeredRef.current = nextCentered;
+      setIsDeckCentered(nextCentered);
+    }
+
     const w = stageArea.offsetWidth || window.innerWidth;
     const isMobile = w < 768;
     const radius = isMobile
-      ? Math.max(245, Math.min(350, w * 0.68))
+      ? Math.max(240, Math.min(320, w * 0.64))
       : Math.min(820, Math.max(520, w * 0.58));
-    const baseY = isMobile ? -10 : -36;
+    const baseY = isMobile ? -6 : -28;
     const total = SKILL_CARDS.length;
 
     for (let i = 0; i < total; i += 1) {
@@ -253,24 +262,27 @@ export default function SkillsSection() {
     }
   }, []);
 
-  // Ultra-smooth upward card glide on hover/focus while preserving deck z-order
+  // Ultra-smooth upward card glide on hover/focus (and subtle center-card focus when idle) while preserving deck z-order
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isMobile = (stageAreaRef.current?.offsetWidth || window.innerWidth) < 768;
-    const liftY = isMobile ? -32 : -48;
+    const hoverLiftY = isMobile ? -32 : -48;
+    const centerLiftY = isMobile ? -12 : -18;
 
     SKILL_CARDS.forEach((_, idx) => {
       const wrapEl = cardWrapRefs.current[idx];
       if (!wrapEl) return;
-      const isFocused = activeIdx === idx;
+      const isHoverFocused = activeIdx === idx;
+      const isIdleCenter = activeIdx === null && isDeckCentered && idx === 3;
+      const targetY = isHoverFocused ? hoverLiftY : isIdleCenter ? centerLiftY : 0;
       gsap.to(wrapEl, {
-        y: isFocused ? liftY : 0,
-        duration: reduced ? 0.01 : isFocused ? 0.72 : 0.82,
-        ease: isFocused ? 'expo.out' : 'power3.out',
+        y: targetY,
+        duration: reduced ? 0.01 : isHoverFocused || isIdleCenter ? 0.72 : 0.82,
+        ease: isHoverFocused || isIdleCenter ? 'expo.out' : 'power3.out',
         overwrite: 'auto',
       });
     });
-  }, [activeIdx]);
+  }, [activeIdx, isDeckCentered]);
 
   useEffect(() => {
     if (touchFocusedIdx === null) return undefined;
@@ -370,27 +382,40 @@ export default function SkillsSection() {
     <section
       id="skills"
       ref={sectionRef}
-      className="relative h-[185vh] border-t border-[#3E3A38] bg-[#141517] md:h-[205vh]"
+      className="relative h-[168vh] border-t border-[#3E3A38] bg-[#141517] md:h-[205vh]"
     >
-      <div className="sticky top-[50px] flex h-[calc(100dvh-50px)] min-h-[540px] w-full flex-col justify-between overflow-hidden px-6 py-8 sm:px-10 sm:py-10 md:px-12">
-        {/* Soft ambient radial illumination behind the circular deck */}
+      <div className="sticky top-[50px] flex h-[calc(100dvh-50px)] min-h-[540px] w-full flex-col justify-between overflow-hidden px-5 py-6 sm:px-10 sm:py-9 md:px-12 md:py-10">
+        {/* Soft ambient radial illumination & subtle architectural hairlines behind the circular deck */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_50%_62%,rgba(220,108,87,0.14),transparent_60%),radial-gradient(circle_at_20%_25%,rgba(242,239,233,0.045),transparent_50%)]"
         />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 mx-auto max-w-[1440px]"
+        >
+          <div className="absolute inset-y-0 left-5 w-px bg-white/[0.045] md:hidden" />
+          <div className="absolute inset-y-0 right-5 w-px bg-white/[0.045] md:hidden" />
+          <div className="absolute inset-x-0 top-1/2 h-px bg-white/[0.04] md:hidden" />
+        </div>
 
         {/* Header Row */}
-        <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-col justify-between gap-2.5 sm:flex-row sm:items-end">
           <div>
             <p className="font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase">
               Skills &amp; Craft
             </p>
-            <h2 className="font-display mt-2 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:text-3xl md:text-4xl">
+            <h2 className="font-display mt-1.5 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:mt-2 sm:text-3xl md:text-4xl">
               Engineering Capabilities
             </h2>
+            <p className="mt-2 max-w-md text-xs leading-relaxed text-[#B8B3AD] sm:hidden">
+              Core full-stack disciplines spanning interface architecture, smooth motion physics,
+              and resilient backend systems.
+            </p>
           </div>
-          <p className="font-mono text-[10px] tracking-[0.14em] text-[#A6A19B] uppercase">
-            Scroll to glide &bull; Hover to inspect
+          <p className="font-mono text-[9.5px] tracking-[0.14em] text-[#A6A19B] uppercase sm:text-[10px]">
+            Scroll to glide &bull; <span className="md:hidden">Tap</span>
+            <span className="hidden md:inline">Hover</span> to inspect
           </p>
         </div>
 
@@ -401,6 +426,8 @@ export default function SkillsSection() {
         >
           {SKILL_CARDS.map((card, idx) => {
             const isFocused = activeIdx === idx;
+            const isIdleCenter = activeIdx === null && isDeckCentered && idx === 3;
+            const isElevated = isFocused || isIdleCenter;
             const isDimmed = activeIdx !== null && activeIdx !== idx;
 
             return (
@@ -417,7 +444,7 @@ export default function SkillsSection() {
                     cardWrapRefs.current[idx] = el;
                   }}
                   className={`will-change-transform transition-[filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isFocused
+                    isElevated
                       ? 'brightness-105'
                       : isDimmed
                         ? 'brightness-[0.82]'
@@ -430,7 +457,7 @@ export default function SkillsSection() {
                     specks={16}
                     targetSelector="[data-skill-stage]"
                     onHoverChange={(focused) => handleCardHoverChange(idx, focused)}
-                    className="w-[122px] sm:w-[178px] md:w-[196px] lg:w-[214px]"
+                    className="w-[152px] sm:w-[178px] md:w-[196px] lg:w-[214px]"
                   >
                     <div
                       onPointerMove={(e) => handleCardMove(idx, e)}
@@ -459,7 +486,9 @@ export default function SkillsSection() {
                         className={`relative aspect-[5/7] w-full overflow-hidden rounded-[14px] will-change-transform transition-shadow duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           isFocused
                             ? 'shadow-[0_28px_70px_rgba(0,0,0,0.62)]'
-                            : 'shadow-[0_18px_42px_rgba(0,0,0,0.48)]'
+                            : isIdleCenter
+                              ? 'shadow-[0_24px_54px_rgba(0,0,0,0.56)]'
+                              : 'shadow-[0_18px_42px_rgba(0,0,0,0.48)]'
                         }`}
                       >
                         {/* Subtle woven card-stock texture */}
@@ -480,10 +509,10 @@ export default function SkillsSection() {
                           ref={(el) => {
                             cardInnerRefs.current[idx] = el;
                           }}
-                          className="relative flex h-full w-full flex-col justify-between p-3.5 will-change-transform sm:p-5"
+                          className="relative flex h-full w-full flex-col justify-between p-4 will-change-transform sm:p-5"
                         >
                           {/* Top-left bold title */}
-                          <h3 className="font-display relative z-10 text-[13.5px] leading-[1.08] font-bold tracking-[-0.02em] sm:text-[18px] md:text-[20px]">
+                          <h3 className="font-display relative z-10 text-[15.5px] leading-[1.08] font-bold tracking-[-0.02em] sm:text-[18px] md:text-[20px]">
                             {card.title[0]}
                             <br />
                             {card.title[1]}
@@ -535,10 +564,29 @@ export default function SkillsSection() {
           })}
         </div>
 
-        {/* Bottom hairline & stack summary */}
-        <div className="relative z-10 mx-auto flex w-full max-w-[1440px] items-center justify-between border-t border-white/[0.08] pt-3 font-mono text-[9.5px] tracking-[0.12em] text-[#A6A19B] uppercase">
-          <span>Full-Stack Deck &middot; 07 Core Disciplines</span>
-          <span className="hidden sm:inline">Interactive Blueprint Frame</span>
+        {/* Bottom hairline, active discipline readout on mobile & stack summary */}
+        <div className="relative z-10 mx-auto w-full max-w-[1440px] space-y-2.5">
+          {displayIdx !== null && (
+            <div className="flex items-center justify-between border border-[#3E3A38] bg-[#18191B]/90 px-3.5 py-2 md:hidden">
+              <span className="font-mono text-[9.5px] tracking-[0.12em] text-[#F2EFE9] uppercase">
+                <span className="text-[#DC6C57]">{SKILL_CARDS[displayIdx].frameLabel}</span>
+                {' · '}
+                {SKILL_CARDS[displayIdx].title.join(' ')}
+              </span>
+              <span className="font-mono text-[8.5px] tracking-[0.1em] text-[#A6A19B] uppercase">
+                {SKILL_CARDS[displayIdx].caption[0]}
+              </span>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between border-t border-white/[0.08] pt-3 font-mono text-[9.5px] tracking-[0.12em] text-[#A6A19B] uppercase">
+            <span>Full-Stack Deck &middot; 07 Core Disciplines</span>
+            <span className="hidden sm:inline">
+              {displayIdx !== null
+                ? `${SKILL_CARDS[displayIdx].badge} · ${SKILL_CARDS[displayIdx].title.join(' ')}`
+                : 'Interactive Blueprint Frame'}
+            </span>
+          </div>
         </div>
       </div>
     </section>
