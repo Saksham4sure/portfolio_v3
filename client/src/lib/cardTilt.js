@@ -65,6 +65,8 @@ export function applyCardTilt({
   clientY,
   sheenColor = 'rgba(255,245,238,0.16)',
   sheenRadius = 220,
+  duration = 0.55,
+  innerDuration = 0.65,
 }) {
   if (!stage || !inner) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -79,7 +81,7 @@ export function applyCardTilt({
     rotateX: -ny * 9,
     rotateY: nx * 9,
     transformPerspective: 900,
-    duration: 0.55,
+    duration,
     ease: 'power3.out',
     overwrite: 'auto',
   });
@@ -87,7 +89,7 @@ export function applyCardTilt({
     x: -nx * 10,
     y: -ny * 10,
     scale: 1.06,
-    duration: 0.65,
+    duration: innerDuration,
     ease: 'power3.out',
     overwrite: 'auto',
   });
@@ -100,12 +102,12 @@ export function applyCardTilt({
 /**
  * Smoothly resets 3D stage tilt and inner parallax layer back to rest.
  */
-export function resetCardTilt(stage, inner) {
+export function resetCardTilt(stage, inner, duration = 0.6, innerDuration = 0.65) {
   if (stage) {
     gsap.to(stage, {
       rotateX: 0,
       rotateY: 0,
-      duration: 0.6,
+      duration,
       ease: 'power3.out',
       overwrite: 'auto',
     });
@@ -115,7 +117,7 @@ export function resetCardTilt(stage, inner) {
       x: 0,
       y: 0,
       scale: 1,
-      duration: 0.65,
+      duration: innerDuration,
       ease: 'power3.out',
       overwrite: 'auto',
     });

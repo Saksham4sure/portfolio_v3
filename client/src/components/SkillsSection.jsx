@@ -15,8 +15,8 @@ const SKILL_CARDS = [
     subColor: 'rgba(243, 247, 249, 0.82)',
     borderColor: 'rgba(255, 255, 255, 0.34)',
     sheenColor: 'rgba(255, 255, 255, 0.24)',
-    endAngleDesktop: -31.5,
-    endAngleMobile: -24,
+    fanOffsetDesktop: -30,
+    fanOffsetMobile: -22.5,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
         <rect x="18" y="20" width="84" height="80" rx="8" stroke="currentColor" strokeWidth="4.5" />
@@ -38,8 +38,8 @@ const SKILL_CARDS = [
     subColor: 'rgba(22, 24, 26, 0.74)',
     borderColor: 'rgba(255, 255, 255, 0.65)',
     sheenColor: 'rgba(255, 255, 255, 0.42)',
-    endAngleDesktop: -21,
-    endAngleMobile: -16,
+    fanOffsetDesktop: -20,
+    fanOffsetMobile: -15,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
         <path
@@ -63,8 +63,8 @@ const SKILL_CARDS = [
     subColor: 'rgba(24, 20, 16, 0.78)',
     borderColor: 'rgba(255, 244, 214, 0.55)',
     sheenColor: 'rgba(255, 250, 232, 0.34)',
-    endAngleDesktop: -10.5,
-    endAngleMobile: -8,
+    fanOffsetDesktop: -10,
+    fanOffsetMobile: -7.5,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
         <path
@@ -90,8 +90,8 @@ const SKILL_CARDS = [
     subColor: 'rgba(22, 24, 27, 0.72)',
     borderColor: 'rgba(255, 255, 255, 0.78)',
     sheenColor: 'rgba(255, 255, 255, 0.52)',
-    endAngleDesktop: 0,
-    endAngleMobile: 0,
+    fanOffsetDesktop: 0,
+    fanOffsetMobile: 0,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
         <rect x="26" y="26" width="68" height="68" stroke="currentColor" strokeWidth="4" strokeDasharray="8 6" />
@@ -111,8 +111,8 @@ const SKILL_CARDS = [
     subColor: 'rgba(24, 24, 18, 0.76)',
     borderColor: 'rgba(255, 254, 232, 0.72)',
     sheenColor: 'rgba(255, 255, 240, 0.44)',
-    endAngleDesktop: 10.5,
-    endAngleMobile: 8,
+    fanOffsetDesktop: 10,
+    fanOffsetMobile: 7.5,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
         <rect x="22" y="24" width="76" height="22" rx="5" stroke="currentColor" strokeWidth="4.5" />
@@ -132,8 +132,8 @@ const SKILL_CARDS = [
     subColor: 'rgba(27, 19, 20, 0.76)',
     borderColor: 'rgba(255, 236, 234, 0.56)',
     sheenColor: 'rgba(255, 246, 242, 0.36)',
-    endAngleDesktop: 21,
-    endAngleMobile: 16,
+    fanOffsetDesktop: 20,
+    fanOffsetMobile: 15,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
         <ellipse cx="60" cy="34" rx="34" ry="12" stroke="currentColor" strokeWidth="4.5" />
@@ -161,8 +161,8 @@ const SKILL_CARDS = [
     subColor: 'rgba(22, 23, 28, 0.74)',
     borderColor: 'rgba(255, 255, 255, 0.7)',
     sheenColor: 'rgba(255, 255, 255, 0.45)',
-    endAngleDesktop: 31.5,
-    endAngleMobile: 24,
+    fanOffsetDesktop: 30,
+    fanOffsetMobile: 22.5,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
         <circle cx="60" cy="60" r="36" stroke="currentColor" strokeWidth="4.5" />
@@ -175,6 +175,33 @@ const SKILL_CARDS = [
 
 function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
+}
+
+function easeInOutSine(t) {
+  return 0.5 - 0.5 * Math.cos(Math.PI * clamp(t, 0, 1));
+}
+
+function getCardAngle(idx, total, progress, fanOffset) {
+  const leadOrder = total - 1 - idx;
+  const enterStart = leadOrder * 0.022;
+  const enterSpan = 0.35;
+  const exitStart = 0.66 + leadOrder * 0.02;
+  const exitSpan = 0.22;
+
+  const startDeg = -76 + fanOffset * 0.35;
+  const exitDeg = 82 + fanOffset * 0.35;
+
+  if (progress <= enterStart + enterSpan) {
+    const t = easeInOutSine((progress - enterStart) / enterSpan);
+    return startDeg + (fanOffset - startDeg) * t;
+  }
+
+  if (progress < exitStart) {
+    return fanOffset;
+  }
+
+  const t = easeInOutSine((progress - exitStart) / exitSpan);
+  return fanOffset + (exitDeg - fanOffset) * t;
 }
 
 export default function SkillsSection() {
@@ -199,28 +226,21 @@ export default function SkillsSection() {
     const radius = isMobile
       ? Math.max(245, Math.min(350, w * 0.68))
       : Math.min(820, Math.max(520, w * 0.58));
-    const startAngle = isMobile ? -66 : -68;
-    const baseY = isMobile ? -14 : -44;
+    const baseY = isMobile ? -10 : -36;
     const total = SKILL_CARDS.length;
 
     for (let i = 0; i < total; i += 1) {
       const orbitEl = orbitRefs.current[i];
       if (!orbitEl) continue;
 
-      // Rightmost card leads first from the left side along the circular arc
-      const leadOrder = total - 1 - i;
-      const startP = leadOrder * 0.065;
-      const spanP = 0.48;
-      const localP = clamp((progress - startP) / spanP, 0, 1);
-      const eased = 1 - Math.pow(1 - localP, 2.6);
-
-      const endAngle = isMobile ? SKILL_CARDS[i].endAngleMobile : SKILL_CARDS[i].endAngleDesktop;
-      const thetaDeg = startAngle + (endAngle - startAngle) * eased;
+      const fanOffset = isMobile ? SKILL_CARDS[i].fanOffsetMobile : SKILL_CARDS[i].fanOffsetDesktop;
+      const thetaDeg = getCardAngle(i, total, progress, fanOffset);
       const thetaRad = (thetaDeg * Math.PI) / 180;
 
       const x = radius * Math.sin(thetaRad);
       const y = baseY + radius * (1 - Math.cos(thetaRad));
-      const opacity = localP <= 0 ? 0 : Math.min(1, localP * 3.2);
+      const absDeg = Math.abs(thetaDeg);
+      const opacity = absDeg <= 56 ? 1 : clamp(1 - (absDeg - 56) / 24, 0, 1);
 
       gsap.set(orbitEl, {
         xPercent: -50,
@@ -232,6 +252,25 @@ export default function SkillsSection() {
       });
     }
   }, []);
+
+  // Ultra-smooth upward card glide on hover/focus while preserving deck z-order
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isMobile = (stageAreaRef.current?.offsetWidth || window.innerWidth) < 768;
+    const liftY = isMobile ? -32 : -48;
+
+    SKILL_CARDS.forEach((_, idx) => {
+      const wrapEl = cardWrapRefs.current[idx];
+      if (!wrapEl) return;
+      const isFocused = activeIdx === idx;
+      gsap.to(wrapEl, {
+        y: isFocused ? liftY : 0,
+        duration: reduced ? 0.01 : isFocused ? 0.72 : 0.82,
+        ease: isFocused ? 'expo.out' : 'power3.out',
+        overwrite: 'auto',
+      });
+    });
+  }, [activeIdx]);
 
   useEffect(() => {
     if (touchFocusedIdx === null) return undefined;
@@ -250,7 +289,7 @@ export default function SkillsSection() {
       setHoveredIdx(null);
       setTouchFocusedIdx(null);
       SKILL_CARDS.forEach((_, idx) => {
-        resetCardTilt(cardStageRefs.current[idx], cardInnerRefs.current[idx]);
+        resetCardTilt(cardStageRefs.current[idx], cardInnerRefs.current[idx], 0.8, 0.85);
       });
     };
     const onVisibilityChange = () => {
@@ -268,7 +307,7 @@ export default function SkillsSection() {
     () => {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reduced) {
-        updateArcPositions(1);
+        updateArcPositions(0.5);
         return undefined;
       }
 
@@ -276,9 +315,9 @@ export default function SkillsSection() {
 
       const trigger = ScrollTrigger.create({
         trigger: sectionRef.current,
-        start: 'top 82%',
-        end: 'bottom bottom',
-        scrub: 0.65,
+        start: 'top 90%',
+        end: 'bottom 18%',
+        scrub: 1.35,
         invalidateOnRefresh: true,
         onUpdate: (self) => updateArcPositions(self.progress),
         onRefresh: (self) => updateArcPositions(self.progress),
@@ -305,11 +344,13 @@ export default function SkillsSection() {
       clientY: e.clientY,
       sheenColor: SKILL_CARDS[idx].sheenColor,
       sheenRadius: 210,
+      duration: 0.72,
+      innerDuration: 0.82,
     });
   };
 
   const resetCardTransform = (idx) => {
-    resetCardTilt(cardStageRefs.current[idx], cardInnerRefs.current[idx]);
+    resetCardTilt(cardStageRefs.current[idx], cardInnerRefs.current[idx], 0.8, 0.85);
   };
 
   const handleCardHoverChange = (idx, focused) => {
@@ -329,7 +370,7 @@ export default function SkillsSection() {
     <section
       id="skills"
       ref={sectionRef}
-      className="relative h-[195vh] border-t border-[#3E3A38] bg-[#141517] md:h-[225vh]"
+      className="relative h-[185vh] border-t border-[#3E3A38] bg-[#141517] md:h-[205vh]"
     >
       <div className="sticky top-[50px] flex h-[calc(100dvh-50px)] min-h-[540px] w-full flex-col justify-between overflow-hidden px-6 py-8 sm:px-10 sm:py-10 md:px-12">
         {/* Soft ambient radial illumination behind the circular deck */}
@@ -349,7 +390,7 @@ export default function SkillsSection() {
             </h2>
           </div>
           <p className="font-mono text-[10px] tracking-[0.14em] text-[#A6A19B] uppercase">
-            Scroll to fan &bull; Hover to inspect
+            Scroll to glide &bull; Hover to inspect
           </p>
         </div>
 
@@ -368,19 +409,19 @@ export default function SkillsSection() {
                 ref={(el) => {
                   orbitRefs.current[idx] = el;
                 }}
-                style={{ zIndex: isFocused ? 40 : idx + 1 }}
+                style={{ zIndex: idx + 1 }}
                 className="absolute left-1/2 top-1/2 will-change-transform"
               >
                 <div
                   ref={(el) => {
                     cardWrapRefs.current[idx] = el;
                   }}
-                  className={`transition-[transform,filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  className={`will-change-transform transition-[filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     isFocused
-                      ? '-translate-y-4 scale-[1.03] brightness-105'
+                      ? 'brightness-105'
                       : isDimmed
-                        ? 'translate-y-0 scale-100 brightness-[0.72]'
-                        : 'translate-y-0 scale-100 brightness-100'
+                        ? 'brightness-[0.82]'
+                        : 'brightness-100'
                   }`}
                 >
                   <TechFrame
@@ -395,8 +436,16 @@ export default function SkillsSection() {
                       onPointerMove={(e) => handleCardMove(idx, e)}
                       onPointerLeave={() => resetCardTransform(idx)}
                       onPointerUp={(e) => handleCardPointerUp(idx, e)}
-                      className="cursor-pointer select-none"
+                      className="relative select-none"
                     >
+                      {/* Invisible hover cushion below lifted card so upward glide never bounces under pointer */}
+                      <span
+                        aria-hidden="true"
+                        className={`absolute inset-x-0 -bottom-12 h-12 ${
+                          isFocused ? 'pointer-events-auto' : 'pointer-events-none'
+                        }`}
+                      />
+
                       {/* 3D parallax stage matching Hero's portrait stage */}
                       <div
                         ref={(el) => {
@@ -407,9 +456,9 @@ export default function SkillsSection() {
                           background: card.gradient,
                           color: card.textColor,
                         }}
-                        className={`relative aspect-[5/7] w-full overflow-hidden rounded-[14px] will-change-transform transition-shadow duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        className={`relative aspect-[5/7] w-full overflow-hidden rounded-[14px] will-change-transform transition-shadow duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           isFocused
-                            ? 'shadow-[0_28px_70px_rgba(0,0,0,0.65)]'
+                            ? 'shadow-[0_28px_70px_rgba(0,0,0,0.62)]'
                             : 'shadow-[0_18px_42px_rgba(0,0,0,0.48)]'
                         }`}
                       >
@@ -473,7 +522,7 @@ export default function SkillsSection() {
                             cardSheenRefs.current[idx] = el;
                           }}
                           aria-hidden="true"
-                          className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ease-out ${
+                          className={`pointer-events-none absolute inset-0 transition-opacity duration-600 ease-out ${
                             isFocused ? 'opacity-100' : 'opacity-0'
                           }`}
                         />
