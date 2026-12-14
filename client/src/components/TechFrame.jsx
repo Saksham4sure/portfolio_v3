@@ -234,7 +234,7 @@ export default function TechFrame({
       if (destroyed || !layout) return;
 
       const p = propsRef.current;
-      const dt = Math.min((now - lastTime) / 1000, 0.04);
+      const dt = clamp((now - lastTime) / 1000, 0, 0.04);
       lastTime = now;
       const elapsedSec = (now - startTime) / 1000;
 

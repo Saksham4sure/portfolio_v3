@@ -265,14 +265,14 @@ export default function Hero() {
                     : 'border-[#45413F]'
                 }`}
               >
-                <div className="mb-2 flex items-center justify-between font-mono text-[8px] tracking-[0.11em] text-[#B8B3AD] uppercase">
-                  <span>KATHMANDU &bull; 27&deg; 41&apos;N</span>
+                <div className="mb-2 flex items-center justify-between gap-2 font-mono text-[7.5px] tracking-[0.09em] text-[#B8B3AD] uppercase sm:text-[8px]">
+                  <span>KATHMANDU</span>
                   <span
-                    className={`transition-colors duration-300 ${
+                    className={`truncate transition-colors duration-300 ${
                       isImageFocused ? 'text-[#E0745F]' : 'text-[#9E9993]'
                     }`}
                   >
-                    {isImageFocused ? '● FOCUS' : "85° 19'E"}
+                    {isImageFocused ? '● FOCUS' : 'AVAILABLE FOR PROJECTS'}
                   </span>
                 </div>
 

@@ -41,7 +41,7 @@ function DossierCard({ visible, variant = 'desktop' }) {
       >
         <span className="flex items-center gap-1.5 font-mono text-[8px] tracking-[0.16em] text-[#F2EFE9]/95 uppercase">
           <span className="inline-block h-1.5 w-1.5 bg-[#DC6C57]" />
-          SUBJECT // 01
+          INFO // 01
         </span>
         <span className="font-mono text-[8px] tracking-[0.12em] text-[#B8B3AD] uppercase">
           27&deg;41&apos;N &middot; NP
@@ -99,8 +99,8 @@ function DossierCard({ visible, variant = 'desktop' }) {
           visible ? 'translate-y-0 opacity-100 delay-200' : 'translate-y-1.5 opacity-0 delay-0'
         }`}
       >
-        Independent engineer crafting motion-driven interfaces, sharp visual systems, and scalable
-        full-stack web experiences.
+        I turn ambitious ideas into expressive digital experiences, blending thoughtful design, motion,
+        and engineering.
       </p>
 
       {/* Bottom dossier tags */}
@@ -109,7 +109,7 @@ function DossierCard({ visible, variant = 'desktop' }) {
           visible ? 'translate-y-0 opacity-100 delay-250' : 'translate-y-1 opacity-0 delay-0'
         }`}
       >
-        <span>Design &middot; Motion &middot; Code</span>
+        <span>Current Status</span>
         <span className="text-[#DC6C57]">&bull; Available</span>
       </div>
     </div>

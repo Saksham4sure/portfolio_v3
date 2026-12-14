@@ -5,169 +5,246 @@ import TechFrame from './TechFrame.jsx';
 
 const SKILL_CARDS = [
   {
-    id: 'ui-systems',
-    frameLabel: '01',
-    title: ['Design', 'Systems'],
-    caption: ['ARCHITECTURAL GRIDS &', 'VISUAL HIERARCHY'],
-    badge: 'SYS // 01',
-    gradient: 'linear-gradient(150deg, #166584 0%, #1F7E9F 52%, #319EC1 100%)',
-    textColor: '#F3F7F9',
-    subColor: 'rgba(243, 247, 249, 0.82)',
-    borderColor: 'rgba(255, 255, 255, 0.34)',
-    sheenColor: 'rgba(255, 255, 255, 0.24)',
+    id: 'git',
+    frameLabel: 'GIT',
+    title: ['Git', ''],
+    caption: ['BRANCHING WORKFLOW &', 'VERSION CONTROL'],
+    badge: 'VCS // BRANCH',
+    gradient: 'linear-gradient(152deg, #FF7B5E 0%, #F05032 52%, #F6C1AB 100%)',
+    textColor: '#1B0D0A',
+    subColor: 'rgba(27, 13, 10, 0.8)',
+    borderColor: 'rgba(255, 236, 230, 0.56)',
+    sheenColor: 'rgba(255, 244, 238, 0.36)',
     fanOffsetDesktop: -30,
     fanOffsetMobile: -18,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
-        <rect x="18" y="20" width="84" height="80" rx="8" stroke="currentColor" strokeWidth="4.5" />
-        <line x1="18" y1="44" x2="102" y2="44" stroke="currentColor" strokeWidth="4.5" />
-        <line x1="52" y1="44" x2="52" y2="100" stroke="currentColor" strokeWidth="4.5" />
-        <rect x="64" y="56" width="26" height="16" rx="3" stroke="currentColor" strokeWidth="4" />
-        <line x1="64" y1="84" x2="90" y2="84" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+        <defs>
+          <mask id="git-logo-cutout">
+            <rect width="120" height="120" fill="white" />
+            <path
+              d="M44 26L76 58M60 42V76"
+              stroke="black"
+              strokeWidth="6.5"
+              strokeLinecap="round"
+            />
+            <circle cx="60" cy="42" r="9.5" fill="black" />
+            <circle cx="60" cy="76" r="9.5" fill="black" />
+            <circle cx="76" cy="58" r="9.5" fill="black" />
+          </mask>
+        </defs>
+        <rect
+          x="22"
+          y="22"
+          width="76"
+          height="76"
+          rx="11"
+          transform="rotate(45 60 60)"
+          fill="currentColor"
+          mask="url(#git-logo-cutout)"
+        />
       </svg>
     ),
   },
   {
-    id: 'frontend',
-    frameLabel: '02',
-    title: ['Frontend', 'Craft'],
-    caption: ['REACT · VITE · TAILWIND', 'COMPONENT CRAFT'],
-    badge: 'FE // 02',
-    gradient: 'linear-gradient(155deg, #F6E2CD 0%, #D9E6D8 52%, #A4D1CE 100%)',
-    textColor: '#16181A',
-    subColor: 'rgba(22, 24, 26, 0.74)',
-    borderColor: 'rgba(255, 255, 255, 0.65)',
-    sheenColor: 'rgba(255, 255, 255, 0.42)',
+    id: 'gsap',
+    frameLabel: 'GSAP',
+    title: ['GSAP', ''],
+    caption: ['TIMELINE PHYSICS &', 'SCROLL CHOREOGRAPHY'],
+    badge: 'FX // MOTION',
+    gradient: 'linear-gradient(154deg, #F4F8AE 0%, #C6E73D 54%, #88CE02 100%)',
+    textColor: '#151B07',
+    subColor: 'rgba(21, 27, 7, 0.78)',
+    borderColor: 'rgba(255, 255, 224, 0.7)',
+    sheenColor: 'rgba(255, 255, 232, 0.44)',
     fanOffsetDesktop: -20,
     fanOffsetMobile: -12,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
+        {/* GreenSock GSAP dynamic ribbon & wordmark */}
         <path
-          d="M44 38L20 60L44 82M76 38L100 60L76 82M66 28L54 92"
+          d="M22 44C32 22 58 14 82 24C98 30.5 106 44 102 58"
           stroke="currentColor"
           strokeWidth="5"
           strokeLinecap="round"
-          strokeLinejoin="round"
         />
+        <path
+          d="M98 76C88 98 62 106 38 96C22 89.5 14 76 18 62"
+          stroke="currentColor"
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
+        <text
+          x="60"
+          y="67"
+          textAnchor="middle"
+          fill="currentColor"
+          fontFamily='"Manrope", sans-serif'
+          fontWeight="800"
+          fontStyle="italic"
+          fontSize="26"
+          letterSpacing="-1"
+        >
+          GSAP
+        </text>
       </svg>
     ),
   },
   {
-    id: 'motion',
-    frameLabel: '03',
-    title: ['Motion', 'Physics'],
-    caption: ['GSAP · SCROLLTRIGGER', 'LENIS SMOOTH FLOW'],
-    badge: 'ANI // 03',
-    gradient: 'linear-gradient(152deg, #F5C62E 0%, #F29C1F 56%, #E66D19 100%)',
-    textColor: '#181410',
-    subColor: 'rgba(24, 20, 16, 0.78)',
-    borderColor: 'rgba(255, 244, 214, 0.55)',
-    sheenColor: 'rgba(255, 250, 232, 0.34)',
+    id: 'tailwind',
+    frameLabel: 'TAILWIND',
+    title: ['Tailwind', 'CSS'],
+    caption: ['UTILITY DESIGN', 'SYSTEMS AT SPEED'],
+    badge: 'CSS // UTILITY',
+    gradient: 'linear-gradient(155deg, #EDF9FF 0%, #BEEFFF 52%, #47C5F4 100%)',
+    textColor: '#0C2330',
+    subColor: 'rgba(12, 35, 48, 0.76)',
+    borderColor: 'rgba(255, 255, 255, 0.78)',
+    sheenColor: 'rgba(255, 255, 255, 0.5)',
     fanOffsetDesktop: -10,
     fanOffsetMobile: -6,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
-        <path
-          d="M20 84C36 84 36 36 58 36C80 36 80 84 100 36"
-          stroke="currentColor"
-          strokeWidth="5"
-          strokeLinecap="round"
-        />
-        <circle cx="20" cy="84" r="6" stroke="currentColor" strokeWidth="4.5" />
-        <circle cx="58" cy="36" r="6" stroke="currentColor" strokeWidth="4.5" />
-        <circle cx="100" cy="36" r="6" stroke="currentColor" strokeWidth="4.5" />
+        {/* Official Tailwind CSS double-wave path */}
+        <g transform="translate(12, 31) scale(1.78)">
+          <path
+            d="M27 0c-7.2 0-11.7 3.6-13.5 10.8 2.7-3.6 5.85-4.95 9.45-4.05 2.054.513 3.522 2.004 5.147 3.653C30.744 13.09 33.808 16.2 40.5 16.2c7.2 0 11.7-3.6 13.5-10.8-2.7 3.6-5.85 4.95-9.45 4.05-2.054-.513-3.522-2.004-5.147-3.653C36.756 3.11 33.692 0 27 0zM13.5 16.2C6.3 16.2 1.8 19.8 0 27c2.7-3.6 5.85-4.95 9.45-4.05 2.054.514 3.522 2.004 5.147 3.653C17.244 29.29 20.308 32.4 27 32.4c7.2 0 11.7-3.6 13.5-10.8-2.7 3.6-5.85 4.95-9.45 4.05-2.054-.513-3.522-2.004-5.147-3.653C23.256 19.31 20.192 16.2 13.5 16.2z"
+            fill="currentColor"
+          />
+        </g>
       </svg>
     ),
   },
   {
-    id: 'canvas',
-    frameLabel: '04',
-    title: ['Canvas', '& 2D'],
-    caption: ['VECTOR CONTOURS', 'HIT-TESTING & FX'],
-    badge: '2D // 04',
-    gradient: 'linear-gradient(155deg, #EFF0FF 0%, #DFECF6 55%, #C5E4E8 100%)',
-    textColor: '#16181B',
-    subColor: 'rgba(22, 24, 27, 0.72)',
-    borderColor: 'rgba(255, 255, 255, 0.78)',
-    sheenColor: 'rgba(255, 255, 255, 0.52)',
+    id: 'mongodb',
+    frameLabel: 'MONGODB',
+    title: ['MongoDB', ''],
+    caption: ['DOCUMENT SCHEMAS &', 'DATA AGGREGATION'],
+    badge: 'DB // DOCUMENT',
+    gradient: 'linear-gradient(154deg, #0E3B2B 0%, #0E6D46 52%, #19B861 100%)',
+    textColor: '#ECFFF4',
+    subColor: 'rgba(236, 255, 244, 0.84)',
+    borderColor: 'rgba(180, 255, 212, 0.36)',
+    sheenColor: 'rgba(120, 255, 180, 0.25)',
     fanOffsetDesktop: 0,
     fanOffsetMobile: 0,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
-        <rect x="26" y="26" width="68" height="68" stroke="currentColor" strokeWidth="4" strokeDasharray="8 6" />
-        <circle cx="60" cy="60" r="20" stroke="currentColor" strokeWidth="4.5" />
-        <path d="M60 16V34M60 86V104M16 60H34M86 60H104" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+        {/* Official MongoDB leaf silhouette + center stem */}
+        <path
+          d="M60 13C60 13 83 36 83 64C83 84.5 69.5 96.5 62 100.5L61.5 108H58.5L58 100.5C50.5 96.5 37 84.5 37 64C37 36 60 13 60 13Z"
+          stroke="currentColor"
+          strokeWidth="4.5"
+          strokeLinejoin="round"
+        />
+        <line x1="60" y1="22" x2="60" y2="106" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
       </svg>
     ),
   },
   {
-    id: 'backend',
-    frameLabel: '05',
-    title: ['Backend', 'APIs'],
-    caption: ['NODE.JS · EXPRESS', 'JWT & BCRYPT AUTH'],
-    badge: 'API // 05',
-    gradient: 'linear-gradient(154deg, #F0F5BA 0%, #EBE57C 56%, #E2C747 100%)',
-    textColor: '#181812',
-    subColor: 'rgba(24, 24, 18, 0.76)',
-    borderColor: 'rgba(255, 254, 232, 0.72)',
-    sheenColor: 'rgba(255, 255, 240, 0.44)',
+    id: 'nodejs',
+    frameLabel: 'NODE.JS',
+    title: ['Node.js', ''],
+    caption: ['EVENT-DRIVEN', 'SERVER RUNTIME'],
+    badge: 'JS // RUNTIME',
+    gradient: 'linear-gradient(152deg, #EBF5B6 0%, #BAE15E 54%, #6DB53B 100%)',
+    textColor: '#131D0D',
+    subColor: 'rgba(19, 29, 13, 0.78)',
+    borderColor: 'rgba(255, 255, 232, 0.6)',
+    sheenColor: 'rgba(244, 255, 214, 0.38)',
     fanOffsetDesktop: 10,
     fanOffsetMobile: 6,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
-        <rect x="22" y="24" width="76" height="22" rx="5" stroke="currentColor" strokeWidth="4.5" />
-        <rect x="22" y="54" width="76" height="22" rx="5" stroke="currentColor" strokeWidth="4.5" />
-        <path d="M36 35H38M36 65H38M60 76V96M42 96H78" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+        <path
+          d="M60 14L99 36.5V81.5L60 104L21 81.5V36.5L60 14Z"
+          stroke="currentColor"
+          strokeWidth="4.8"
+          strokeLinejoin="round"
+        />
+        {/* JS monogram inside Node hexagon */}
+        <path
+          d="M50 45V68C50 73.5 46.5 77 41 77C37.5 77 34.5 75 33 72"
+          stroke="currentColor"
+          strokeWidth="4.8"
+          strokeLinecap="round"
+        />
+        <path
+          d="M84 50C82 46.5 78.5 44.5 74 44.5C68.5 44.5 64.5 47.8 64.5 52.2C64.5 57.5 69.5 59.2 75 60.8C81 62.5 85.5 64.5 85.5 70C85.5 74.8 81 78 74.5 78C69 78 64.5 75.5 62.5 71.5"
+          stroke="currentColor"
+          strokeWidth="4.8"
+          strokeLinecap="round"
+        />
       </svg>
     ),
   },
   {
-    id: 'database',
-    frameLabel: '06',
-    title: ['Database', 'Schemas'],
-    caption: ['MONGODB · MONGOOSE', 'DATA MODELING'],
-    badge: 'DB // 06',
-    gradient: 'linear-gradient(152deg, #FF656C 0%, #FC958A 54%, #F4D2B7 100%)',
-    textColor: '#1B1314',
-    subColor: 'rgba(27, 19, 20, 0.76)',
-    borderColor: 'rgba(255, 236, 234, 0.56)',
-    sheenColor: 'rgba(255, 246, 242, 0.36)',
+    id: 'express',
+    frameLabel: 'EXPRESS',
+    title: ['Express', ''],
+    caption: ['RESTFUL APIS &', 'MIDDLEWARE ROUTING'],
+    badge: 'API // SERVER',
+    gradient: 'linear-gradient(155deg, #F6F4EE 0%, #E3E6EC 52%, #C2C9D4 100%)',
+    textColor: '#16181D',
+    subColor: 'rgba(22, 24, 29, 0.74)',
+    borderColor: 'rgba(255, 255, 255, 0.72)',
+    sheenColor: 'rgba(255, 255, 255, 0.45)',
     fanOffsetDesktop: 20,
     fanOffsetMobile: 12,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
-        <ellipse cx="60" cy="34" rx="34" ry="12" stroke="currentColor" strokeWidth="4.5" />
+        {/* Official minimalist geometric 'ex' mark */}
         <path
-          d="M26 34V60C26 66.6 41.2 72 60 72C78.8 72 94 66.6 94 60V34"
+          d="M55 64C55 48 45.5 39 34 39C21.5 39 13 49 13 62.5C13 76.5 22 86 35 86C44.5 86 51.5 81 54 74.5"
           stroke="currentColor"
-          strokeWidth="4.5"
+          strokeWidth="5"
+          strokeLinecap="round"
         />
+        <line x1="14.5" y1="61" x2="54" y2="61" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
         <path
-          d="M26 60V86C26 92.6 41.2 98 60 98C78.8 98 94 92.6 94 86V60"
+          d="M66 40L104 85M104 40L66 85"
           stroke="currentColor"
-          strokeWidth="4.5"
+          strokeWidth="5"
+          strokeLinecap="round"
         />
       </svg>
     ),
   },
   {
-    id: 'performance',
-    frameLabel: '07',
-    title: ['Speed &', 'Polish'],
-    caption: ['60FPS INTERACTION', 'ACCESSIBLE CRAFT'],
-    badge: 'PRF // 07',
-    gradient: 'linear-gradient(154deg, #C3C9F8 0%, #DCDFF5 54%, #F2E3C2 100%)',
-    textColor: '#16171C',
-    subColor: 'rgba(22, 23, 28, 0.74)',
-    borderColor: 'rgba(255, 255, 255, 0.7)',
-    sheenColor: 'rgba(255, 255, 255, 0.45)',
+    id: 'react',
+    frameLabel: 'REACT',
+    title: ['React', ''],
+    caption: ['COMPONENT UI &', 'STATE ARCHITECTURE'],
+    badge: 'FE // LIBRARY',
+    gradient: 'linear-gradient(150deg, #0E435D 0%, #176A8F 50%, #32B3DC 100%)',
+    textColor: '#F2FBFF',
+    subColor: 'rgba(242, 251, 255, 0.84)',
+    borderColor: 'rgba(255, 255, 255, 0.34)',
+    sheenColor: 'rgba(130, 232, 255, 0.28)',
     fanOffsetDesktop: 30,
     fanOffsetMobile: 18,
     icon: (
       <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className="h-28 w-28 sm:h-32 sm:w-32">
-        <circle cx="60" cy="60" r="36" stroke="currentColor" strokeWidth="4.5" />
-        <path d="M60 60L79 41M60 32V24M88 60H96M24 60H32" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
-        <circle cx="60" cy="60" r="5" fill="currentColor" />
+        <circle cx="60" cy="60" r="8.5" fill="currentColor" />
+        <ellipse cx="60" cy="60" rx="46" ry="17.5" stroke="currentColor" strokeWidth="4.5" />
+        <ellipse
+          cx="60"
+          cy="60"
+          rx="46"
+          ry="17.5"
+          transform="rotate(60 60 60)"
+          stroke="currentColor"
+          strokeWidth="4.5"
+        />
+        <ellipse
+          cx="60"
+          cy="60"
+          rx="46"
+          ry="17.5"
+          transform="rotate(120 60 60)"
+          stroke="currentColor"
+          strokeWidth="4.5"
+        />
       </svg>
     ),
   },
@@ -212,30 +289,22 @@ export default function SkillsSection() {
   const cardInnerRefs = useRef([]);
   const cardSheenRefs = useRef([]);
   const cardWrapRefs = useRef([]);
-  const centeredRef = useRef(false);
 
   const [hoveredIdx, setHoveredIdx] = useState(null);
   const [touchFocusedIdx, setTouchFocusedIdx] = useState(null);
-  const [isDeckCentered, setIsDeckCentered] = useState(false);
   const activeIdx = hoveredIdx !== null ? hoveredIdx : touchFocusedIdx;
-  const displayIdx = activeIdx !== null ? activeIdx : isDeckCentered ? 3 : null;
+  const displayIdx = activeIdx !== null ? activeIdx : 3;
 
   const updateArcPositions = useCallback((progress) => {
     const stageArea = stageAreaRef.current;
     if (!stageArea) return;
-
-    const nextCentered = progress >= 0.34 && progress <= 0.72;
-    if (centeredRef.current !== nextCentered) {
-      centeredRef.current = nextCentered;
-      setIsDeckCentered(nextCentered);
-    }
 
     const w = stageArea.offsetWidth || window.innerWidth;
     const isMobile = w < 768;
     const radius = isMobile
       ? Math.max(240, Math.min(320, w * 0.64))
       : Math.min(820, Math.max(520, w * 0.58));
-    const baseY = isMobile ? -6 : -28;
+    const baseY = isMobile ? -4 : -26;
     const total = SKILL_CARDS.length;
 
     for (let i = 0; i < total; i += 1) {
@@ -262,31 +331,29 @@ export default function SkillsSection() {
     }
   }, []);
 
-  // Ultra-smooth upward card glide on hover/focus (and subtle center-card focus when idle) while preserving deck z-order
+  // Ultra-smooth upward card glide on hover/tap while preserving deck z-order
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isMobile = (stageAreaRef.current?.offsetWidth || window.innerWidth) < 768;
-    const hoverLiftY = isMobile ? -32 : -48;
-    const centerLiftY = isMobile ? -12 : -18;
+    const hoverLiftY = isMobile ? -34 : -48;
 
     SKILL_CARDS.forEach((_, idx) => {
       const wrapEl = cardWrapRefs.current[idx];
       if (!wrapEl) return;
       const isHoverFocused = activeIdx === idx;
-      const isIdleCenter = activeIdx === null && isDeckCentered && idx === 3;
-      const targetY = isHoverFocused ? hoverLiftY : isIdleCenter ? centerLiftY : 0;
       gsap.to(wrapEl, {
-        y: targetY,
-        duration: reduced ? 0.01 : isHoverFocused || isIdleCenter ? 0.72 : 0.82,
-        ease: isHoverFocused || isIdleCenter ? 'expo.out' : 'power3.out',
+        y: isHoverFocused ? hoverLiftY : 0,
+        duration: reduced ? 0.01 : isHoverFocused ? 0.72 : 0.82,
+        ease: isHoverFocused ? 'expo.out' : 'power3.out',
         overwrite: 'auto',
       });
     });
-  }, [activeIdx, isDeckCentered]);
+  }, [activeIdx]);
 
   useEffect(() => {
     if (touchFocusedIdx === null) return undefined;
     const onOutsidePointerDown = (e) => {
+      if (e.target instanceof Element && e.target.closest('[data-mobile-switcher]')) return;
       const cardEl = cardWrapRefs.current[touchFocusedIdx];
       if (cardEl && !cardEl.contains(e.target)) {
         setTouchFocusedIdx(null);
@@ -378,6 +445,13 @@ export default function SkillsSection() {
     setTouchFocusedIdx((prev) => (prev === idx ? null : idx));
   };
 
+  const handleMobileSwitch = (step) => {
+    setTouchFocusedIdx((prev) => {
+      const current = prev !== null ? prev : 3;
+      return (current + step + SKILL_CARDS.length) % SKILL_CARDS.length;
+    });
+  };
+
   return (
     <section
       id="skills"
@@ -403,14 +477,13 @@ export default function SkillsSection() {
         <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-col justify-between gap-2.5 sm:flex-row sm:items-end">
           <div>
             <p className="font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase">
-              Skills &amp; Craft
+              Skills
             </p>
             <h2 className="font-display mt-1.5 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:mt-2 sm:text-3xl md:text-4xl">
-              Engineering Capabilities
+              Technologies I Build With
             </h2>
             <p className="mt-2 max-w-md text-xs leading-relaxed text-[#B8B3AD] sm:hidden">
-              Core full-stack disciplines spanning interface architecture, smooth motion physics,
-              and resilient backend systems.
+              Core stack spanning React, Express, Node.js, MongoDB, Tailwind CSS, GSAP, and Git.
             </p>
           </div>
           <p className="font-mono text-[9.5px] tracking-[0.14em] text-[#A6A19B] uppercase sm:text-[10px]">
@@ -426,8 +499,6 @@ export default function SkillsSection() {
         >
           {SKILL_CARDS.map((card, idx) => {
             const isFocused = activeIdx === idx;
-            const isIdleCenter = activeIdx === null && isDeckCentered && idx === 3;
-            const isElevated = isFocused || isIdleCenter;
             const isDimmed = activeIdx !== null && activeIdx !== idx;
 
             return (
@@ -444,7 +515,7 @@ export default function SkillsSection() {
                     cardWrapRefs.current[idx] = el;
                   }}
                   className={`will-change-transform transition-[filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isElevated
+                    isFocused
                       ? 'brightness-105'
                       : isDimmed
                         ? 'brightness-[0.82]'
@@ -486,9 +557,7 @@ export default function SkillsSection() {
                         className={`relative aspect-[5/7] w-full overflow-hidden rounded-[14px] will-change-transform transition-shadow duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           isFocused
                             ? 'shadow-[0_28px_70px_rgba(0,0,0,0.62)]'
-                            : isIdleCenter
-                              ? 'shadow-[0_24px_54px_rgba(0,0,0,0.56)]'
-                              : 'shadow-[0_18px_42px_rgba(0,0,0,0.48)]'
+                            : 'shadow-[0_18px_42px_rgba(0,0,0,0.48)]'
                         }`}
                       >
                         {/* Subtle woven card-stock texture */}
@@ -514,14 +583,18 @@ export default function SkillsSection() {
                           {/* Top-left bold title */}
                           <h3 className="font-display relative z-10 text-[15.5px] leading-[1.08] font-bold tracking-[-0.02em] sm:text-[18px] md:text-[20px]">
                             {card.title[0]}
-                            <br />
-                            {card.title[1]}
+                            {card.title[1] ? (
+                              <>
+                                <br />
+                                {card.title[1]}
+                              </>
+                            ) : null}
                           </h3>
 
-                          {/* Tilted watermark line-art icon */}
+                          {/* Tilted watermark official technology mark */}
                           <div
                             aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.17] -rotate-12 scale-110"
+                            className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.22] -rotate-6 scale-110"
                           >
                             {card.icon}
                           </div>
@@ -564,27 +637,78 @@ export default function SkillsSection() {
           })}
         </div>
 
-        {/* Bottom hairline, active discipline readout on mobile & stack summary */}
+        {/* Bottom mobile card switcher + hairline summary */}
         <div className="relative z-10 mx-auto w-full max-w-[1440px] space-y-2.5">
-          {displayIdx !== null && (
-            <div className="flex items-center justify-between border border-[#3E3A38] bg-[#18191B]/90 px-3.5 py-2 md:hidden">
-              <span className="font-mono text-[9.5px] tracking-[0.12em] text-[#F2EFE9] uppercase">
-                <span className="text-[#DC6C57]">{SKILL_CARDS[displayIdx].frameLabel}</span>
-                {' · '}
-                {SKILL_CARDS[displayIdx].title.join(' ')}
-              </span>
-              <span className="font-mono text-[8.5px] tracking-[0.1em] text-[#A6A19B] uppercase">
-                {SKILL_CARDS[displayIdx].caption[0]}
-              </span>
+          <div
+            data-mobile-switcher="true"
+            className="flex items-center justify-between gap-2 border border-[#3E3A38] bg-[#18191B]/95 p-1.5 md:hidden"
+          >
+            <button
+              type="button"
+              onClick={() => handleMobileSwitch(-1)}
+              aria-label="Previous skill card"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-[#3E3A38] bg-[#141517] text-[#F2EFE9] transition-colors duration-200 active:border-[#DC6C57] active:text-[#DC6C57]"
+            >
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-3.5 w-3.5">
+                <path
+                  d="M10 3.5L5.5 8L10 12.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="square"
+                />
+              </svg>
+            </button>
+
+            <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1.5 px-1">
+              <p className="truncate font-mono text-[9.5px] tracking-[0.12em] text-[#F2EFE9] uppercase">
+                <span className="text-[#DC6C57]">{String(displayIdx + 1).padStart(2, '0')}</span>
+                {' / 07 · '}
+                {SKILL_CARDS[displayIdx].title.filter(Boolean).join(' ')}
+              </p>
+              <div className="flex items-center gap-1.5" role="tablist" aria-label="Select skill card">
+                {SKILL_CARDS.map((card, idx) => {
+                  const isCurrent = displayIdx === idx;
+                  const cardName = card.title.filter(Boolean).join(' ');
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isCurrent}
+                      aria-label={`Select ${cardName}`}
+                      onClick={() => setTouchFocusedIdx(idx)}
+                      className={`h-1 cursor-pointer transition-all duration-300 ${
+                        isCurrent ? 'w-4 bg-[#DC6C57]' : 'w-1.5 bg-[#4E4A47]'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
             </div>
-          )}
+
+            <button
+              type="button"
+              onClick={() => handleMobileSwitch(1)}
+              aria-label="Next skill card"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-[#3E3A38] bg-[#141517] text-[#F2EFE9] transition-colors duration-200 active:border-[#DC6C57] active:text-[#DC6C57]"
+            >
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-3.5 w-3.5">
+                <path
+                  d="M6 3.5L10.5 8L6 12.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="square"
+                />
+              </svg>
+            </button>
+          </div>
 
           <div className="flex items-center justify-between border-t border-white/[0.08] pt-3 font-mono text-[9.5px] tracking-[0.12em] text-[#A6A19B] uppercase">
-            <span>Full-Stack Deck &middot; 07 Core Disciplines</span>
+            <span>Full-Stack Deck &middot; 07 Core Tools</span>
             <span className="hidden sm:inline">
-              {displayIdx !== null
-                ? `${SKILL_CARDS[displayIdx].badge} · ${SKILL_CARDS[displayIdx].title.join(' ')}`
-                : 'Interactive Blueprint Frame'}
+              {activeIdx !== null
+                ? `${SKILL_CARDS[activeIdx].badge} · ${SKILL_CARDS[activeIdx].title.filter(Boolean).join(' ')}`
+                : 'Hover a Card to Explore'}
             </span>
           </div>
         </div>
