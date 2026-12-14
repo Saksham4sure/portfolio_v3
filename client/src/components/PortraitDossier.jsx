@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 const DOSSIER_SPECS = [
   { label: 'AGE', value: '20' },
@@ -6,7 +6,21 @@ const DOSSIER_SPECS = [
   { label: 'CRAFT', value: 'Full-Stack', accent: true },
 ];
 
-function DossierCard({ visible, variant = 'desktop' }) {
+function getKathmanduTime() {
+  try {
+    const formatted = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kathmandu',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(new Date());
+    return `${formatted} NPT`;
+  } catch {
+    return 'UTC+5:45';
+  }
+}
+
+function DossierCard({ visible, localTime, variant = 'desktop' }) {
   const isDesktop = variant === 'desktop';
 
   return (
@@ -35,18 +49,18 @@ function DossierCard({ visible, variant = 'desktop' }) {
       <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 h-2 w-2 border-b border-l border-[#F2EFE9]/75" />
       <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 h-2 w-2 border-b border-r border-[#F2EFE9]/75" />
 
-      {/* Top telemetry bar */}
+      {/* Top informative header: label & live Kathmandu local time */}
       <div
-        className={`flex items-center justify-between border-b border-white/[0.10] pb-2 transition-[opacity,transform] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+        className={`flex items-center justify-between gap-2 border-b border-white/[0.10] pb-2 transition-[opacity,transform] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
           visible ? 'translate-y-0 opacity-100 delay-75' : 'translate-y-1 opacity-0 delay-0'
         }`}
       >
-        <span className="flex items-center gap-1.5 font-mono text-[8px] tracking-[0.16em] text-[#F2EFE9]/95 uppercase">
-          <span className="inline-block h-1.5 w-1.5 bg-[#DC6C57]" />
-          INFO // 01
+        <span className="flex min-w-0 items-center gap-1.5 truncate font-mono text-[7.5px] tracking-[0.14em] text-[#F2EFE9]/95 uppercase lg:text-[8px]">
+          <span className="inline-block h-1.5 w-1.5 shrink-0 bg-[#DC6C57]" />
+          INFO
         </span>
-        <span className="font-mono text-[8px] tracking-[0.12em] text-[#B8B3AD] uppercase">
-          27&deg;41&apos;N &middot; NP
+        <span className="shrink-0 font-mono text-[7.5px] tabular-nums tracking-[0.1em] text-[#B8B3AD] uppercase lg:text-[8px]">
+          {localTime}
         </span>
       </div>
 
@@ -125,6 +139,14 @@ function DossierCard({ visible, variant = 'desktop' }) {
 export default function PortraitDossier({ visible }) {
   const mobileWrapRef = useRef(null);
   const [mobileShiftY, setMobileShiftY] = useState(0);
+  const [localTime, setLocalTime] = useState(getKathmanduTime);
+
+  useEffect(() => {
+    if (!visible) return undefined;
+    setLocalTime(getKathmanduTime());
+    const id = setInterval(() => setLocalTime(getKathmanduTime()), 15000);
+    return () => clearInterval(id);
+  }, [visible]);
 
   useLayoutEffect(() => {
     if (!visible) return undefined;
@@ -161,7 +183,7 @@ export default function PortraitDossier({ visible }) {
         className="pointer-events-none absolute right-[calc(100%+6px)] top-[18%] hidden items-start md:flex"
       >
         <div className="w-[244px] shrink-0 lg:w-[278px] xl:w-[304px]">
-          <DossierCard visible={visible} variant="desktop" />
+          <DossierCard visible={visible} localTime={localTime} variant="desktop" />
         </div>
 
         {/* Stepped Awwwards SVG leader line (draws right-to-left from portrait frame to dossier) */}
@@ -237,7 +259,7 @@ export default function PortraitDossier({ visible }) {
         }}
         className="pointer-events-none absolute inset-x-0 bottom-[calc(100%+2px)] z-40 will-change-transform md:hidden"
       >
-        <DossierCard visible={visible} variant="mobile" />
+        <DossierCard visible={visible} localTime={localTime} variant="mobile" />
         <div
           className={`flex origin-bottom flex-col items-center transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
             showPin ? 'scale-y-100 opacity-100 delay-100' : 'scale-y-75 opacity-0 delay-0'

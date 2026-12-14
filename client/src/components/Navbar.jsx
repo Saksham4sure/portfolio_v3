@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLenis } from '../context/LenisContext.jsx';
+import { animateCursorFill } from '../lib/cursorFill.js';
 import { gsap } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
 import WaveFlipText from './WaveFlipText.jsx';
@@ -294,12 +295,12 @@ function AwwwardsMenuGlyph({ isOpen, isHovered }) {
 
   return (
     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-4 w-4 overflow-visible">
-      <rect ref={tlBarRef} x="2" y="2.5" width="5.5" height="1.5" fill="#F0EDE8" />
-      <rect ref={trSqRef} x="11.5" y="2.25" width="2.5" height="2.5" fill="#F0EDE8" />
-      <rect ref={mlDashRef} x="2" y="7.25" width="2.5" height="1.5" fill="#F0EDE8" />
-      <rect ref={mrDashRef} x="11.5" y="7.25" width="2.5" height="1.5" fill="#F0EDE8" />
-      <rect ref={blSqRef} x="2" y="11.25" width="2.5" height="2.5" fill="#F0EDE8" />
-      <rect ref={brBarRef} x="8.5" y="12" width="5.5" height="1.5" fill="#F0EDE8" />
+      <rect ref={tlBarRef} x="2" y="2.5" width="5.5" height="1.5" fill="currentColor" />
+      <rect ref={trSqRef} x="11.5" y="2.25" width="2.5" height="2.5" fill="currentColor" />
+      <rect ref={mlDashRef} x="2" y="7.25" width="2.5" height="1.5" fill="currentColor" />
+      <rect ref={mrDashRef} x="11.5" y="7.25" width="2.5" height="1.5" fill="currentColor" />
+      <rect ref={blSqRef} x="2" y="11.25" width="2.5" height="2.5" fill="currentColor" />
+      <rect ref={brBarRef} x="8.5" y="12" width="5.5" height="1.5" fill="currentColor" />
 
       <g ref={closeGroupRef}>
         <line
@@ -309,7 +310,7 @@ function AwwwardsMenuGlyph({ isOpen, isHovered }) {
           x2="12.5"
           y2="12.5"
           pathLength="1"
-          stroke="#F0EDE8"
+          stroke="currentColor"
           strokeWidth="1.5"
           strokeLinecap="square"
         />
@@ -320,7 +321,7 @@ function AwwwardsMenuGlyph({ isOpen, isHovered }) {
           x2="3.5"
           y2="12.5"
           pathLength="1"
-          stroke="#F0EDE8"
+          stroke="currentColor"
           strokeWidth="1.5"
           strokeLinecap="square"
         />
@@ -354,6 +355,7 @@ export default function Navbar() {
   const boxRef = useRef(null);
   const menuContentRef = useRef(null);
   const burgerBtnRef = useRef(null);
+  const burgerFillRef = useRef(null);
   const glyphWrapRef = useRef(null);
   const tlRef = useRef(null);
 
@@ -370,11 +372,15 @@ export default function Navbar() {
     });
   }, []);
 
-  const resetBurgerHoverState = useCallback(() => {
-    setBurgerHovered(false);
-    setHoveredMenuItem(null);
-    resetBurgerMagnet();
-  }, [resetBurgerMagnet]);
+  const resetBurgerHoverState = useCallback(
+    (event = null) => {
+      animateCursorFill(burgerBtnRef.current, burgerFillRef.current, event, false);
+      setBurgerHovered(false);
+      setHoveredMenuItem(null);
+      resetBurgerMagnet();
+    },
+    [resetBurgerMagnet]
+  );
 
   const openBox = useCallback(() => {
     setMenuMounted(true);
@@ -384,7 +390,10 @@ export default function Navbar() {
   const closeBox = useCallback(() => {
     const stillHovered = Boolean(burgerBtnRef.current?.matches(':hover'));
     setBurgerHovered(stillHovered);
-    if (!stillHovered) resetBurgerMagnet();
+    if (!stillHovered) {
+      animateCursorFill(burgerBtnRef.current, burgerFillRef.current, null, false);
+      resetBurgerMagnet();
+    }
     setMenuOpen(false);
   }, [resetBurgerMagnet]);
 
@@ -407,7 +416,8 @@ export default function Navbar() {
     };
   }, [resetBurgerHoverState]);
 
-  const handleBurgerEnter = () => {
+  const handleBurgerEnter = (e) => {
+    animateCursorFill(burgerBtnRef.current, burgerFillRef.current, e, true);
     setBurgerHovered(true);
   };
 
@@ -430,8 +440,8 @@ export default function Navbar() {
     });
   };
 
-  const handleBurgerLeave = () => {
-    resetBurgerHoverState();
+  const handleBurgerLeave = (e) => {
+    resetBurgerHoverState(e);
   };
 
   useEffect(() => {
@@ -605,8 +615,12 @@ export default function Navbar() {
             >
               <div
                 ref={boxRef}
-                className={`absolute right-0 top-0 z-50 h-[30px] w-[30px] overflow-hidden border border-[#3E3A38] text-[#F0EDE8] sm:h-[32px] sm:w-[32px] ${
-                  menuMounted ? 'bg-[#1C1D20]' : 'bg-[#18191B]'
+                className={`isolate absolute right-0 top-0 z-50 h-[30px] w-[30px] overflow-hidden rounded-lg border text-[#F0EDE8] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-[32px] sm:w-[32px] ${
+                  menuMounted
+                    ? 'border-[#3E3A38] bg-[#1C1D20]'
+                    : burgerHovered
+                      ? 'border-[#F2EFE9] bg-[#18191B]'
+                      : 'border-[#3E3A38] bg-[#18191B] hover:border-[#B8B3AD]/75'
                 }`}
               >
                 {/* Toggle button pinned at top-right inside the expanding box */}
@@ -618,38 +632,51 @@ export default function Navbar() {
                     onMouseEnter={handleBurgerEnter}
                     onMouseLeave={handleBurgerLeave}
                     onPointerMove={handleBurgerMove}
-                    onFocus={handleBurgerEnter}
-                    onBlur={handleBurgerLeave}
+                    onFocus={() => handleBurgerEnter(null)}
+                    onBlur={() => handleBurgerLeave(null)}
                     aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                     aria-expanded={menuOpen}
-                    className="relative flex h-[28px] w-[28px] shrink-0 cursor-pointer items-center justify-center overflow-hidden text-[#F0EDE8] focus-visible:outline-none sm:h-[30px] sm:w-[30px]"
+                    className="isolate relative flex h-[28px] w-[28px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[7px] text-[#F0EDE8] focus-visible:outline-none sm:h-[30px] sm:w-[30px]"
                   >
+                    {/* Cursor-origin directional light fill */}
+                    <span
+                      ref={burgerFillRef}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute z-0 rounded-full bg-[#F2EFE9] will-change-transform"
+                      style={{ transform: 'translate(-50%, -50%) scale(0)' }}
+                    />
+
                     {/* Architectural corner reticle ticks aligned symmetrically inside the inner 28/30px frame */}
                     <span
                       aria-hidden="true"
-                      className={`pointer-events-none absolute left-[3px] top-[3px] h-[4px] w-[4px] border-l border-t border-[#DC6C57] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      className={`pointer-events-none absolute left-[3px] top-[3px] z-10 h-[4px] w-[4px] border-l border-t border-[#DC6C57] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         burgerHovered ? 'translate-x-0 translate-y-0 opacity-100' : '-translate-x-1 -translate-y-1 opacity-0'
                       }`}
                     />
                     <span
                       aria-hidden="true"
-                      className={`pointer-events-none absolute right-[3px] top-[3px] h-[4px] w-[4px] border-r border-t border-[#F0EDE8]/75 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      className={`pointer-events-none absolute right-[3px] top-[3px] z-10 h-[4px] w-[4px] border-r border-t border-[#141517]/55 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         burgerHovered ? 'translate-x-0 translate-y-0 opacity-100' : 'translate-x-1 -translate-y-1 opacity-0'
                       }`}
                     />
                     <span
                       aria-hidden="true"
-                      className={`pointer-events-none absolute bottom-[3px] left-[3px] h-[4px] w-[4px] border-b border-l border-[#F0EDE8]/75 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      className={`pointer-events-none absolute bottom-[3px] left-[3px] z-10 h-[4px] w-[4px] border-b border-l border-[#141517]/55 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         burgerHovered ? 'translate-x-0 translate-y-0 opacity-100' : '-translate-x-1 translate-y-1 opacity-0'
                       }`}
                     />
                     <span
                       aria-hidden="true"
-                      className={`pointer-events-none absolute bottom-[3px] right-[3px] h-[4px] w-[4px] border-b border-r border-[#DC6C57] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      className={`pointer-events-none absolute bottom-[3px] right-[3px] z-10 h-[4px] w-[4px] border-b border-r border-[#DC6C57] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         burgerHovered ? 'translate-x-0 translate-y-0 opacity-100' : 'translate-x-1 translate-y-1 opacity-0'
                       }`}
                     />
-                    <span ref={glyphWrapRef} className="relative z-10 flex items-center justify-center will-change-transform">
+                    <span
+                      ref={glyphWrapRef}
+                      className={`relative z-10 flex items-center justify-center transition-colors duration-300 will-change-transform ${
+                        burgerHovered ? 'text-[#141517]' : 'text-[#F0EDE8]'
+                      }`}
+                    >
                       <AwwwardsMenuGlyph isOpen={menuOpen} isHovered={burgerHovered} />
                     </span>
                   </button>

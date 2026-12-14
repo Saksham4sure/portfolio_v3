@@ -482,13 +482,9 @@ export default function SkillsSection() {
             <h2 className="font-display mt-1.5 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:mt-2 sm:text-3xl md:text-4xl">
               Technologies I Build With
             </h2>
-            <p className="mt-2 max-w-md text-xs leading-relaxed text-[#B8B3AD] sm:hidden">
-              Core stack spanning React, Express, Node.js, MongoDB, Tailwind CSS, GSAP, and Git.
-            </p>
           </div>
-          <p className="font-mono text-[9.5px] tracking-[0.14em] text-[#A6A19B] uppercase sm:text-[10px]">
-            Scroll to glide &bull; <span className="md:hidden">Tap</span>
-            <span className="hidden md:inline">Hover</span> to inspect
+          <p className="max-w-lg text-xs leading-relaxed text-[#B8B3AD] sm:text-right sm:text-[13px]">
+            Motion-driven interfaces paired with resilient full-stack architecture.
           </p>
         </div>
 

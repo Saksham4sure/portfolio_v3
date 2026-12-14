@@ -17,7 +17,7 @@ function ArrowUpRight({ className = '' }) {
 }
 
 /**
- * Kinetic rectangular button with cursor-entry directional fill and wave-flip text.
+ * Kinetic rounded button with cursor-entry directional fill and 3D wave-flip text.
  */
 export default function DirectionalFlipButton({
   label,
@@ -68,9 +68,9 @@ export default function DirectionalFlipButton({
       onFocus={() => handleEnter(null)}
       onBlur={() => handleLeave(null)}
       aria-label={ariaLabel || label}
-      className={`group relative inline-flex cursor-pointer items-center gap-2.5 overflow-hidden border border-[#3E3A38] bg-[#18191B] text-[#F0EDE8] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        active ? 'border-[#F2EFE9]' : 'hover:border-[#B8B3AD]/75'
-      } ${className}`}
+      className={`group isolate relative inline-flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border bg-[#18191B] text-[#F0EDE8] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57]/75 ${className} ${
+        active ? 'border-[#F2EFE9]' : 'border-[#3E3A38] hover:border-[#B8B3AD]/75'
+      }`}
     >
       {/* Cursor-origin directional light fill */}
       <span
@@ -83,9 +83,7 @@ export default function DirectionalFlipButton({
       {leadingDot && (
         <span
           aria-hidden="true"
-          className={`relative z-10 h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300 ${
-            active ? 'bg-[#DC6C57]' : 'bg-[#DC6C57]'
-          }`}
+          className="relative z-10 h-1.5 w-1.5 shrink-0 rounded-full bg-[#DC6C57]"
         />
       )}
 

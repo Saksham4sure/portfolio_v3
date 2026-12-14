@@ -416,9 +416,7 @@ export default function Hero() {
               className={`pointer-events-auto order-2 border-y border-white/[0.10] py-2 md:order-1 md:border-y-0 md:py-0 md:pt-[clamp(2.4rem,7.8dvh,4.8rem)] ${focusDimClass}`}
             >
               <p className="font-mono text-[9px] leading-[1.6] tracking-[0.11em] text-[#B8B3AD] uppercase sm:text-[9.5px]">
-                FULL-STACK CREATIVE DEVELOPMENT &bull;
-                <br className="hidden md:inline" />{' '}
-                INTERACTIVE CRAFT
+                FULL-STACK CREATIVE DEVELOPMENT
               </p>
             </div>
 
@@ -465,7 +463,7 @@ export default function Hero() {
               leadingDot
               onClick={() => scrollTo('#contact')}
               ariaLabel="Available — Jump to contact"
-              className="h-[28px] border-[#423E3C] px-3 sm:h-[30px] sm:px-3.5"
+              className="h-[28px] px-3 sm:h-[30px] sm:px-3.5"
               textClassName="font-mono text-[9.5px] font-normal tracking-[0.1em] text-[#E5E1DC] uppercase sm:text-[10px]"
             />
           </div>
