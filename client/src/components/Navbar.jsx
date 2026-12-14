@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLenis } from '../context/LenisContext.jsx';
-import { animateCursorFill } from '../lib/cursorFill.js';
 import { gsap } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
 import WaveFlipText from './WaveFlipText.jsx';
@@ -80,56 +79,264 @@ export function SakshamLogo({ className = '' }) {
 }
 
 /**
- * Unique architectural cross-matrix icon that 3D-flips on hover and morphs into X when open.
+ * Architectural cross-matrix icon with staggered GSAP segment swap on hover
+ * and stroke-drawn morph into a kinetic close reticle when open.
  */
 function AwwwardsMenuGlyph({ isOpen, isHovered }) {
-  if (isOpen) {
-    return (
-      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-3.5 w-3.5">
-        <path
-          d="M3 3L13 13M13 3L3 13"
-          stroke="currentColor"
+  const tlBarRef = useRef(null);
+  const trSqRef = useRef(null);
+  const mlDashRef = useRef(null);
+  const mrDashRef = useRef(null);
+  const blSqRef = useRef(null);
+  const brBarRef = useRef(null);
+  const diamondRef = useRef(null);
+  const closeGroupRef = useRef(null);
+  const closeLine1Ref = useRef(null);
+  const closeLine2Ref = useRef(null);
+  const tlRef = useRef(null);
+  const prevOpenRef = useRef(isOpen);
+
+  useEffect(() => {
+    const lines = [closeLine1Ref.current, closeLine2Ref.current];
+    gsap.set(lines, {
+      strokeDasharray: 1,
+      strokeDashoffset: isOpen ? 0 : 1,
+      opacity: isOpen ? 1 : 0,
+    });
+    if (diamondRef.current) {
+      gsap.set(diamondRef.current, { svgOrigin: '8 8', scale: isOpen ? 0.72 : 1, rotation: 0 });
+    }
+    if (closeGroupRef.current) {
+      gsap.set(closeGroupRef.current, { svgOrigin: '8 8', rotation: 0 });
+    }
+    return () => {
+      tlRef.current?.kill();
+    };
+  }, []);
+
+  useEffect(() => {
+    const tlBar = tlBarRef.current;
+    const trSq = trSqRef.current;
+    const mlDash = mlDashRef.current;
+    const mrDash = mrDashRef.current;
+    const blSq = blSqRef.current;
+    const brBar = brBarRef.current;
+    const diamond = diamondRef.current;
+    const closeGroup = closeGroupRef.current;
+    const closeLine1 = closeLine1Ref.current;
+    const closeLine2 = closeLine2Ref.current;
+    if (!tlBar || !diamond || !closeLine1 || !closeLine2) return;
+
+    const matrixPieces = [tlBar, trSq, mlDash, mrDash, blSq, brBar];
+    const hoverX = [6.5, -9.5, 1.75, -1.75, 9.5, -6.5];
+    const hoverOpacity = [1, 1, 0.9, 0.9, 1, 1];
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const dur = (val) => (reduced ? 0.01 : val);
+    const openChanged = prevOpenRef.current !== isOpen;
+    prevOpenRef.current = isOpen;
+
+    tlRef.current?.kill();
+    const tl = gsap.timeline({ defaults: { overwrite: 'auto' } });
+
+    const animateMatrixToState = (hovered, startAt = 0, fromOpen = false) => {
+      if (fromOpen) {
+        tl.to(
+          matrixPieces,
+          {
+            x: (i) => (hovered ? hoverX[i] : 0),
+            y: 0,
+            scale: 1,
+            opacity: (i) => (hovered ? hoverOpacity[i] : 1),
+            transformOrigin: '50% 50%',
+            duration: dur(0.34),
+            stagger: reduced ? 0 : 0.02,
+            ease: 'back.out(1.6)',
+          },
+          startAt
+        ).to(
+          diamond,
+          {
+            rotation: hovered ? 90 : 0,
+            scale: hovered ? 1.24 : 1,
+            svgOrigin: '8 8',
+            duration: dur(0.34),
+            ease: 'back.out(1.6)',
+          },
+          startAt
+        );
+        return;
+      }
+
+      if (hovered) {
+        const delays = [0, 0.02, 0.03, 0.03, 0.04, 0.02];
+        matrixPieces.forEach((piece, i) => {
+          tl.to(
+            piece,
+            {
+              x: hoverX[i],
+              opacity: hoverOpacity[i],
+              duration: dur(i === 2 || i === 3 ? 0.32 : 0.38),
+              ease: i === 2 || i === 3 ? 'power3.out' : 'power3.inOut',
+            },
+            reduced ? 0 : delays[i]
+          );
+        });
+        tl.to(
+          diamond,
+          {
+            rotation: 90,
+            scale: 1.24,
+            svgOrigin: '8 8',
+            duration: dur(0.42),
+            ease: 'back.out(1.8)',
+          },
+          0
+        );
+      } else {
+        tl.to(
+          matrixPieces,
+          {
+            x: 0,
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: dur(0.34),
+            stagger: reduced ? 0 : 0.015,
+            ease: 'power3.out',
+          },
+          0
+        ).to(
+          diamond,
+          {
+            rotation: 0,
+            scale: 1,
+            svgOrigin: '8 8',
+            duration: dur(0.36),
+            ease: 'power3.out',
+          },
+          0
+        );
+      }
+    };
+
+    if (openChanged) {
+      if (isOpen) {
+        tl.to(matrixPieces, {
+          x: (i) => (i === 0 ? 3 : i === 5 ? -3 : i === 1 || i === 3 ? -2 : 2),
+          y: (i) => (i < 2 ? 3 : i > 3 ? -3 : 0),
+          scale: 0.35,
+          opacity: 0,
+          transformOrigin: '50% 50%',
+          duration: dur(0.2),
+          stagger: reduced ? 0 : 0.016,
+          ease: 'power2.in',
+        })
+          .to(
+            diamond,
+            {
+              rotation: isHovered ? 270 : 180,
+              scale: isHovered ? 1.02 : 0.72,
+              svgOrigin: '8 8',
+              duration: dur(0.28),
+              ease: 'power3.inOut',
+            },
+            0
+          )
+          .set(closeGroup, { rotation: isHovered ? 90 : 0, svgOrigin: '8 8' }, 0)
+          .to(
+            [closeLine1, closeLine2],
+            {
+              strokeDashoffset: 0,
+              opacity: 1,
+              duration: dur(0.26),
+              stagger: reduced ? 0 : 0.06,
+              ease: 'power3.out',
+            },
+            reduced ? 0 : 0.12
+          );
+      } else {
+        tl.to([closeLine1, closeLine2], {
+          strokeDashoffset: 1,
+          opacity: 0,
+          duration: dur(0.16),
+          stagger: reduced ? 0 : 0.03,
+          ease: 'power2.in',
+        });
+        animateMatrixToState(isHovered, reduced ? 0 : 0.08, true);
+      }
+      tlRef.current = tl;
+      return;
+    }
+
+    if (isOpen) {
+      tl.to(closeGroup, {
+        rotation: isHovered ? 90 : 0,
+        svgOrigin: '8 8',
+        duration: dur(0.38),
+        ease: 'power3.out',
+      }).to(
+        diamond,
+        {
+          rotation: isHovered ? 270 : 180,
+          scale: isHovered ? 1.02 : 0.72,
+          svgOrigin: '8 8',
+          duration: dur(0.38),
+          ease: 'back.out(1.7)',
+        },
+        0
+      );
+    } else {
+      animateMatrixToState(isHovered);
+    }
+
+    tlRef.current = tl;
+  }, [isOpen, isHovered]);
+
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-4 w-4 overflow-visible">
+      <rect ref={tlBarRef} x="2" y="2.5" width="5.5" height="1.5" fill="#F0EDE8" />
+      <rect ref={trSqRef} x="11.5" y="2.25" width="2.5" height="2.5" fill="#F0EDE8" />
+      <rect ref={mlDashRef} x="2" y="7.25" width="2.5" height="1.5" fill="#F0EDE8" />
+      <rect ref={mrDashRef} x="11.5" y="7.25" width="2.5" height="1.5" fill="#F0EDE8" />
+      <rect ref={blSqRef} x="2" y="11.25" width="2.5" height="2.5" fill="#F0EDE8" />
+      <rect ref={brBarRef} x="8.5" y="12" width="5.5" height="1.5" fill="#F0EDE8" />
+
+      <g ref={closeGroupRef}>
+        <line
+          ref={closeLine1Ref}
+          x1="3.5"
+          y1="3.5"
+          x2="12.5"
+          y2="12.5"
+          pathLength="1"
+          stroke="#F0EDE8"
           strokeWidth="1.5"
           strokeLinecap="square"
         />
-      </svg>
-    );
-  }
+        <line
+          ref={closeLine2Ref}
+          x1="12.5"
+          y1="3.5"
+          x2="3.5"
+          y2="12.5"
+          pathLength="1"
+          stroke="#F0EDE8"
+          strokeWidth="1.5"
+          strokeLinecap="square"
+        />
+      </g>
 
-  const GlyphPattern = ({ centerColor, strokeColor }) => (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-4 w-4">
-      <rect x="2" y="2.5" width="5.5" height="1.5" fill={strokeColor} />
-      <rect x="11.5" y="2.25" width="2.5" height="2.5" fill={strokeColor} />
-      <rect x="2" y="7.25" width="2.5" height="1.5" fill={strokeColor} />
-      <rect x="6.75" y="6.75" width="2.5" height="2.5" transform="rotate(45 8 8)" fill={centerColor} />
-      <rect x="11.5" y="7.25" width="2.5" height="1.5" fill={strokeColor} />
-      <rect x="2" y="11.25" width="2.5" height="2.5" fill={strokeColor} />
-      <rect x="8.5" y="12" width="5.5" height="1.5" fill={strokeColor} />
+      <g ref={diamondRef}>
+        <rect
+          x="6.75"
+          y="6.75"
+          width="2.5"
+          height="2.5"
+          transform="rotate(45 8 8)"
+          fill="#DC6C57"
+        />
+      </g>
     </svg>
-  );
-
-  return (
-    <span className="relative flex h-4 w-4 items-center justify-center [perspective:320px]">
-      <span
-        className="relative block h-4 w-4 transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] [transform-style:preserve-3d]"
-        style={{
-          transform: isHovered ? 'translateZ(-8px) rotateX(90deg)' : 'translateZ(-8px) rotateX(0deg)',
-        }}
-      >
-        <span
-          className="absolute inset-0 flex items-center justify-center [backface-visibility:hidden]"
-          style={{ transform: 'translateZ(8px)' }}
-        >
-          <GlyphPattern centerColor="#DC6C57" strokeColor="#F0EDE8" />
-        </span>
-        <span
-          className="absolute inset-0 flex items-center justify-center [backface-visibility:hidden]"
-          style={{ transform: 'rotateX(-90deg) translateZ(8px)' }}
-        >
-          <GlyphPattern centerColor="#141517" strokeColor="#141517" />
-        </span>
-      </span>
-    </span>
   );
 }
 
@@ -147,33 +354,68 @@ export default function Navbar() {
   const boxRef = useRef(null);
   const menuContentRef = useRef(null);
   const burgerBtnRef = useRef(null);
-  const burgerFillRef = useRef(null);
+  const glyphWrapRef = useRef(null);
   const tlRef = useRef(null);
 
   const getCollapsedSize = () => (window.innerWidth >= 640 ? 32 : 30);
 
+  const resetBurgerMagnet = useCallback(() => {
+    if (!glyphWrapRef.current) return;
+    gsap.to(glyphWrapRef.current, {
+      x: 0,
+      y: 0,
+      duration: 0.48,
+      ease: 'elastic.out(1, 0.45)',
+      overwrite: 'auto',
+    });
+  }, []);
+
   const openBox = useCallback(() => {
-    setBurgerHovered(false);
-    gsap.killTweensOf(burgerFillRef.current);
-    gsap.set(burgerFillRef.current, { scale: 0 });
     setMenuMounted(true);
     setMenuOpen(true);
   }, []);
 
   const closeBox = useCallback(() => {
+    const stillHovered = Boolean(burgerBtnRef.current?.matches(':hover'));
+    setBurgerHovered(stillHovered);
+    if (!stillHovered) resetBurgerMagnet();
     setMenuOpen(false);
+  }, [resetBurgerMagnet]);
+
+  useEffect(() => {
+    const wrap = glyphWrapRef.current;
+    return () => {
+      tlRef.current?.kill();
+      if (wrap) gsap.killTweensOf(wrap);
+    };
   }, []);
 
-  const handleBurgerEnter = (e) => {
-    if (menuOpen) return;
-    animateCursorFill(burgerBtnRef.current, burgerFillRef.current, e, true);
+  const handleBurgerEnter = () => {
     setBurgerHovered(true);
   };
 
-  const handleBurgerLeave = (e) => {
-    if (menuOpen) return;
-    animateCursorFill(burgerBtnRef.current, burgerFillRef.current, e, false);
+  const handleBurgerMove = (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const btn = burgerBtnRef.current;
+    const wrap = glyphWrapRef.current;
+    if (!btn || !wrap) return;
+    const rect = btn.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    gsap.to(wrap, {
+      x: Math.max(-1, Math.min(1, nx)) * 2.5,
+      y: Math.max(-1, Math.min(1, ny)) * 2.5,
+      duration: 0.24,
+      ease: 'power3.out',
+      overwrite: 'auto',
+    });
+  };
+
+  const handleBurgerLeave = () => {
     setBurgerHovered(false);
+    resetBurgerMagnet();
   };
 
   useEffect(() => {
@@ -359,21 +601,39 @@ export default function Navbar() {
                     onClick={() => (menuOpen ? closeBox() : openBox())}
                     onMouseEnter={handleBurgerEnter}
                     onMouseLeave={handleBurgerLeave}
-                    onFocus={() => handleBurgerEnter(null)}
-                    onBlur={() => handleBurgerLeave(null)}
+                    onPointerMove={handleBurgerMove}
+                    onFocus={handleBurgerEnter}
+                    onBlur={handleBurgerLeave}
                     aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                     aria-expanded={menuOpen}
-                    className={`relative flex h-[30px] w-[30px] shrink-0 cursor-pointer items-center justify-center overflow-hidden transition-colors duration-200 sm:h-[32px] sm:w-[32px] ${
-                      menuOpen ? 'text-[#F0EDE8] hover:text-[#DC6C57]' : 'text-[#F0EDE8]'
-                    }`}
+                    className="relative flex h-[30px] w-[30px] shrink-0 cursor-pointer items-center justify-center overflow-hidden text-[#F0EDE8] focus-visible:outline-none sm:h-[32px] sm:w-[32px]"
                   >
+                    {/* Architectural corner reticle ticks that lock in on hover without altering background */}
                     <span
-                      ref={burgerFillRef}
                       aria-hidden="true"
-                      className="pointer-events-none absolute z-0 rounded-full bg-[#DC6C57] will-change-transform"
-                      style={{ transform: 'translate(-50%, -50%) scale(0)' }}
+                      className={`pointer-events-none absolute left-[2.5px] top-[2.5px] h-[4px] w-[4px] border-l border-t border-[#DC6C57] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        burgerHovered ? 'scale-100 opacity-100' : 'scale-125 opacity-0'
+                      }`}
                     />
-                    <span className="relative z-10 flex items-center justify-center">
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute right-[2.5px] top-[2.5px] h-[4px] w-[4px] border-r border-t border-[#F0EDE8]/75 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        burgerHovered ? 'scale-100 opacity-100' : 'scale-125 opacity-0'
+                      }`}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute bottom-[2.5px] left-[2.5px] h-[4px] w-[4px] border-b border-l border-[#F0EDE8]/75 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        burgerHovered ? 'scale-100 opacity-100' : 'scale-125 opacity-0'
+                      }`}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute bottom-[2.5px] right-[2.5px] h-[4px] w-[4px] border-b border-r border-[#DC6C57] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        burgerHovered ? 'scale-100 opacity-100' : 'scale-125 opacity-0'
+                      }`}
+                    />
+                    <span ref={glyphWrapRef} className="relative z-10 flex items-center justify-center will-change-transform">
                       <AwwwardsMenuGlyph isOpen={menuOpen} isHovered={burgerHovered} />
                     </span>
                   </button>
