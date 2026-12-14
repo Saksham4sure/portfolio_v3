@@ -241,8 +241,8 @@ export default function Hero() {
           {/* Framed Portrait Card on upper-right (behind overlapping headlines by default, comes forward on hover) */}
           <div
             ref={portraitCardRef}
-            className={`hero-fade order-4 mt-4 md:order-2 md:absolute md:right-[6.5%] md:top-[-5%] md:mt-0 ${
-              isCardElevated ? 'z-30 [transform:translateZ(0)]' : 'z-0'
+            className={`hero-fade relative order-4 mt-4 md:order-2 md:absolute md:right-[6.5%] md:top-[-5%] md:mt-0 ${
+              isCardElevated ? 'z-30 [transform:translateZ(0)]' : 'z-30 md:z-0'
             }`}
           >
             <PortraitDossier visible={isImageFocused} />

@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+
 const DOSSIER_SPECS = [
   { label: 'AGE', value: '20' },
   { label: 'ORIGIN', value: 'Kathmandu' },
@@ -121,6 +123,36 @@ function DossierCard({ visible, variant = 'desktop' }) {
  * revealed on the left side when hovering the hero portrait.
  */
 export default function PortraitDossier({ visible }) {
+  const mobileWrapRef = useRef(null);
+  const [mobileShiftY, setMobileShiftY] = useState(0);
+
+  useLayoutEffect(() => {
+    if (!visible) return undefined;
+
+    const updateMobileShift = () => {
+      const wrap = mobileWrapRef.current;
+      const anchor = wrap?.offsetParent;
+      if (!wrap || !anchor || window.innerWidth >= 768) {
+        setMobileShiftY(0);
+        return;
+      }
+      const anchorTop = anchor.getBoundingClientRect().top;
+      const dossierHeight = wrap.offsetHeight || 248;
+      const naturalTop = anchorTop - dossierHeight - 2;
+      setMobileShiftY(Math.max(0, Math.round(60 - naturalTop)));
+    };
+
+    updateMobileShift();
+    window.addEventListener('resize', updateMobileShift);
+    window.addEventListener('scroll', updateMobileShift, { passive: true });
+    return () => {
+      window.removeEventListener('resize', updateMobileShift);
+      window.removeEventListener('scroll', updateMobileShift);
+    };
+  }, [visible]);
+
+  const showPin = visible && mobileShiftY <= 12;
+
   return (
     <>
       {/* Desktop: left-side callout bridged to the portrait via an animated 45° leader line */}
@@ -196,19 +228,23 @@ export default function PortraitDossier({ visible }) {
         </div>
       </aside>
 
-      {/* Mobile: stacked collapsible dossier connected via vertical architectural hairline */}
+      {/* Mobile: floating overlay docked above the portrait (never pushes image down) */}
       <div
+        ref={mobileWrapRef}
         aria-hidden={!visible}
-        className={`pointer-events-none grid transition-[grid-template-rows,margin] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden ${
-          visible ? 'mb-3 grid-rows-[1fr]' : 'mb-0 grid-rows-[0fr]'
-        }`}
+        style={{
+          transform: `translate3d(0, ${mobileShiftY}px, 0)`,
+        }}
+        className="pointer-events-none absolute inset-x-0 bottom-[calc(100%+2px)] z-40 will-change-transform md:hidden"
       >
-        <div className="overflow-hidden">
-          <DossierCard visible={visible} variant="mobile" />
-          <div className="flex flex-col items-center">
-            <span className="h-3 w-px bg-[#F2EFE9]/55" />
-            <span className="h-1.5 w-1.5 bg-[#DC6C57]" />
-          </div>
+        <DossierCard visible={visible} variant="mobile" />
+        <div
+          className={`flex origin-bottom flex-col items-center transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            showPin ? 'scale-y-100 opacity-100 delay-100' : 'scale-y-75 opacity-0 delay-0'
+          }`}
+        >
+          <span className="h-3 w-px bg-[#F2EFE9]/55" />
+          <span className="h-1.5 w-1.5 bg-[#DC6C57]" />
         </div>
       </div>
     </>
