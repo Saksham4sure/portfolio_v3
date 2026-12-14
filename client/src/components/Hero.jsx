@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import sakshamImg from '../assets/saksham.png';
 import { useLenis } from '../context/LenisContext.jsx';
+import { applyCardTilt, resetCardTilt } from '../lib/cardTilt.js';
 import { gsap, useGSAP } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
 import PortraitDossier from './PortraitDossier.jsx';
@@ -144,60 +145,17 @@ export default function Hero() {
   const handlePhotoMove = (e) => {
     if (e.pointerType && e.pointerType !== 'mouse') return;
     if (e.target instanceof Element && e.target.closest('[data-email-strip], a, button')) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const stage = photoStageRef.current;
-    const img = photoImgRef.current;
-    const sheen = sheenRef.current;
-    if (!stage || !img) return;
-
-    const r = stage.getBoundingClientRect();
-    if (r.width <= 0 || r.height <= 0) return;
-    const nx = (e.clientX - r.left) / r.width - 0.5;
-    const ny = (e.clientY - r.top) / r.height - 0.5;
-
-    gsap.to(stage, {
-      rotateX: -ny * 9,
-      rotateY: nx * 9,
-      transformPerspective: 900,
-      duration: 0.55,
-      ease: 'power3.out',
-      overwrite: 'auto',
+    applyCardTilt({
+      stage: photoStageRef.current,
+      inner: photoImgRef.current,
+      sheen: sheenRef.current,
+      clientX: e.clientX,
+      clientY: e.clientY,
     });
-    gsap.to(img, {
-      x: -nx * 10,
-      y: -ny * 10,
-      scale: 1.06,
-      duration: 0.65,
-      ease: 'power3.out',
-      overwrite: 'auto',
-    });
-    if (sheen) {
-      sheen.style.background = `radial-gradient(220px circle at ${(nx + 0.5) * 100}% ${(ny + 0.5) * 100}%, rgba(255,245,238,0.16), transparent 65%)`;
-    }
   };
 
   const resetPhotoTransform = () => {
-    const stage = photoStageRef.current;
-    const img = photoImgRef.current;
-    if (stage) {
-      gsap.to(stage, {
-        rotateX: 0,
-        rotateY: 0,
-        duration: 0.6,
-        ease: 'power3.out',
-        overwrite: 'auto',
-      });
-    }
-    if (img) {
-      gsap.to(img, {
-        x: 0,
-        y: 0,
-        scale: 1,
-        duration: 0.65,
-        ease: 'power3.out',
-        overwrite: 'auto',
-      });
-    }
+    resetCardTilt(photoStageRef.current, photoImgRef.current);
   };
 
   const handleFrameHoverChange = (focused) => {

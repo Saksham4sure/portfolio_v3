@@ -1,11 +1,15 @@
 import ContactSection from '../components/ContactSection.jsx';
 import Hero from '../components/Hero.jsx';
+import MarqueeSection from '../components/MarqueeSection.jsx';
 import ProjectsSection from '../components/ProjectsSection.jsx';
+import SkillsSection from '../components/SkillsSection.jsx';
 
 export default function HomePage() {
   return (
     <main>
       <Hero />
+      <MarqueeSection />
+      <SkillsSection />
 
       <section
         id="about"

@@ -1,7 +1,31 @@
 import { useEffect, useRef } from 'react';
+import { getLocalPoint } from '../lib/cardTilt.js';
 
 const PAD_X = 40;
 const PAD_Y = 40;
+
+function getOffsetInContainer(el, container) {
+  let x = 0;
+  let y = 0;
+  let node = el;
+  while (node && node !== container) {
+    x += node.offsetLeft || 0;
+    y += node.offsetTop || 0;
+    const parent = node.offsetParent;
+    if (!parent || (!container.contains(parent) && parent !== container)) break;
+    if (parent !== container) {
+      x += parent.clientLeft || 0;
+      y += parent.clientTop || 0;
+    }
+    node = parent;
+  }
+  return {
+    x,
+    y,
+    w: el.offsetWidth || 0,
+    h: el.offsetHeight || 0,
+  };
+}
 
 function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
@@ -134,43 +158,39 @@ export default function TechFrame({
 
     function measureTarget() {
       if (destroyed) return;
-      const rect = container.getBoundingClientRect();
-      if (rect.width < 4 || rect.height < 4) return;
+      const w = container.offsetWidth;
+      const h = container.offsetHeight;
+      if (w < 4 || h < 4) return;
 
       const p = propsRef.current;
       const innerEl = p.targetSelector ? container.querySelector(p.targetSelector) : null;
-      const innerRect = innerEl ? innerEl.getBoundingClientRect() : rect;
+      const innerBox = innerEl ? getOffsetInContainer(innerEl, container) : { x: 0, y: 0, w, h };
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cw = Math.ceil(rect.width + PAD_X * 2);
-      const ch = Math.ceil(rect.height + PAD_Y * 2);
+      const cw = Math.ceil(w + PAD_X * 2);
+      const ch = Math.ceil(h + PAD_Y * 2);
       canvas.width = Math.ceil(cw * dpr);
       canvas.height = Math.ceil(ch * dpr);
       canvas.style.width = `${cw}px`;
       canvas.style.height = `${ch}px`;
 
       layout = {
-        width: rect.width,
-        height: rect.height,
+        width: w,
+        height: h,
         cw,
         ch,
         dpr,
-        innerBox: {
-          x: innerRect.left - rect.left,
-          y: innerRect.top - rect.top,
-          w: innerRect.width,
-          h: innerRect.height,
-        },
-        colorStr: p.color || '#CBC7C1',
+        innerBox,
+        colorStr: p.color || '#F2EFE9',
         colorRgb: parseColorRgb(p.color),
       };
     }
 
     const setHoveredState = (nextHovered, clientX, clientY) => {
-      const rect = container.getBoundingClientRect();
       if (Number.isFinite(clientX) && Number.isFinite(clientY)) {
-        pointer.x = clientX - rect.left;
-        pointer.y = clientY - rect.top;
+        const local = getLocalPoint(container, clientX, clientY);
+        pointer.x = local.x;
+        pointer.y = local.y;
       }
       if (pointer.hovered !== nextHovered) {
         pointer.hovered = nextHovered;

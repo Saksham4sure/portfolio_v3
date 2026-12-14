@@ -664,6 +664,7 @@ export default function Navbar() {
                     <nav className="flex flex-col gap-2.5">
                       {[
                         { id: 'home', label: 'Home', target: 0 },
+                        { id: 'skills', label: 'Skills', target: '#skills' },
                         { id: 'about', label: 'About', target: '#about' },
                         { id: 'work', label: 'Selected Works', target: '#projects' },
                         { id: 'contact', label: 'Get in Touch', target: '#contact' },
