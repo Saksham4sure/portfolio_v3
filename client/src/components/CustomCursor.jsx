@@ -43,7 +43,7 @@ export default function CustomCursor() {
       if (selectionActive !== isSelectionActive) {
         isSelectionActive = selectionActive;
         gsap.to(dot, {
-          scale: selectionActive ? 1.25 : isInteractive ? 0.75 : 1,
+          scale: selectionActive ? 1.25 : isInteractive ? 0.65 : 1,
           backgroundColor: selectionActive ? '#FFFFFF' : isInteractive ? '#DC6C57' : '#F2EFE9',
           boxShadow: selectionActive
             ? '0 0 0 1.5px rgba(20, 21, 23, 0.9)'
@@ -70,7 +70,8 @@ export default function CustomCursor() {
         ringVisible = true;
         gsap.to(ring, {
           opacity: 1,
-          scale: isInteractive ? 1.55 : 1,
+          scale: isInteractive ? 0.46 : 1,
+          borderWidth: isInteractive ? 2 : 1,
           borderRadius: '9999px',
           duration: 0.18,
           ease: 'power3.out',
@@ -94,33 +95,35 @@ export default function CustomCursor() {
       if (next) {
         if (ringVisible) {
           gsap.to(ring, {
-            scale: 1.55,
-            borderColor: 'rgba(220, 108, 87, 0.9)',
-            backgroundColor: 'rgba(220, 108, 87, 0.12)',
-            duration: 0.28,
+            scale: 0.46,
+            borderWidth: 2,
+            borderColor: 'rgba(220, 108, 87, 0.95)',
+            backgroundColor: 'rgba(220, 108, 87, 0.1)',
+            duration: 0.24,
             ease: 'power3.out',
           });
         }
         gsap.to(dot, {
-          scale: 0.75,
+          scale: 0.65,
           backgroundColor: '#DC6C57',
-          duration: 0.22,
+          duration: 0.2,
           ease: 'power3.out',
         });
       } else {
         if (ringVisible) {
           gsap.to(ring, {
             scale: 1,
+            borderWidth: 1,
             borderColor: 'rgba(242, 239, 233, 0.55)',
             backgroundColor: 'rgba(0, 0, 0, 0)',
-            duration: 0.28,
+            duration: 0.24,
             ease: 'power3.out',
           });
         }
         gsap.to(dot, {
           scale: 1,
           backgroundColor: '#F2EFE9',
-          duration: 0.22,
+          duration: 0.2,
           ease: 'power3.out',
         });
       }
@@ -164,9 +167,9 @@ export default function CustomCursor() {
       const selectionActive = hasSelectionTarget(e);
       showCursor(selectionActive);
       if (ringVisible) {
-        gsap.to(ring, { scale: isInteractive ? 1.25 : 0.82, duration: 0.14, ease: 'power2.out' });
+        gsap.to(ring, { scale: isInteractive ? 0.34 : 0.82, duration: 0.14, ease: 'power2.out' });
       }
-      gsap.to(dot, { scale: 1.35, duration: 0.14, ease: 'power2.out' });
+      gsap.to(dot, { scale: isInteractive ? 0.5 : 1.35, duration: 0.14, ease: 'power2.out' });
     };
 
     const onPointerUp = (e) => {
@@ -174,10 +177,10 @@ export default function CustomCursor() {
       const selectionActive = hasSelectionTarget(e);
       showCursor(selectionActive);
       if (ringVisible) {
-        gsap.to(ring, { scale: isInteractive ? 1.55 : 1, duration: 0.22, ease: 'power3.out' });
+        gsap.to(ring, { scale: isInteractive ? 0.46 : 1, duration: 0.22, ease: 'power3.out' });
       }
       gsap.to(dot, {
-        scale: selectionActive ? 1.25 : isInteractive ? 0.75 : 1,
+        scale: selectionActive ? 1.25 : isInteractive ? 0.65 : 1,
         duration: 0.22,
         ease: 'power3.out',
       });
@@ -188,12 +191,17 @@ export default function CustomCursor() {
     };
 
     const onBlur = () => hideAll();
+    const onVisibilityChange = () => {
+      if (document.hidden) hideAll();
+    };
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
     document.addEventListener('mouseout', onMouseLeaveWindow);
     window.addEventListener('blur', onBlur);
+    window.addEventListener('resize', onBlur);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       document.documentElement.classList.remove('has-custom-cursor');
@@ -202,6 +210,8 @@ export default function CustomCursor() {
       window.removeEventListener('pointerup', onPointerUp);
       document.removeEventListener('mouseout', onMouseLeaveWindow);
       window.removeEventListener('blur', onBlur);
+      window.removeEventListener('resize', onBlur);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       gsap.killTweensOf([dot, ring]);
     };
   }, []);

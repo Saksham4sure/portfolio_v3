@@ -103,8 +103,16 @@ export default function Hero() {
   const isCardElevated = isImageFocused || isEmailHovered;
 
   useEffect(() => {
+    const clearHover = () => setIsEmailHovered(false);
+    const onVisibilityChange = () => {
+      if (document.hidden) clearHover();
+    };
+    window.addEventListener('blur', clearHover);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      window.removeEventListener('blur', clearHover);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 

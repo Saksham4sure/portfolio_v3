@@ -196,6 +196,16 @@ export default function TechFrame({
     };
 
     const onPointerLeaveWindow = () => setHoveredState(false);
+    const onMouseOutWindow = (e) => {
+      if (!e.relatedTarget && !e.toElement) setHoveredState(false);
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) setHoveredState(false);
+    };
+    const onWindowResize = () => {
+      setHoveredState(false);
+      measureTarget();
+    };
 
     let lastTime = performance.now();
 
@@ -366,8 +376,10 @@ export default function TechFrame({
     ro.observe(container);
     measureTarget();
 
+    window.addEventListener('resize', onWindowResize);
     window.addEventListener('pointermove', onPointerMove, { capture: true, passive: true });
-    document.addEventListener('mouseout', onPointerLeaveWindow);
+    document.addEventListener('mouseout', onMouseOutWindow);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('blur', onPointerLeaveWindow);
     rafId = requestAnimationFrame(drawFrame);
 
@@ -377,8 +389,10 @@ export default function TechFrame({
       ro.disconnect();
       if (pointer.hovered) propsRef.current.onHoverChange?.(false);
       container.removeAttribute('data-cursor');
+      window.removeEventListener('resize', onWindowResize);
       window.removeEventListener('pointermove', onPointerMove, true);
-      document.removeEventListener('mouseout', onPointerLeaveWindow);
+      document.removeEventListener('mouseout', onMouseOutWindow);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('blur', onPointerLeaveWindow);
     };
   }, [color]);

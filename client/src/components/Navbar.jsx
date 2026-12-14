@@ -370,6 +370,12 @@ export default function Navbar() {
     });
   }, []);
 
+  const resetBurgerHoverState = useCallback(() => {
+    setBurgerHovered(false);
+    setHoveredMenuItem(null);
+    resetBurgerMagnet();
+  }, [resetBurgerMagnet]);
+
   const openBox = useCallback(() => {
     setMenuMounted(true);
     setMenuOpen(true);
@@ -384,11 +390,22 @@ export default function Navbar() {
 
   useEffect(() => {
     const wrap = glyphWrapRef.current;
+    const onVisibilityChange = () => {
+      if (document.hidden) resetBurgerHoverState();
+    };
+    window.addEventListener('blur', resetBurgerHoverState);
+    window.addEventListener('resize', resetBurgerHoverState);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    document.documentElement.addEventListener('mouseleave', resetBurgerHoverState);
     return () => {
       tlRef.current?.kill();
       if (wrap) gsap.killTweensOf(wrap);
+      window.removeEventListener('blur', resetBurgerHoverState);
+      window.removeEventListener('resize', resetBurgerHoverState);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      document.documentElement.removeEventListener('mouseleave', resetBurgerHoverState);
     };
-  }, []);
+  }, [resetBurgerHoverState]);
 
   const handleBurgerEnter = () => {
     setBurgerHovered(true);
@@ -405,8 +422,8 @@ export default function Navbar() {
     const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
     const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
     gsap.to(wrap, {
-      x: Math.max(-1, Math.min(1, nx)) * 2.5,
-      y: Math.max(-1, Math.min(1, ny)) * 2.5,
+      x: Math.max(-1, Math.min(1, nx)) * 2,
+      y: Math.max(-1, Math.min(1, ny)) * 2,
       duration: 0.24,
       ease: 'power3.out',
       overwrite: 'auto',
@@ -414,8 +431,7 @@ export default function Navbar() {
   };
 
   const handleBurgerLeave = () => {
-    setBurgerHovered(false);
-    resetBurgerMagnet();
+    resetBurgerHoverState();
   };
 
   useEffect(() => {
@@ -606,31 +622,31 @@ export default function Navbar() {
                     onBlur={handleBurgerLeave}
                     aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                     aria-expanded={menuOpen}
-                    className="relative flex h-[30px] w-[30px] shrink-0 cursor-pointer items-center justify-center overflow-hidden text-[#F0EDE8] focus-visible:outline-none sm:h-[32px] sm:w-[32px]"
+                    className="relative flex h-[28px] w-[28px] shrink-0 cursor-pointer items-center justify-center overflow-hidden text-[#F0EDE8] focus-visible:outline-none sm:h-[30px] sm:w-[30px]"
                   >
-                    {/* Architectural corner reticle ticks that lock in on hover without altering background */}
+                    {/* Architectural corner reticle ticks aligned symmetrically inside the inner 28/30px frame */}
                     <span
                       aria-hidden="true"
-                      className={`pointer-events-none absolute left-[2.5px] top-[2.5px] h-[4px] w-[4px] border-l border-t border-[#DC6C57] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        burgerHovered ? 'scale-100 opacity-100' : 'scale-125 opacity-0'
+                      className={`pointer-events-none absolute left-[3px] top-[3px] h-[4px] w-[4px] border-l border-t border-[#DC6C57] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        burgerHovered ? 'translate-x-0 translate-y-0 opacity-100' : '-translate-x-1 -translate-y-1 opacity-0'
                       }`}
                     />
                     <span
                       aria-hidden="true"
-                      className={`pointer-events-none absolute right-[2.5px] top-[2.5px] h-[4px] w-[4px] border-r border-t border-[#F0EDE8]/75 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        burgerHovered ? 'scale-100 opacity-100' : 'scale-125 opacity-0'
+                      className={`pointer-events-none absolute right-[3px] top-[3px] h-[4px] w-[4px] border-r border-t border-[#F0EDE8]/75 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        burgerHovered ? 'translate-x-0 translate-y-0 opacity-100' : 'translate-x-1 -translate-y-1 opacity-0'
                       }`}
                     />
                     <span
                       aria-hidden="true"
-                      className={`pointer-events-none absolute bottom-[2.5px] left-[2.5px] h-[4px] w-[4px] border-b border-l border-[#F0EDE8]/75 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        burgerHovered ? 'scale-100 opacity-100' : 'scale-125 opacity-0'
+                      className={`pointer-events-none absolute bottom-[3px] left-[3px] h-[4px] w-[4px] border-b border-l border-[#F0EDE8]/75 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        burgerHovered ? 'translate-x-0 translate-y-0 opacity-100' : '-translate-x-1 translate-y-1 opacity-0'
                       }`}
                     />
                     <span
                       aria-hidden="true"
-                      className={`pointer-events-none absolute bottom-[2.5px] right-[2.5px] h-[4px] w-[4px] border-b border-r border-[#DC6C57] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        burgerHovered ? 'scale-100 opacity-100' : 'scale-125 opacity-0'
+                      className={`pointer-events-none absolute bottom-[3px] right-[3px] h-[4px] w-[4px] border-b border-r border-[#DC6C57] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        burgerHovered ? 'translate-x-0 translate-y-0 opacity-100' : 'translate-x-1 translate-y-1 opacity-0'
                       }`}
                     />
                     <span ref={glyphWrapRef} className="relative z-10 flex items-center justify-center will-change-transform">

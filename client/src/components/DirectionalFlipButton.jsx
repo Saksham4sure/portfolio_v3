@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { animateCursorFill } from '../lib/cursorFill.js';
 import WaveFlipText from './WaveFlipText.jsx';
 
@@ -31,6 +31,22 @@ export default function DirectionalFlipButton({
   const btnRef = useRef(null);
   const fillRef = useRef(null);
   const [active, setActive] = useState(false);
+
+  useEffect(() => {
+    const resetActive = () => {
+      animateCursorFill(btnRef.current, fillRef.current, null, false);
+      setActive(false);
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) resetActive();
+    };
+    window.addEventListener('blur', resetActive);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('blur', resetActive);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
 
   const handleEnter = (e) => {
     animateCursorFill(btnRef.current, fillRef.current, e, true);
