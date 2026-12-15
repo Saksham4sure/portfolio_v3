@@ -341,7 +341,25 @@ function AwwwardsMenuGlyph({ isOpen, isHovered }) {
   );
 }
 
-export default function Navbar() {
+export default function Navbar({ ready = true }) {
+  const headerRef = useRef(null);
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    if (!ready) {
+      gsap.set(el, { y: -14, opacity: 0 });
+      return;
+    }
+    gsap.to(el, {
+      y: 0,
+      opacity: 1,
+      duration: 0.85,
+      delay: 0.45,
+      ease: 'power3.out',
+      clearProps: 'transform,opacity',
+    });
+  }, [ready]);
   const { scrollTo } = useLenis();
   const location = useLocation();
   const navigate = useNavigate();
@@ -543,7 +561,7 @@ export default function Navbar() {
         />
       )}
 
-      <header className="sticky top-0 z-50 border-b border-white/[0.10] bg-[#141517]">
+      <header ref={headerRef} className="sticky top-0 z-50 border-b border-white/[0.10] bg-[#141517]">
         <nav className="mx-auto grid w-full max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-2.5 md:px-7">
           {/* Top-left: About & Work */}
           <div className="flex items-center justify-start gap-4 sm:gap-5">

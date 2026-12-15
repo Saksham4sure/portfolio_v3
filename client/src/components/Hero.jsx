@@ -74,7 +74,7 @@ function CheckIcon({ className = '' }) {
   );
 }
 
-export default function Hero() {
+export default function Hero({ ready = true }) {
   const heroRef = useRef(null);
   const portraitCardRef = useRef(null);
   const photoStageRef = useRef(null);
@@ -117,16 +117,48 @@ export default function Hero() {
 
   useGSAP(
     () => {
-      gsap.from('.hero-fade', {
-        y: 12,
-        opacity: 0,
-        duration: 0.65,
-        stagger: 0.05,
+      if (!ready) {
+        gsap.set('.hero-char', { yPercent: 115, rotate: 6, opacity: 0 });
+        gsap.set('.hero-fade', { y: 24, opacity: 0 });
+        if (photoImgRef.current) {
+          gsap.set(photoImgRef.current, { scale: 1.08 });
+        }
+        return;
+      }
+
+      // 1. Tilted mask character-by-character text reveal
+      gsap.to('.hero-char', {
+        yPercent: 0,
+        rotate: 0,
+        opacity: 1,
+        duration: 0.9,
+        stagger: 0.025,
+        ease: 'power4.out',
+        clearProps: 'transform,opacity',
+      });
+
+      // 2. Smooth image & hero elements entrance
+      gsap.to('.hero-fade', {
+        y: 0,
+        opacity: 1,
+        duration: 1.0,
+        delay: 0.22,
+        stagger: 0.07,
         ease: 'power3.out',
         clearProps: 'transform,opacity',
       });
+
+      if (photoImgRef.current) {
+        gsap.to(photoImgRef.current, {
+          scale: 1,
+          duration: 1.25,
+          delay: 0.22,
+          ease: 'power3.out',
+          clearProps: 'transform',
+        });
+      }
     },
-    { scope: heroRef }
+    { scope: heroRef, dependencies: [ready] }
   );
 
   const handlePhotoMove = (e) => {
@@ -195,11 +227,17 @@ export default function Hero() {
       <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-center px-6 py-6 sm:px-8 md:px-[9.8%] md:py-4">
         <div className="relative flex w-full flex-col">
           {/* Top-left serif heading */}
-          <div className="hero-fade pointer-events-none relative z-10 order-1 flex items-center justify-between">
+          <div className="pointer-events-none relative z-10 order-1 flex items-center justify-between">
             <p
               className={`pointer-events-auto mb-1 pb-2.5 font-serif text-[clamp(2.5rem,11.5vw,4.4rem)] font-normal leading-[0.86] tracking-[-0.015em] text-[#F2EFE9] italic md:pb-3.5 md:text-[clamp(2.4rem,min(5.6vw,9dvh),5.2rem)] ${headlineDimClass}`}
             >
-              Exploring
+              {'Exploring'.split('').map((char, idx) => (
+                <span key={idx} className="inline-block overflow-hidden align-bottom">
+                  <span className="hero-char inline-block origin-bottom-left will-change-transform">
+                    {char}
+                  </span>
+                </span>
+              ))}
             </p>
           </div>
 

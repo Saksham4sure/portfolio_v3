@@ -4,10 +4,10 @@ import MarqueeSection from '../components/MarqueeSection.jsx';
 import ProjectsSection from '../components/ProjectsSection.jsx';
 import SkillsSection from '../components/SkillsSection.jsx';
 
-export default function HomePage() {
+export default function HomePage({ ready = true }) {
   return (
     <main>
-      <Hero />
+      <Hero ready={ready} />
       <MarqueeSection />
       <SkillsSection />
 
