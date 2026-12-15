@@ -57,21 +57,10 @@ html.lenis body {
   background-size: 180px 180px;
 }
 
-@keyframes marquee-scroll {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-.marquee-track {
-  animation: marquee-scroll 34s linear infinite;
-}
-
-.marquee-band:hover .marquee-track {
-  animation-play-state: paused;
+.marquee-text-stroke {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1.1px rgba(242, 239, 233, 0.72);
 }
 
 .skill-card-weave {
@@ -90,12 +79,6 @@ html.lenis body {
       transparent 1px,
       transparent 4px
     );
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .marquee-track {
-    animation: none;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

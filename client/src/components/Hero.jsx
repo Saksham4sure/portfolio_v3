@@ -74,19 +74,6 @@ function CheckIcon({ className = '' }) {
   );
 }
 
-function Crosshair({ className = '' }) {
-  return (
-    <svg
-      viewBox="0 0 12 12"
-      fill="none"
-      aria-hidden="true"
-      className={`h-3 w-3 text-white/50 ${className}`}
-    >
-      <path d="M6 0.5V11.5M0.5 6H11.5" stroke="currentColor" strokeWidth="1" />
-    </svg>
-  );
-}
-
 export default function Hero() {
   const heroRef = useRef(null);
   const portraitCardRef = useRef(null);
@@ -203,28 +190,6 @@ export default function Hero() {
           isImageFocused ? 'scale-105 opacity-100' : 'scale-100 opacity-85'
         }`}
       />
-
-      {/* Subtle architectural hairline grid & corner crosshairs */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 mx-auto w-full max-w-[1600px]"
-      >
-        {/* Vertical grid lines */}
-        <div className="absolute inset-y-0 left-3.5 w-px bg-white/[0.08] md:left-[9.8%]" />
-        <div className="absolute inset-y-0 left-1/2 hidden w-px bg-white/[0.06] md:block" />
-        <div className="absolute inset-y-0 right-3.5 w-px bg-white/[0.08] md:right-[9.8%]" />
-
-        {/* Horizontal grid lines */}
-        <div className="absolute inset-x-0 top-3.5 h-px bg-white/[0.08] md:top-[14%]" />
-        <div className="absolute inset-x-0 top-[53%] hidden h-px bg-white/[0.08] md:block" />
-        <div className="absolute inset-x-0 bottom-[7.25rem] h-px bg-white/[0.08] sm:bottom-24 md:bottom-[12%]" />
-
-        {/* Four corner registration crosshairs */}
-        <Crosshair className="absolute left-3.5 top-3.5 -translate-x-1/2 -translate-y-1/2 md:left-[9.8%] md:top-[14%]" />
-        <Crosshair className="absolute right-3.5 top-3.5 translate-x-1/2 -translate-y-1/2 md:right-[9.8%] md:top-[14%]" />
-        <Crosshair className="absolute bottom-[7.25rem] left-3.5 -translate-x-1/2 translate-y-1/2 sm:bottom-24 md:bottom-[12%] md:left-[9.8%]" />
-        <Crosshair className="absolute bottom-[7.25rem] right-3.5 translate-x-1/2 translate-y-1/2 sm:bottom-24 md:bottom-[12%] md:right-[9.8%]" />
-      </div>
 
       {/* Main Hero Grid Composition */}
       <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-center px-6 py-6 sm:px-8 md:px-[9.8%] md:py-4">
@@ -410,13 +375,13 @@ export default function Hero() {
             </h1>
           </div>
 
-          {/* Bottom Split Row: Left Creative Caption + Overlapping Terracotta EXPERIENCES */}
+          {/* Bottom Split Row: Left Creative Caption + Overlapping Terracotta DIMENSIONS */}
           <div className="hero-fade pointer-events-none order-3 relative z-20 -mt-[0.95rem] flex flex-col gap-3 has-[[data-tech-floating='true']]:z-40 md:-mt-[clamp(1.8rem,5.8dvh,3.8rem)] md:flex-row md:items-start md:justify-between md:gap-4">
             <div
-              className={`pointer-events-auto order-2 border-y border-white/[0.10] py-2 md:order-1 md:border-y-0 md:py-0 md:pt-[clamp(2.4rem,7.8dvh,4.8rem)] ${focusDimClass}`}
+              className={`pointer-events-auto order-2 border-b border-white/[0.10] pb-2 md:order-1 md:pt-[clamp(2.4rem,7.8dvh,4.8rem)] ${focusDimClass}`}
             >
               <p className="font-mono text-[9px] leading-[1.6] tracking-[0.11em] text-[#B8B3AD] uppercase sm:text-[9.5px]">
-                FULL-STACK CREATIVE DEVELOPMENT
+                -DIGITAL CRAFT &amp; EXPERIMENTATION
               </p>
             </div>
 
