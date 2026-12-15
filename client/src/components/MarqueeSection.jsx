@@ -10,16 +10,17 @@ const MAX_SCROLL_BOOST = 950;
 const SCROLL_STOP_GRACE_MS = 45;
 
 function computeTargetRate(scrollVel) {
-  if (scrollVel < 0) {
-    // Scrolling up drives the marquee left faster
-    const boost = Math.min(Math.abs(scrollVel) * SCROLL_GAIN, MAX_SCROLL_BOOST);
+  if (scrollVel > 0) {
+    // Scrolling down drives the marquee left faster
+    const boost = Math.min(scrollVel * SCROLL_GAIN, MAX_SCROLL_BOOST);
     return -(BASE_SPEED + boost);
   }
-  if (scrollVel > 0) {
-    // Scrolling down reverses time smoothly and drives the marquee right
-    const downMix = Math.tanh(scrollVel / 120);
-    const baseSigned = (-1 + 2 * downMix) * BASE_SPEED;
-    const boost = Math.min(scrollVel * SCROLL_GAIN, MAX_SCROLL_BOOST);
+  if (scrollVel < 0) {
+    // Scrolling up reverses time smoothly and drives the marquee right
+    const absVel = Math.abs(scrollVel);
+    const upMix = Math.tanh(absVel / 120);
+    const baseSigned = (-1 + 2 * upMix) * BASE_SPEED;
+    const boost = Math.min(absVel * SCROLL_GAIN, MAX_SCROLL_BOOST);
     return baseSigned + boost;
   }
   return -BASE_SPEED;
