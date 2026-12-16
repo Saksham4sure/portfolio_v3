@@ -348,16 +348,17 @@ export default function Navbar({ ready = true }) {
     const el = headerRef.current;
     if (!el) return;
     if (!ready) {
-      gsap.set(el, { y: -14, opacity: 0 });
+      gsap.set(el, { y: -28, opacity: 0, filter: 'blur(12px)' });
       return;
     }
     gsap.to(el, {
       y: 0,
       opacity: 1,
-      duration: 0.85,
-      delay: 0.45,
+      filter: 'blur(0px)',
+      duration: 0.95,
+      delay: 0.75,
       ease: 'power3.out',
-      clearProps: 'transform,opacity',
+      clearProps: 'transform,opacity,filter',
     });
   }, [ready]);
   const { scrollTo } = useLenis();

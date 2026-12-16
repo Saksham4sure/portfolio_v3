@@ -74,8 +74,9 @@ function CheckIcon({ className = '' }) {
   );
 }
 
-export default function Hero({ ready = true }) {
+export default function Hero({ ready = true, bgReady = true }) {
   const heroRef = useRef(null);
+  const bgLayerRef = useRef(null);
   const portraitCardRef = useRef(null);
   const photoStageRef = useRef(null);
   const photoImgRef = useRef(null);
@@ -117,33 +118,68 @@ export default function Hero({ ready = true }) {
 
   useGSAP(
     () => {
+      const bgLayer = bgLayerRef.current;
+      if (!bgLayer) return;
+      if (!bgReady) {
+        gsap.set(bgLayer, { scaleY: 0.16, scaleX: 0.86, opacity: 0, transformOrigin: '50% 50%' });
+        return;
+      }
+      gsap.to(bgLayer, {
+        scaleY: 1,
+        scaleX: 1,
+        opacity: 1,
+        duration: 1.05,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      });
+    },
+    { scope: heroRef, dependencies: [bgReady] }
+  );
+
+  useGSAP(
+    () => {
       if (!ready) {
         gsap.set('.hero-char', { yPercent: 115, rotate: 6, opacity: 0 });
-        gsap.set('.hero-fade', { y: 24, opacity: 0 });
+        gsap.set('.hero-fade', { y: 16, opacity: 0 });
+        if (portraitCardRef.current) {
+          gsap.set(portraitCardRef.current, { y: 26, opacity: 0 });
+        }
         if (photoImgRef.current) {
-          gsap.set(photoImgRef.current, { scale: 1.08 });
+          gsap.set(photoImgRef.current, { scale: 1.05 });
         }
         return;
       }
 
-      // 1. Tilted mask character-by-character text reveal
+      // 1. Tilted mask character-by-character text reveal for "Exploring"
       gsap.to('.hero-char', {
         yPercent: 0,
         rotate: 0,
         opacity: 1,
-        duration: 0.9,
-        stagger: 0.025,
+        duration: 0.95,
+        stagger: 0.03,
         ease: 'power4.out',
         clearProps: 'transform,opacity',
       });
 
-      // 2. Smooth image & hero elements entrance
+      // 2. Portrait image rises gently from the bottom (not too much)
+      if (portraitCardRef.current) {
+        gsap.to(portraitCardRef.current, {
+          y: 0,
+          opacity: 1,
+          duration: 1.15,
+          delay: 0.1,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+        });
+      }
+
+      // 3. All remaining hero texts reveal slowly at the same time
       gsap.to('.hero-fade', {
         y: 0,
         opacity: 1,
-        duration: 1.0,
-        delay: 0.22,
-        stagger: 0.07,
+        duration: 1.2,
+        delay: 0.1,
+        stagger: 0.08,
         ease: 'power3.out',
         clearProps: 'transform,opacity',
       });
@@ -152,7 +188,7 @@ export default function Hero({ ready = true }) {
         gsap.to(photoImgRef.current, {
           scale: 1,
           duration: 1.25,
-          delay: 0.22,
+          delay: 0.1,
           ease: 'power3.out',
           clearProps: 'transform',
         });
@@ -211,17 +247,19 @@ export default function Hero({ ready = true }) {
       ref={heroRef}
       className="relative flex min-h-[calc(100dvh-50px)] w-full flex-col justify-between overflow-x-clip bg-[#141517] pb-3 pt-0 text-[#F2EFE9] sm:pb-4"
     >
-      {/* Subtle atmospheric film grain & warm ambient spotlight glow behind portrait card */}
+      {/* Subtle atmospheric film grain & warm ambient spotlight glow expanding from center */}
       <div
+        ref={bgLayerRef}
         aria-hidden="true"
-        className="editorial-grain pointer-events-none absolute inset-0 z-0 opacity-[0.035]"
-      />
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_73%_34%,rgba(220,108,87,0.32),transparent_48%),radial-gradient(circle_at_24%_42%,rgba(242,239,233,0.065),transparent_52%)] transition-all duration-700 ease-out ${
-          isImageFocused ? 'scale-105 opacity-100' : 'scale-100 opacity-85'
-        }`}
-      />
+        className="pointer-events-none absolute inset-0 z-0 will-change-transform"
+      >
+        <div className="editorial-grain pointer-events-none absolute inset-0 opacity-[0.035]" />
+        <div
+          className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_73%_34%,rgba(220,108,87,0.32),transparent_48%),radial-gradient(circle_at_24%_42%,rgba(242,239,233,0.065),transparent_52%)] transition-all duration-700 ease-out ${
+            isImageFocused ? 'scale-105 opacity-100' : 'scale-100 opacity-85'
+          }`}
+        />
+      </div>
 
       {/* Main Hero Grid Composition */}
       <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-center px-6 py-6 sm:px-8 md:px-[9.8%] md:py-4">
@@ -244,7 +282,7 @@ export default function Hero({ ready = true }) {
           {/* Framed Portrait Card on upper-right (behind overlapping headlines by default, comes forward on hover) */}
           <div
             ref={portraitCardRef}
-            className={`hero-fade relative order-4 mt-4 md:order-2 md:absolute md:right-[6.5%] md:top-[-5%] md:mt-0 ${
+            className={`relative order-4 mt-4 md:order-2 md:absolute md:right-[6.5%] md:top-[-5%] md:mt-0 ${
               isCardElevated ? 'z-30 [transform:translateZ(0)]' : 'z-30 md:z-0'
             }`}
           >
@@ -377,9 +415,9 @@ export default function Hero({ ready = true }) {
             </TechFrame>
           </div>
 
-          {/* Dominant Left Headline: DIGITAL (TechText interactive canvas) */}
+          {/* Dominant Left Headline: CREATIVE (TechText interactive canvas) */}
           <div
-            className={`hero-fade pointer-events-none order-2 relative z-10 mt-2 has-[[data-tech-floating='true']]:z-40 md:mt-2 ${headlineDimClass}`}
+            className={`pointer-events-none order-2 relative z-10 mt-2 has-[[data-tech-floating='true']]:z-40 md:mt-2 ${headlineDimClass}`}
           >
             <h1 aria-label="EXPLORING CREATIVE DIMENSIONS" className="pointer-events-none m-0 font-normal">
               <TechText
@@ -403,7 +441,8 @@ export default function Hero({ ready = true }) {
                 bounce={0.45}
                 clickKick
                 intro="metrics"
-                introDuration={1.0}
+                introDuration={1.15}
+                ready={ready}
                 guides={false}
                 sweep
                 sweepGroup="hero-headline"
@@ -414,9 +453,9 @@ export default function Hero({ ready = true }) {
           </div>
 
           {/* Bottom Split Row: Left Creative Caption + Overlapping Terracotta DIMENSIONS */}
-          <div className="hero-fade pointer-events-none order-3 relative z-20 -mt-[0.95rem] flex flex-col gap-3 has-[[data-tech-floating='true']]:z-40 md:-mt-[clamp(1.8rem,5.8dvh,3.8rem)] md:flex-row md:items-start md:justify-between md:gap-4">
+          <div className="pointer-events-none order-3 relative z-20 -mt-[0.95rem] flex flex-col gap-3 has-[[data-tech-floating='true']]:z-40 md:-mt-[clamp(1.8rem,5.8dvh,3.8rem)] md:flex-row md:items-start md:justify-between md:gap-4">
             <div
-              className={`pointer-events-auto order-2 border-b border-white/[0.10] pb-2 md:order-1 md:pt-[clamp(2.4rem,7.8dvh,4.8rem)] ${focusDimClass}`}
+              className={`hero-fade pointer-events-auto order-2 border-b border-white/[0.10] pb-2 md:order-1 md:pt-[clamp(2.4rem,7.8dvh,4.8rem)] ${focusDimClass}`}
             >
               <p className="font-mono text-[9px] leading-[1.6] tracking-[0.11em] text-[#B8B3AD] uppercase sm:text-[9.5px]">
                 -DIGITAL CRAFT &amp; EXPERIMENTATION
@@ -445,7 +484,8 @@ export default function Hero({ ready = true }) {
                 bounce={0.45}
                 clickKick
                 intro="metrics"
-                introDuration={1.15}
+                introDuration={1.3}
+                ready={ready}
                 guides={false}
                 sweep
                 sweepGroup="hero-headline"

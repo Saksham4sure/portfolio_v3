@@ -11,18 +11,30 @@ import HomePage from './pages/HomePage.jsx';
 
 export default function App() {
   const location = useLocation();
-  const [preloaderDone, setPreloaderDone] = useState(location.pathname !== '/');
+  const skipPreloader = location.pathname !== '/';
+  const [preloaderDone, setPreloaderDone] = useState(skipPreloader);
+  const [bgReady, setBgReady] = useState(skipPreloader);
+  const [heroReady, setHeroReady] = useState(skipPreloader);
 
   return (
     <AuthProvider>
       <LenisProvider>
         <div className="flex min-h-screen flex-col bg-[#141517] text-[#F2EFE9]">
-          {!preloaderDone && <Preloader onComplete={() => setPreloaderDone(true)} />}
+          {!preloaderDone && (
+            <Preloader
+              onSplitStart={() => setBgReady(true)}
+              onReveal={() => setHeroReady(true)}
+              onComplete={() => {
+                setHeroReady(true);
+                setPreloaderDone(true);
+              }}
+            />
+          )}
           <CustomCursor />
-          <Navbar ready={preloaderDone} />
+          <Navbar ready={heroReady} />
           <div className="flex-1">
             <Routes>
-              <Route path="/" element={<HomePage ready={preloaderDone} />} />
+              <Route path="/" element={<HomePage ready={heroReady} bgReady={bgReady} />} />
               <Route path="/admin" element={<AdminPage />} />
             </Routes>
           </div>

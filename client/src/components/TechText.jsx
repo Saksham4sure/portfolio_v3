@@ -544,6 +544,7 @@ export default function TechText({
   clickKick = true,
   intro = 'metrics',
   introDuration = 1.1,
+  ready = true,
   guides = false,
   sweep = true,
   sweepGroup = 'default',
@@ -580,6 +581,7 @@ export default function TechText({
     clickKick,
     intro,
     introDuration,
+    ready,
     guides,
     sweep,
     sweepGroup,
@@ -621,7 +623,7 @@ export default function TechText({
       lastMoveAt: 0,
     };
 
-    const startTime = performance.now();
+    let startTime = propsRef.current.ready ? performance.now() : null;
 
     function spawnSpeck(sp = {}, initial = false) {
       // Mix of crisp micro-specks and larger accent squares; ~50% outside box perimeter
@@ -1145,6 +1147,21 @@ export default function TechText({
       if (destroyed || !layout) return;
 
       const p = propsRef.current;
+      if (!p.ready) {
+        startTime = null;
+        lastTime = now;
+        cachedIntroDone = false;
+        if (!wasClearedOffscreen) {
+          ctx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
+          ctx.clearRect(0, 0, layout.cw, layout.ch);
+          wasClearedOffscreen = true;
+        }
+        return;
+      }
+      if (startTime === null) {
+        startTime = now;
+      }
+
       const containerRect = container.getBoundingClientRect();
       const canvasRect = canvas.getBoundingClientRect();
       const originX = containerRect.left - canvasRect.left;
