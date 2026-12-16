@@ -1,10 +1,14 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import sakshamLogo from '../assets/saksham-logo.svg';
 import { gsap } from '../lib/gsap.js';
+import { SakshamLogo } from './Navbar.jsx';
 
-const NAME = 'SAKSHAM';
-const ORBIT_START = 22;
-const ORBIT_SMALL = 10.5;
+const CENTER = 50;
+const ORBIT_SPREAD = 34;
+const ORBIT_SMALL = 15;
+const DOT_R_CENTER = 4.5;
+const DOT_R_SPREAD = 6.5;
+const DOT_R_SMALL = 3.5;
 
 const VERTICES = Array.from({ length: 6 }, (_, i) => {
   const rad = ((i * 60 - 90) * Math.PI) / 180;
@@ -39,7 +43,7 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
   const callbacksRef = useRef({ onSplitStart, onReveal, onComplete });
   callbacksRef.current = { onSplitStart, onReveal, onComplete };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     window.scrollTo(0, 0);
 
     const prefersReducedMotion =
@@ -95,31 +99,19 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
       const orderedTop = Array.from(topLayers).reverse();
       const orderedBottom = Array.from(bottomLayers).reverse();
 
-      // Measure offset so the emblem begins dead-center on screen before sliding left
-      const lockupRect = lockup.getBoundingClientRect();
+      // Place logoWrap dead-center on viewport X before sliding left
       const logoRect = logoWrap.getBoundingClientRect();
-      const initialLogoX =
-        lockupRect.left + lockupRect.width / 2 - (logoRect.left + logoRect.width / 2);
+      const initialLogoX = window.innerWidth / 2 - (logoRect.left + logoRect.width / 2);
 
-      // Pure empty pitch-black initial state: dots start at 0 size and loading bar hidden at 0%
+      // Pure empty pitch-black initial state before paint: all 6 dots stacked at exact center (50, 50) with r=0
       gsap.set(nameWrap, { scale: 1, filter: 'blur(0px)', opacity: 1 });
       gsap.set(logoWrap, { x: initialLogoX });
-      gsap.set(orbitSpin, { rotate: 0, transformOrigin: '50% 50%' });
+      gsap.set(orbitSpin, { xPercent: -50, yPercent: -50, rotate: 0, transformOrigin: '50% 50%' });
       gsap.set(logoSpin, { rotate: 360, transformOrigin: '50% 50%' });
-      gsap.set(logoImg, { scale: 0.4, opacity: 0, transformOrigin: '50% 50%' });
-      nodes.forEach((node, idx) => {
-        const v = VERTICES[idx];
-        gsap.set(node, {
-          x: ORBIT_START * v.cos,
-          y: ORBIT_START * v.sin,
-          scale: 0,
-          opacity: 1,
-          transformOrigin: '50% 50%',
-        });
-      });
-      // Text uses pure clip-path reveal (no opacity fade on entrance)
+      gsap.set(logoImg, { scale: 0.35, opacity: 0, transformOrigin: '50% 50%' });
+      gsap.set(nodes, { attr: { cx: CENTER, cy: CENTER, r: 0 }, opacity: 0 });
       gsap.set(textMask, { clipPath: 'inset(0 100% 0 0)' });
-      gsap.set(textEl, { x: 22, opacity: 1 });
+      gsap.set(textEl, { x: 20, opacity: 1 });
       if (loadingWrap) gsap.set(loadingWrap, { opacity: 0, y: 6 });
       if (loadingFill) gsap.set(loadingFill, { scaleX: 0, transformOrigin: '0% 50%' });
 
@@ -131,81 +123,89 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
         },
       });
 
-      // Bottom loading bar fades in once motion begins and fills smoothly through to the split
+      // Bottom loading bar fades in and fills smoothly
       if (loadingWrap) {
-        tl.to(loadingWrap, { opacity: 1, y: 0, duration: 0.32, ease: 'power2.out' }, 0.06);
+        tl.to(loadingWrap, { opacity: 1, y: 0, duration: 0.32, ease: 'power2.out' }, 0.22);
       }
       if (loadingFill) {
-        tl.to(loadingFill, { scaleX: 1, duration: 2.74, ease: 'power1.inOut' }, 0.06);
+        tl.to(loadingFill, { scaleX: 1, duration: 2.66, ease: 'power1.inOut' }, 0.22);
       }
 
-      // 1. Dots grow smoothly from 0 size and immediately begin rotating gently
+      // 1. From pure black, one small dot appears at exact center (0.18s -> 0.32s)
       tl.to(
         nodes,
         {
-          scale: 1,
-          duration: 0.36,
+          attr: { r: DOT_R_CENTER },
+          opacity: 1,
+          duration: 0.18,
           ease: 'power2.out',
         },
-        0
-      ).to(
-        orbitSpin,
-        {
-          rotate: 360,
-          duration: 1.62,
-          ease: 'sine.in',
-        },
-        0.04
+        0.18
       );
 
-      // 2. While rotating, dots pull inward and become small
+      // 2. Immediately spreads from one center dot into 6 dots WHILE ALREADY ROTATING around exact (50, 50) center
+      tl.to(
+        orbitSpin,
+        {
+          rotate: 540,
+          duration: 1.82,
+          ease: 'sine.inOut',
+        },
+        0.24
+      );
+
       nodes.forEach((node, idx) => {
         const v = VERTICES[idx];
         tl.to(
           node,
           {
-            x: ORBIT_SMALL * v.cos,
-            y: ORBIT_SMALL * v.sin,
-            scale: 0.56,
-            duration: 0.56,
-            ease: 'power2.inOut',
+            attr: {
+              cx: CENTER + ORBIT_SPREAD * v.cos,
+              cy: CENTER + ORBIT_SPREAD * v.sin,
+              r: DOT_R_SPREAD,
+            },
+            duration: 0.62,
+            ease: 'power2.out',
           },
-          1.12
+          0.24
         );
       });
 
-      // 3. Dots converge into the center while saksham-logo.svg spins into place upright (720deg)
-      tl.add('unify', 1.66);
-
-      nodes.forEach((node) => {
+      // 3. While still rotating smoothly around center, dots pull inward & get small
+      nodes.forEach((node, idx) => {
+        const v = VERTICES[idx];
         tl.to(
           node,
           {
-            x: 0,
-            y: 0,
-            scale: 0.2,
-            opacity: 0,
-            duration: 0.34,
-            ease: 'power3.in',
+            attr: {
+              cx: CENTER + ORBIT_SMALL * v.cos,
+              cy: CENTER + ORBIT_SMALL * v.sin,
+              r: DOT_R_SMALL,
+            },
+            duration: 0.54,
+            ease: 'power2.inOut',
           },
-          'unify'
+          1.2
         );
       });
 
-      tl.to(
-        orbitSpin,
-        {
-          rotate: 540,
-          duration: 0.36,
-          ease: 'power2.out',
-        },
-        'unify'
-      )
+      // 4. Dots converge into exact center (50, 50) while saksham-logo.svg spins upright (720deg)
+      tl.add('unify', 1.74)
+        .to(
+          nodes,
+          {
+            attr: { cx: CENTER, cy: CENTER, r: 0 },
+            opacity: 0,
+            duration: 0.32,
+            ease: 'power3.in',
+          },
+          'unify'
+        )
         .to(
           logoSpin,
           {
             rotate: 720,
-            duration: 0.54,
+            duration: 0.52,
             ease: 'power2.out',
           },
           'unify'
@@ -215,18 +215,18 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
           {
             scale: 1,
             opacity: 1,
-            duration: 0.44,
+            duration: 0.42,
             ease: 'power3.out',
           },
           'unify+=0.08'
         )
-        // 4. Logo slides left and SAKSHAM reveals via pure clip-path from behind
-        .add('slide', 2.12)
+        // 5. Logo slides left and SAKSHAM® reveals via pure clip-path
+        .add('slide', 2.18)
         .to(
           logoWrap,
           {
             x: 0,
-            duration: 0.58,
+            duration: 0.56,
             ease: 'power3.inOut',
           },
           'slide'
@@ -235,7 +235,7 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
           textMask,
           {
             clipPath: 'inset(0 0% 0 0)',
-            duration: 0.56,
+            duration: 0.54,
             ease: 'power3.out',
           },
           'slide+=0.06'
@@ -244,12 +244,12 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
           textEl,
           {
             x: 0,
-            duration: 0.56,
+            duration: 0.54,
             ease: 'power3.out',
           },
           'slide+=0.06'
         )
-        // 5. Brisk, smooth zoom-out (2.70s -> 3.28s)
+        // 6. Brisk, smooth zoom-out (2.76s -> 3.34s)
         .to(
           nameWrap,
           {
@@ -257,10 +257,10 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
             duration: 0.58,
             ease: 'power3.in',
           },
-          2.7
+          2.76
         )
-        // 6. Layered split starts BEFORE zoom-out completes (2.82s < 3.28s)
-        .add('split', 2.82)
+        // 7. Layered split starts BEFORE zoom-out completes (2.88s < 3.34s)
+        .add('split', 2.88)
         .call(
           () => {
             root.style.pointerEvents = 'none';
@@ -269,7 +269,7 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
           [],
           'split'
         )
-        // Lockup blurs & vanishes by 3.16s — BEFORE zoom-out finishes at 3.28s
+        // Lockup blurs & vanishes by 3.22s — BEFORE zoom-out finishes at 3.34s
         .to(
           nameWrap,
           {
@@ -313,7 +313,7 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
           },
           'split'
         )
-        // Trigger hero reveal smoothly as middle curtain strata clear (~3.20s)
+        // Trigger hero reveal smoothly as middle curtain strata clear (~3.26s)
         .call(() => callbacksRef.current.onReveal?.(), [], 'split+=0.38');
     }, rootRef);
 
@@ -355,39 +355,40 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
         </div>
       ))}
 
-      {/* Centered lockup: 6 dots -> saksham-logo.svg -> slides left clip-revealing SAKSHAM */}
+      {/* Centered lockup: 1 center dot -> spreads into 6 rotating dots -> saksham-logo.svg -> slides left clip-revealing SAKSHAM */}
       <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
         <div
           ref={nameWrapRef}
           className="inline-flex items-center will-change-[transform,filter,opacity]"
         >
-          <div
-            ref={lockupRef}
-            className="inline-flex items-center gap-[0.18em] text-[clamp(1.2rem,2.8vw,1.85rem)]"
-          >
+          <div ref={lockupRef} className="inline-flex items-center gap-2">
             <div
               ref={logoWrapRef}
-              className="relative flex h-[1.12em] w-[1.12em] shrink-0 items-center justify-center will-change-transform"
+              className="relative flex h-[24px] w-[24px] shrink-0 items-center justify-center sm:h-[26px] sm:w-[26px] will-change-transform"
             >
-              {/* 6-dot rotating orbit */}
-              <svg
-                viewBox="-30 -30 60 60"
-                className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-                aria-hidden="true"
+              {/* 6-dot orbit inside a strictly centered HTML wrapper so rotation center never shifts */}
+              <div
+                ref={orbitSpinRef}
+                className="pointer-events-none absolute left-1/2 top-1/2 h-12 w-12 will-change-transform"
               >
-                <g ref={orbitSpinRef}>
+                <svg
+                  viewBox="0 0 100 100"
+                  className="h-full w-full overflow-visible"
+                  aria-hidden="true"
+                >
                   {VERTICES.map((_, idx) => (
                     <circle
                       key={idx}
                       data-orbit-node
-                      cx="0"
-                      cy="0"
-                      r="3.8"
+                      cx={CENTER}
+                      cy={CENTER}
+                      r="0"
                       fill="#F2EFE9"
+                      style={{ opacity: 0 }}
                     />
                   ))}
-                </g>
-              </svg>
+                </svg>
+              </div>
 
               {/* Saksham SVG logo mark */}
               <div ref={logoSpinRef} className="flex h-full w-full items-center justify-center">
@@ -395,20 +396,19 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
                   ref={logoImgRef}
                   src={sakshamLogo}
                   alt=""
-                  className="h-[1.06em] w-auto select-none object-contain will-change-[transform,opacity]"
+                  style={{ opacity: 0, transform: 'scale(0.35)' }}
+                  className="h-[22px] w-auto select-none object-contain sm:h-[24px] will-change-[transform,opacity]"
                 />
               </div>
             </div>
 
             <div
               ref={textMaskRef}
-              className="-mx-[0.08em] -my-[0.12em] overflow-hidden px-[0.08em] py-[0.12em]"
+              style={{ clipPath: 'inset(0 100% 0 0)' }}
+              className="-mx-1 -my-1 overflow-hidden px-1 py-1"
             >
-              <span
-                ref={textRef}
-                className="font-pixel inline-block text-[1em] font-normal leading-none tracking-[-0.06em] text-[#F2EFE9] uppercase will-change-transform"
-              >
-                {NAME}
+              <span ref={textRef} className="inline-flex items-center will-change-transform">
+                <SakshamLogo />
               </span>
             </div>
           </div>
@@ -418,11 +418,13 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
       {/* Bottom progress loading bar */}
       <div
         ref={loadingWrapRef}
+        style={{ opacity: 0 }}
         className="pointer-events-none absolute inset-x-0 bottom-7 z-10 flex justify-center sm:bottom-9"
       >
         <div className="h-[2px] w-[min(240px,58vw)] overflow-hidden bg-white/15">
           <div
             ref={loadingFillRef}
+            style={{ transform: 'scaleX(0)' }}
             className="h-full w-full bg-gradient-to-r from-[#F2EFE9] to-[#DC6C57] will-change-transform"
           />
         </div>
