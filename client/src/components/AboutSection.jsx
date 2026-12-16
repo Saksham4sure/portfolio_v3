@@ -1,39 +1,329 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLenis } from '../context/LenisContext.jsx';
-import { gsap, ScrollTrigger, useGSAP } from '../lib/gsap.js';
+import { gsap, useGSAP } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
 
 const PARAGRAPHS = [
   {
     id: '01',
-    tag: 'INTERSECTION',
     text: "I'm Saksham — an independent creative developer fascinated by the intersection of design, technology, and interaction.",
-    accents: new Set(['Saksham', 'design,', 'technology,', 'interaction.']),
   },
   {
     id: '02',
-    tag: 'CRAFT & CODE',
     text: "I enjoy turning ambitious ideas into digital experiences that don't just look good, but feel intuitive, immersive, and memorable. From crafting expressive interfaces to engineering full-stack applications, I love exploring what's possible when creativity meets code.",
-    accents: new Set(['intuitive,', 'immersive,', 'memorable.', 'creativity', 'code.']),
   },
   {
     id: '03',
-    tag: 'PLAYGROUND',
     text: "I'm constantly experimenting with motion, emerging technologies, and new ways of building for the web. AI is part of my creative workflow, but curiosity, experimentation, and a questionable number of browser tabs do most of the heavy lifting.",
-    accents: new Set(['motion,', 'curiosity,', 'experimentation,', 'browser', 'tabs']),
   },
 ];
 
-function clamp(v, min, max) {
-  return Math.max(min, Math.min(max, v));
+// Mark I Arc Reactor geometry constants
+const REACTOR_COILS = Array.from({ length: 10 }, (_, i) => i * 36);
+const REACTOR_VENTS = Array.from({ length: 30 }, (_, i) => i * 12);
+const REACTOR_SPOKES = [60, 180, 300];
+const COIL_WINDINGS = [-7.5, -5, -2.5, 0, 2.5, 5, 7.5];
+
+function ArcReactor() {
+  return (
+    <svg
+      viewBox="0 0 240 240"
+      fill="none"
+      aria-hidden="true"
+      className="h-52 w-52 select-none drop-shadow-[0_14px_38px_rgba(14,165,233,0.18)] sm:h-60 sm:w-60 md:h-64 md:w-64"
+    >
+      <defs>
+        {/* Brushed steel bezel */}
+        <linearGradient id="arc-steel" x1="15%" y1="10%" x2="85%" y2="90%">
+          <stop offset="0%" stopColor="#D4D8DF" />
+          <stop offset="28%" stopColor="#8E949E" />
+          <stop offset="52%" stopColor="#E3E7ED" />
+          <stop offset="78%" stopColor="#7A808A" />
+          <stop offset="100%" stopColor="#B8BEC7" />
+        </linearGradient>
+
+        {/* Copper coil metallic sheen */}
+        <linearGradient id="arc-copper" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#E39B6D" />
+          <stop offset="50%" stopColor="#B86438" />
+          <stop offset="100%" stopColor="#7C3B1C" />
+        </linearGradient>
+
+        {/* Electric cyan-blue plasma glow */}
+        <radialGradient id="arc-plasma-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
+          <stop offset="28%" stopColor="#E0F2FE" stopOpacity="0.95" />
+          <stop offset="58%" stopColor="#38BDF8" stopOpacity="0.6" />
+          <stop offset="82%" stopColor="#0284C7" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#0284C7" stopOpacity="0" />
+        </radialGradient>
+
+        {/* Bright inner ring cyan */}
+        <radialGradient id="arc-core-disc" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="68%" stopColor="#ECFEFF" />
+          <stop offset="100%" stopColor="#7DD3FC" />
+        </radialGradient>
+
+        {/* Fine center mesh pattern */}
+        <pattern id="arc-mesh" width="3.2" height="3.2" patternUnits="userSpaceOnUse">
+          <path
+            d="M 3.2 0 L 0 0 0 3.2"
+            fill="none"
+            stroke="#94A3B8"
+            strokeOpacity="0.32"
+            strokeWidth="0.45"
+          />
+        </pattern>
+
+        {/* Circular text paths for outer steel bezel */}
+        <path id="arc-text-top" d="M 22,120 A 98,98 0 1,1 218,120" />
+        <path id="arc-text-bottom" d="M 20,124 A 100,100 0 0,0 220,124" />
+      </defs>
+
+      {/* Ambient plasma aura (strictly transparent beyond circle) */}
+      <circle cx="120" cy="120" r="88" fill="url(#arc-plasma-glow)" />
+
+      {/* Outer brushed metallic housing ring */}
+      <circle
+        cx="120"
+        cy="120"
+        r="100"
+        stroke="url(#arc-steel)"
+        strokeWidth="22"
+      />
+      <circle
+        cx="120"
+        cy="120"
+        r="111"
+        stroke="#E2E8F0"
+        strokeOpacity="0.35"
+        strokeWidth="0.9"
+      />
+      <circle
+        cx="120"
+        cy="120"
+        r="89"
+        stroke="#0F172A"
+        strokeOpacity="0.7"
+        strokeWidth="1.4"
+      />
+
+      {/* Engraved Mark I bezel inscription */}
+      <text
+        fill="#1E232A"
+        fillOpacity="0.88"
+        fontSize="8.6"
+        fontWeight="600"
+        letterSpacing="0.14em"
+        className="font-sans"
+      >
+        <textPath href="#arc-text-top" startOffset="50%" textAnchor="middle">
+          PROOF THAT TONY STARK
+        </textPath>
+      </text>
+      <text
+        fill="#1E232A"
+        fillOpacity="0.88"
+        fontSize="8.6"
+        fontWeight="600"
+        letterSpacing="0.18em"
+        className="font-sans"
+      >
+        <textPath href="#arc-text-bottom" startOffset="50%" textAnchor="middle">
+          HAS A HEART
+        </textPath>
+      </text>
+
+      {/* Glowing blue plasma torus beneath the coils & perforated ring */}
+      <circle
+        cx="120"
+        cy="120"
+        r="77"
+        stroke="#0EA5E9"
+        strokeOpacity="0.85"
+        strokeWidth="16"
+      />
+      <circle
+        cx="120"
+        cy="120"
+        r="77"
+        stroke="#7DD3FC"
+        strokeOpacity="0.65"
+        strokeWidth="7"
+      />
+
+      {/* Outer assembly: 10 copper coils, gunmetal brackets & 30-slot cooling ring */}
+      <g>
+        {/* Perforated dark gunmetal cooling ring with 30 glowing vents */}
+        <circle
+          cx="120"
+          cy="120"
+          r="57"
+          stroke="#22262E"
+          strokeWidth="13"
+        />
+        <circle
+          cx="120"
+          cy="120"
+          r="63.5"
+          stroke="#475569"
+          strokeOpacity="0.5"
+          strokeWidth="0.8"
+        />
+        {REACTOR_VENTS.map((deg) => (
+          <rect
+            key={deg}
+            x="118.2"
+            y="59.5"
+            width="3.6"
+            height="7.5"
+            rx="1.8"
+            fill="#BAE6FD"
+            stroke="#0284C7"
+            strokeWidth="0.7"
+            transform={`rotate(${deg} 120 120)`}
+          />
+        ))}
+
+        {/* 10 copper wire-wound coil blocks + gunmetal retaining clips */}
+        {REACTOR_COILS.map((deg) => (
+          <g key={deg} transform={`rotate(${deg} 120 120)`}>
+            {/* Copper coil core */}
+            <rect
+              x="111.5"
+              y="33"
+              width="17"
+              height="18"
+              rx="1.6"
+              fill="url(#arc-copper)"
+              stroke="#4A2210"
+              strokeWidth="0.9"
+            />
+            {/* Individual copper wire windings */}
+            {COIL_WINDINGS.map((offset) => (
+              <line
+                key={offset}
+                x1={120 + offset}
+                y1="33.8"
+                x2={120 + offset}
+                y2="50.2"
+                stroke="#F5C19B"
+                strokeOpacity="0.6"
+                strokeWidth="0.85"
+              />
+            ))}
+            {/* Top/bottom coil steel clamps */}
+            <rect x="110.5" y="31.5" width="19" height="2.4" rx="0.8" fill="#2A2F38" />
+            <rect x="110.5" y="49.8" width="19" height="2.4" rx="0.8" fill="#2A2F38" />
+
+            {/* Inter-coil dark steel divider & bolts at +18deg */}
+            <g transform="rotate(18 120 120)">
+              <rect
+                x="117.5"
+                y="32"
+                width="5"
+                height="21"
+                rx="1.2"
+                fill="#20242B"
+                stroke="#475569"
+                strokeOpacity="0.55"
+                strokeWidth="0.7"
+              />
+              <circle cx="120" cy="34.5" r="1.4" fill="#64748B" />
+              <circle cx="120" cy="50.5" r="1.4" fill="#64748B" />
+            </g>
+          </g>
+        ))}
+      </g>
+
+      {/* Inner concentric bright cyan-white plasma rings */}
+      <circle
+        cx="120"
+        cy="120"
+        r="44.5"
+        stroke="#E0F2FE"
+        strokeOpacity="0.95"
+        strokeWidth="3.2"
+      />
+      <circle
+        cx="120"
+        cy="120"
+        r="38"
+        stroke="#7DD3FC"
+        strokeOpacity="0.95"
+        strokeWidth="3.4"
+      />
+      <circle
+        cx="120"
+        cy="120"
+        r="31.5"
+        stroke="#E0F2FE"
+        strokeOpacity="0.95"
+        strokeWidth="3"
+      />
+
+      {/* Inner 3-pronged Mark I Y-frame */}
+      <g>
+        <circle
+          cx="120"
+          cy="120"
+          r="25"
+          stroke="#262B34"
+          strokeWidth="4"
+        />
+        {REACTOR_SPOKES.map((deg) => (
+          <g key={deg} transform={`rotate(${deg} 120 120)`}>
+            {/* Spoke arm bridging center hub to slotted cooling ring */}
+            <rect
+              x="115"
+              y="62"
+              width="10"
+              height="34"
+              rx="1.5"
+              fill="#232730"
+              stroke="#64748B"
+              strokeOpacity="0.55"
+              strokeWidth="0.8"
+            />
+            <rect x="116.5" y="65" width="7" height="12" rx="1" fill="#181B22" />
+            {/* Micro hex rivets */}
+            <circle cx="117.5" cy="68" r="1.1" fill="#94A3B8" />
+            <circle cx="122.5" cy="68" r="1.1" fill="#94A3B8" />
+            <circle cx="117.5" cy="73.5" r="1.1" fill="#94A3B8" />
+            <circle cx="122.5" cy="73.5" r="1.1" fill="#94A3B8" />
+            <circle cx="120" cy="90" r="1.6" fill="#64748B" />
+          </g>
+        ))}
+      </g>
+
+      {/* Central white-hot honeycomb mesh core */}
+      <circle
+        cx="120"
+        cy="120"
+        r="22"
+        fill="url(#arc-core-disc)"
+        stroke="#334155"
+        strokeWidth="2.4"
+      />
+      <circle cx="120" cy="120" r="20.5" fill="url(#arc-mesh)" />
+      <circle
+        cx="120"
+        cy="120"
+        r="20.5"
+        stroke="#FFFFFF"
+        strokeOpacity="0.85"
+        strokeWidth="1.2"
+      />
+    </svg>
+  );
 }
 
 export default function AboutSection() {
   const sectionRef = useRef(null);
   const headerRef = useRef(null);
   const proseRef = useRef(null);
-  const progressBarRef = useRef(null);
-  const progressTextRef = useRef(null);
+  const arcReactorRef = useRef(null);
   const spotlightRef = useRef(null);
   const glyphRefs = useRef([]);
   const wordMetricsRef = useRef([]);
@@ -41,7 +331,6 @@ export default function AboutSection() {
   const pointerPosRef = useRef({ x: -9999, y: -9999, inside: false });
 
   const { scrollTo } = useLenis();
-  const [activeStanza, setActiveStanza] = useState(0);
   const [hoveredPara, setHoveredPara] = useState(null);
 
   const measureWordMetrics = useCallback(() => {
@@ -95,7 +384,6 @@ export default function AboutSection() {
         const liftY = (-3.2 * smooth).toFixed(2);
         const pushX = ((dx / Math.max(12, dist)) * 2.2 * smooth).toFixed(2);
         el.style.transform = `translate3d(${pushX}px, ${liftY}px, 0px)`;
-        // Warm ink shift toward terracotta on close proximity
         const r = Math.round(242 + (220 - 242) * smooth * 0.85);
         const g = Math.round(239 + (108 - 239) * smooth * 0.85);
         const b = Math.round(233 + (87 - 233) * smooth * 0.85);
@@ -128,13 +416,8 @@ export default function AboutSection() {
       const headerEls = headerRef.current?.querySelectorAll('[data-about-head]');
       const wordEls = proseRef.current?.querySelectorAll('[data-about-word]');
       const ctaEl = sectionRef.current?.querySelector('[data-about-cta]');
-      const paraEls = proseRef.current?.querySelectorAll('[data-about-para]');
 
-      if (prefersReducedMotion) {
-        if (progressBarRef.current) gsap.set(progressBarRef.current, { scaleX: 1 });
-        if (progressTextRef.current) progressTextRef.current.textContent = '100%';
-        return;
-      }
+      if (prefersReducedMotion) return;
 
       // 1. Header editorial entrance
       if (headerEls?.length) {
@@ -175,17 +458,10 @@ export default function AboutSection() {
             ease: 'power2.out',
             scrollTrigger: {
               trigger: proseRef.current,
-              start: 'top 80%',
-              end: 'bottom 60%',
-              scrub: 0.65,
-              onUpdate: (self) => {
-                const pct = clamp(Math.round(self.progress * 100), 0, 100);
-                if (progressTextRef.current) {
-                  progressTextRef.current.textContent = `${String(pct).padStart(3, '0')}%`;
-                }
-                if (progressBarRef.current) {
-                  gsap.set(progressBarRef.current, { scaleX: self.progress });
-                }
+              start: 'top 82%',
+              end: 'bottom 78%',
+              scrub: 0.55,
+              onUpdate: () => {
                 wordMetricsRef.current = [];
               },
             },
@@ -193,17 +469,23 @@ export default function AboutSection() {
         );
       }
 
-      // 3. Track active stanza index on scroll when not hovering a specific paragraph
-      if (paraEls?.length) {
-        paraEls.forEach((pEl, idx) => {
-          ScrollTrigger.create({
-            trigger: pEl,
-            start: 'top 62%',
-            end: 'bottom 42%',
-            onEnter: () => setActiveStanza(idx),
-            onEnterBack: () => setActiveStanza(idx),
-          });
-        });
+      // 3. ScrollTrigger-driven rotation of the whole Arc Reactor
+      if (arcReactorRef.current) {
+        gsap.fromTo(
+          arcReactorRef.current,
+          { rotate: 0 },
+          {
+            rotate: 180,
+            ease: 'none',
+            transformOrigin: '50% 50%',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: 0.55,
+            },
+          }
+        );
       }
 
       // 4. CTA button crisp reveal
@@ -253,9 +535,6 @@ export default function AboutSection() {
     schedulePointerUpdate();
   };
 
-  const displayStanzaIdx = hoveredPara !== null ? hoveredPara : activeStanza;
-  const activeMeta = PARAGRAPHS[displayStanzaIdx] || PARAGRAPHS[0];
-
   let wordCursor = 0;
 
   return (
@@ -301,37 +580,12 @@ export default function AboutSection() {
 
         {/* Content Grid */}
         <div className="mt-12 grid gap-10 border-t border-white/[0.08] pt-10 md:mt-14 md:grid-cols-12 md:gap-12 md:pt-12">
-          {/* Left Sticky Editorial Telemetry Column */}
+          {/* Left Sticky Backgroundless Iron Man Arc Reactor */}
           <div className="md:col-span-4">
-            <div className="md:sticky md:top-28">
-              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 font-mono text-[10px] tracking-[0.16em] text-[#A6A19B] uppercase">
-                <span className="flex items-center gap-2 text-[#F2EFE9]">
-                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#DC6C57]" />
-                  {activeMeta.id} / 03
-                </span>
-                <span>{activeMeta.tag}</span>
+            <div className="flex items-center justify-center md:sticky md:top-28 md:justify-start">
+              <div ref={arcReactorRef} className="inline-block will-change-transform">
+                <ArcReactor />
               </div>
-
-              {/* Scroll-driven horizontal read meter */}
-              <div className="mt-4">
-                <div className="flex items-center justify-between font-mono text-[9.5px] tracking-[0.14em] text-[#8E8983] uppercase">
-                  <span>NARRATIVE SYNC</span>
-                  <span ref={progressTextRef} className="tabular-nums text-[#F2EFE9]">
-                    000%
-                  </span>
-                </div>
-                <div className="mt-2 h-px w-full overflow-hidden bg-white/[0.10]">
-                  <div
-                    ref={progressBarRef}
-                    style={{ transform: 'scaleX(0)' }}
-                    className="h-full w-full origin-left bg-[#DC6C57] will-change-transform"
-                  />
-                </div>
-              </div>
-
-              <p className="mt-5 hidden max-w-[240px] font-mono text-[9.5px] leading-relaxed tracking-[0.1em] text-[#8E8983] uppercase md:block">
-                Move across lines to interact &middot; Scroll to illuminate
-              </p>
             </div>
           </div>
 
@@ -368,7 +622,7 @@ export default function AboutSection() {
                     {words.map((word, wIdx) => {
                       const idx = wordCursor;
                       wordCursor += 1;
-                      const isAccent = para.accents.has(word);
+                      const isSaksham = word === 'Saksham';
 
                       return (
                         <span key={`${pIdx}-${wIdx}`}>
@@ -381,8 +635,8 @@ export default function AboutSection() {
                                 glyphRefs.current[idx] = el;
                               }}
                               className={`inline-block transition-[transform,color] duration-200 ease-out will-change-transform ${
-                                isAccent
-                                  ? 'font-serif italic text-[1.08em] text-[#F2EFE9] decoration-[#DC6C57]/45 underline decoration-1 underline-offset-[5px]'
+                                isSaksham
+                                  ? 'font-serif italic text-[1.08em] text-[#F2EFE9]'
                                   : ''
                               }`}
                             >
@@ -398,15 +652,15 @@ export default function AboutSection() {
               })}
             </div>
 
-            {/* Bottom CTA: SAY HELLO ↗ */}
+            {/* Bottom CTA: SAY HELLO ↗ matching Navbar Get in Touch */}
             <div data-about-cta className="mt-10 sm:mt-12">
               <DirectionalFlipButton
                 label="SAY HELLO"
                 showArrow
                 onClick={() => scrollTo('#contact')}
                 ariaLabel="Say Hello — Jump to contact section"
-                className="h-[40px] px-5"
-                textClassName="font-mono text-[11px] font-normal tracking-[0.14em] uppercase"
+                className="h-[32px] gap-2.5 px-3.5"
+                textClassName="text-[11.5px] font-normal"
               />
             </div>
           </div>
