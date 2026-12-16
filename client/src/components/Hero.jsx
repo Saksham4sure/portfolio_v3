@@ -155,8 +155,8 @@ export default function Hero({ ready = true, bgReady = true }) {
         yPercent: 0,
         rotate: 0,
         opacity: 1,
-        duration: 0.95,
-        stagger: 0.03,
+        duration: 0.9,
+        stagger: 0.026,
         ease: 'power4.out',
         clearProps: 'transform,opacity',
       });
@@ -166,8 +166,8 @@ export default function Hero({ ready = true, bgReady = true }) {
         gsap.to(portraitCardRef.current, {
           y: 0,
           opacity: 1,
-          duration: 1.15,
-          delay: 0.1,
+          duration: 1.05,
+          delay: 0.04,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
         });
@@ -177,9 +177,9 @@ export default function Hero({ ready = true, bgReady = true }) {
       gsap.to('.hero-fade', {
         y: 0,
         opacity: 1,
-        duration: 1.2,
-        delay: 0.1,
-        stagger: 0.08,
+        duration: 1.1,
+        delay: 0.04,
+        stagger: 0.06,
         ease: 'power3.out',
         clearProps: 'transform,opacity',
       });
@@ -187,8 +187,8 @@ export default function Hero({ ready = true, bgReady = true }) {
       if (photoImgRef.current) {
         gsap.to(photoImgRef.current, {
           scale: 1,
-          duration: 1.25,
-          delay: 0.1,
+          duration: 1.15,
+          delay: 0.04,
           ease: 'power3.out',
           clearProps: 'transform',
         });
@@ -245,7 +245,7 @@ export default function Hero({ ready = true, bgReady = true }) {
     <section
       id="hero"
       ref={heroRef}
-      className="relative flex min-h-[calc(100dvh-50px)] w-full flex-col justify-between overflow-x-clip bg-[#141517] pb-3 pt-0 text-[#F2EFE9] sm:pb-4"
+      className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-x-clip bg-[#141517] pb-3 pt-[50px] text-[#F2EFE9] sm:pb-4"
     >
       {/* Subtle atmospheric film grain & warm ambient spotlight glow expanding from center */}
       <div
@@ -270,8 +270,11 @@ export default function Hero({ ready = true, bgReady = true }) {
               className={`pointer-events-auto mb-1 pb-2.5 font-serif text-[clamp(2.5rem,11.5vw,4.4rem)] font-normal leading-[0.86] tracking-[-0.015em] text-[#F2EFE9] italic md:pb-3.5 md:text-[clamp(2.4rem,min(5.6vw,9dvh),5.2rem)] ${headlineDimClass}`}
             >
               {'Exploring'.split('').map((char, idx) => (
-                <span key={idx} className="inline-block overflow-hidden align-bottom">
-                  <span className="hero-char inline-block origin-bottom-left will-change-transform">
+                <span
+                  key={idx}
+                  className="-mx-[0.12em] -my-[0.22em] inline-block overflow-hidden px-[0.12em] py-[0.22em] align-bottom"
+                >
+                  <span className="hero-char inline-block origin-bottom-left leading-[1.05] will-change-transform">
                     {char}
                   </span>
                 </span>

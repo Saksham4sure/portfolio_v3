@@ -355,8 +355,8 @@ export default function Navbar({ ready = true }) {
       y: 0,
       opacity: 1,
       filter: 'blur(0px)',
-      duration: 0.95,
-      delay: 0.75,
+      duration: 0.85,
+      delay: 0.48,
       ease: 'power3.out',
       clearProps: 'transform,opacity,filter',
     });
@@ -562,7 +562,7 @@ export default function Navbar({ ready = true }) {
         />
       )}
 
-      <header ref={headerRef} className="sticky top-0 z-50 border-b border-white/[0.10] bg-[#141517]">
+      <header ref={headerRef} className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.10] bg-[#141517]/80 backdrop-blur-md">
         <nav className="mx-auto grid w-full max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-2.5 md:px-7">
           {/* Top-left: About & Work */}
           <div className="flex items-center justify-start gap-4 sm:gap-5">

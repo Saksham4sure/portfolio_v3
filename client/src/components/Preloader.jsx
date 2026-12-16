@@ -3,16 +3,25 @@ import { gsap } from '../lib/gsap.js';
 
 const NAME = 'Saksham';
 
+// Ordered inner-to-outer: outermost layer (index 3) is solid pitch black and moves first,
+// revealing the stepped translucent layers beneath to create a layered split curtain.
+const SPLIT_LAYERS = [
+  'bg-black/30',
+  'bg-black/42',
+  'bg-black/58',
+  'bg-black',
+];
+
 export default function Preloader({ onSplitStart, onReveal, onComplete }) {
   const rootRef = useRef(null);
-  const topHalfRef = useRef(null);
-  const bottomHalfRef = useRef(null);
   const nameWrapRef = useRef(null);
 
   const callbacksRef = useRef({ onSplitStart, onReveal, onComplete });
   callbacksRef.current = { onSplitStart, onReveal, onComplete };
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,18 +38,29 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
 
     const ctx = gsap.context(() => {
       const root = rootRef.current;
-      const topHalf = topHalfRef.current;
-      const bottomHalf = bottomHalfRef.current;
       const nameWrap = nameWrapRef.current;
+      const topLayers = root?.querySelectorAll('[data-split-top]');
+      const bottomLayers = root?.querySelectorAll('[data-split-bottom]');
       const chars = root?.querySelectorAll('[data-preloader-char]');
       const faces = root?.querySelectorAll('[data-preloader-face]');
 
-      if (!root || !topHalf || !bottomHalf || !nameWrap || !chars?.length || !faces?.length) {
+      if (
+        !root ||
+        !nameWrap ||
+        !topLayers?.length ||
+        !bottomLayers?.length ||
+        !chars?.length ||
+        !faces?.length
+      ) {
         callbacksRef.current.onSplitStart?.();
         callbacksRef.current.onReveal?.();
         callbacksRef.current.onComplete?.();
         return;
       }
+
+      // Reversed order so the outermost solid pitch-black layer parts first, then each inner translucent stratum
+      const orderedTop = Array.from(topLayers).reverse();
+      const orderedBottom = Array.from(bottomLayers).reverse();
 
       gsap.set(chars, { rotateX: 0 });
       gsap.set(faces, { opacity: 0 });
@@ -54,13 +74,13 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
         },
       });
 
-      // 1. "Saksham" enters in the center with WaveFlipText 3D cube rotation
+      // 1. "Saksham" enters with WaveFlipText 3D cube rotation
       tl.to(
         chars,
         {
           rotateX: 90,
-          duration: 0.65,
-          stagger: 0.045,
+          duration: 0.56,
+          stagger: 0.036,
           ease: 'power3.inOut',
         },
         0
@@ -69,20 +89,24 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
           faces,
           {
             opacity: 1,
-            duration: 0.22,
-            stagger: 0.045,
+            duration: 0.2,
+            stagger: 0.036,
             ease: 'power2.out',
           },
-          0.04
+          0.03
         )
-        // 2. Slowly grows by ~15%
-        .to(nameWrap, {
-          scale: 1.15,
-          duration: 0.95,
-          ease: 'power2.inOut',
-        })
-        // 3. Name blurs out slowly while black background splits up & down and hero bg reveals from center
-        .add('split')
+        // 2. Smoothly overlaps into a slow ~15% growth with zero dead pause
+        .to(
+          nameWrap,
+          {
+            scale: 1.15,
+            duration: 0.78,
+            ease: 'sine.inOut',
+          },
+          '-=0.18'
+        )
+        // 3. Name blurs out slowly while layered black curtains split up/down & hero background opens
+        .add('split', '-=0.14')
         .call(
           () => {
             root.style.pointerEvents = 'none';
@@ -94,33 +118,36 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
         .to(
           nameWrap,
           {
+            scale: 1.19,
             filter: 'blur(18px)',
             opacity: 0,
-            duration: 0.9,
+            duration: 0.76,
             ease: 'power2.inOut',
           },
           'split'
         )
         .to(
-          topHalf,
+          orderedTop,
           {
             yPercent: -100,
-            duration: 1.05,
-            ease: 'power4.inOut',
+            duration: 0.92,
+            stagger: 0.065,
+            ease: 'expo.inOut',
           },
           'split'
         )
         .to(
-          bottomHalf,
+          orderedBottom,
           {
             yPercent: 100,
-            duration: 1.05,
-            ease: 'power4.inOut',
+            duration: 0.92,
+            stagger: 0.065,
+            ease: 'expo.inOut',
           },
           'split'
         )
-        // Trigger hero text & portrait reveal just as the split opens the viewport
-        .call(() => callbacksRef.current.onReveal?.(), [], 'split+=0.78');
+        // Start hero content reveal smoothly right as the center strata clear
+        .call(() => callbacksRef.current.onReveal?.(), [], 'split+=0.42');
     }, rootRef);
 
     return () => {
@@ -135,20 +162,26 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
       aria-hidden="true"
       className="pointer-events-auto fixed inset-0 z-[9999] overflow-hidden"
     >
-      {/* Top half of pitch black background */}
-      <div
-        ref={topHalfRef}
-        className="absolute inset-x-0 top-0 h-1/2 bg-black will-change-transform"
-      />
+      {/* Layered top half curtains */}
+      {SPLIT_LAYERS.map((bgClass, idx) => (
+        <div
+          key={`top-${idx}`}
+          data-split-top
+          className={`absolute inset-x-0 top-0 h-1/2 ${bgClass} will-change-transform`}
+        />
+      ))}
 
-      {/* Bottom half of pitch black background */}
-      <div
-        ref={bottomHalfRef}
-        className="absolute inset-x-0 bottom-0 h-1/2 bg-black will-change-transform"
-      />
+      {/* Layered bottom half curtains */}
+      {SPLIT_LAYERS.map((bgClass, idx) => (
+        <div
+          key={`bottom-${idx}`}
+          data-split-bottom
+          className={`absolute inset-x-0 bottom-0 h-1/2 ${bgClass} will-change-transform`}
+        />
+      ))}
 
-      {/* Centered "Saksham" WaveFlipText-style 3D flip */}
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      {/* Centered "Saksham" WaveFlipText 3D flip */}
+      <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
         <div
           ref={nameWrapRef}
           className="font-display inline-flex items-center text-[clamp(2.25rem,6.5vw,4.75rem)] font-bold tracking-[0.04em] text-[#F2EFE9] [perspective:420px] will-change-[transform,filter,opacity]"

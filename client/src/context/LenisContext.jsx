@@ -11,6 +11,11 @@ export function LenisProvider({ children }) {
   const lenisRef = useRef(null);
 
   useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    window.scrollTo(0, 0);
+
     const lenis = new Lenis({
       duration: 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -18,6 +23,7 @@ export function LenisProvider({ children }) {
     });
 
     lenisRef.current = lenis;
+    lenis.scrollTo(0, { immediate: true, force: true });
     lenis.on('scroll', ScrollTrigger.update);
 
     const onTick = (time) => {
