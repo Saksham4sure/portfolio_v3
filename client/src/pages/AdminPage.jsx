@@ -5,11 +5,17 @@ import { api } from '../lib/api.js';
 const EMPTY_PROJECT = {
   title: '',
   summary: '',
+  description: '',
   techStack: '',
+  imageUrl: '',
   liveUrl: '',
   repoUrl: '',
+  order: 0,
   featured: false,
 };
+
+const INPUT_CLASS =
+  'w-full rounded-lg border border-[#3E3A38] bg-[#141517] px-3.5 py-2.5 text-sm text-[#F2EFE9] placeholder:text-[#8E8983] outline-none transition-colors focus:border-[#DC6C57]';
 
 export default function AdminPage() {
   const { user, hasUsers, loading, login, register, logout } = useAuth();
@@ -20,6 +26,7 @@ export default function AdminPage() {
   const [projects, setProjects] = useState([]);
   const [messages, setMessages] = useState([]);
   const [projectForm, setProjectForm] = useState(EMPTY_PROJECT);
+  const [editingId, setEditingId] = useState(null);
   const [panelError, setPanelError] = useState('');
   const [savingProject, setSavingProject] = useState(false);
 
@@ -60,26 +67,56 @@ export default function AdminPage() {
     }
   };
 
-  const handleCreateProject = async (e) => {
+  const handleSaveProject = async (e) => {
     e.preventDefault();
     setSavingProject(true);
     setPanelError('');
     try {
       const payload = {
         ...projectForm,
+        order: Number(projectForm.order) || 0,
         techStack: projectForm.techStack
           .split(',')
           .map((item) => item.trim())
           .filter(Boolean),
       };
-      const res = await api.projects.create(payload);
-      setProjects((prev) => [res.project, ...prev]);
+      if (editingId) {
+        const res = await api.projects.update(editingId, payload);
+        setProjects((prev) =>
+          prev.map((item) => (item._id === editingId ? res.project : item))
+        );
+        setEditingId(null);
+      } else {
+        const res = await api.projects.create(payload);
+        setProjects((prev) => [res.project, ...prev]);
+      }
       setProjectForm(EMPTY_PROJECT);
     } catch (err) {
-      setPanelError(err.message || 'Failed to create item');
+      setPanelError(err.message || 'Failed to save project');
     } finally {
       setSavingProject(false);
     }
+  };
+
+  const handleStartEdit = (project) => {
+    setEditingId(project._id);
+    setPanelError('');
+    setProjectForm({
+      title: project.title || '',
+      summary: project.summary || '',
+      description: project.description || '',
+      techStack: Array.isArray(project.techStack) ? project.techStack.join(', ') : '',
+      imageUrl: project.imageUrl || '',
+      liveUrl: project.liveUrl || '',
+      repoUrl: project.repoUrl || '',
+      order: Number.isFinite(project.order) ? project.order : 0,
+      featured: Boolean(project.featured),
+    });
+  };
+
+  const handleCancelEdit = () => {
+    setEditingId(null);
+    setProjectForm(EMPTY_PROJECT);
   };
 
   const handleDeleteProject = async (id) => {
@@ -87,8 +124,9 @@ export default function AdminPage() {
     try {
       await api.projects.remove(id);
       setProjects((prev) => prev.filter((item) => item._id !== id));
+      if (editingId === id) handleCancelEdit();
     } catch (err) {
-      setPanelError(err.message || 'Failed to delete item');
+      setPanelError(err.message || 'Failed to delete project');
     }
   };
 
@@ -112,7 +150,7 @@ export default function AdminPage() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-4xl px-6 py-20 text-sm text-[#242F5D]/70">
+      <main className="mx-auto max-w-4xl px-6 pb-20 pt-28 font-mono text-xs tracking-[0.14em] text-[#B8B3AD] uppercase">
         Checking session...
       </main>
     );
@@ -120,15 +158,15 @@ export default function AdminPage() {
 
   if (!user) {
     return (
-      <main className="mx-auto max-w-md px-6 py-20">
-        <div className="border border-[#242F5D]/20 bg-white p-8">
-          <p className="text-[11px] font-medium tracking-[0.2em] text-[#242F5D]/65 uppercase">
+      <main className="mx-auto max-w-md px-6 pb-20 pt-28">
+        <div className="rounded-2xl border border-[#3E3A38] bg-[#191A1D] p-7 sm:p-8">
+          <p className="font-mono text-[10px] tracking-[0.18em] text-[#DC6C57] uppercase">
             JWT + bcrypt Auth
           </p>
-          <h1 className="mt-2 text-2xl font-medium tracking-tight text-[#242F5D]">
+          <h1 className="font-display mt-2 text-2xl font-bold tracking-tight text-[#F2EFE9]">
             {hasUsers ? 'Admin Sign In' : 'Create Initial Admin'}
           </h1>
-          <p className="mt-2 text-xs leading-relaxed text-[#242F5D]/75">
+          <p className="mt-2 text-xs leading-relaxed text-[#B8B3AD]">
             {hasUsers
               ? 'Sign in with your administrator credentials.'
               : 'No users exist yet. The first account created automatically becomes admin.'}
@@ -137,32 +175,38 @@ export default function AdminPage() {
           <form onSubmit={handleAuthSubmit} className="mt-6 space-y-4">
             {!hasUsers && (
               <div>
-                <label className="block text-xs font-medium text-[#242F5D]">Name</label>
+                <label className="block font-mono text-[10px] tracking-[0.12em] text-[#B8B3AD] uppercase">
+                  Name
+                </label>
                 <input
                   type="text"
                   required
                   value={authForm.name}
                   onChange={(e) => setAuthForm((p) => ({ ...p, name: e.target.value }))}
                   placeholder="Administrator"
-                  className="mt-1.5 w-full border border-[#242F5D]/25 bg-white px-3.5 py-2.5 text-sm text-[#242F5D] outline-none focus:border-[#242F5D]"
+                  className={`mt-1.5 ${INPUT_CLASS}`}
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-medium text-[#242F5D]">Email</label>
+              <label className="block font-mono text-[10px] tracking-[0.12em] text-[#B8B3AD] uppercase">
+                Email
+              </label>
               <input
                 type="email"
                 required
                 value={authForm.email}
                 onChange={(e) => setAuthForm((p) => ({ ...p, email: e.target.value }))}
                 placeholder="admin@example.com"
-                className="mt-1.5 w-full border border-[#242F5D]/25 bg-white px-3.5 py-2.5 text-sm text-[#242F5D] outline-none focus:border-[#242F5D]"
+                className={`mt-1.5 ${INPUT_CLASS}`}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#242F5D]">Password</label>
+              <label className="block font-mono text-[10px] tracking-[0.12em] text-[#B8B3AD] uppercase">
+                Password
+              </label>
               <input
                 type="password"
                 required
@@ -170,12 +214,12 @@ export default function AdminPage() {
                 value={authForm.password}
                 onChange={(e) => setAuthForm((p) => ({ ...p, password: e.target.value }))}
                 placeholder="Minimum 8 characters"
-                className="mt-1.5 w-full border border-[#242F5D]/25 bg-white px-3.5 py-2.5 text-sm text-[#242F5D] outline-none focus:border-[#242F5D]"
+                className={`mt-1.5 ${INPUT_CLASS}`}
               />
             </div>
 
             {authError && (
-              <p className="border border-rose-500/30 bg-rose-50 px-3.5 py-2 text-xs text-rose-700">
+              <p className="rounded-lg border border-rose-500/30 bg-rose-950/40 px-3.5 py-2 text-xs text-rose-300">
                 {authError}
               </p>
             )}
@@ -183,7 +227,7 @@ export default function AdminPage() {
             <button
               type="submit"
               disabled={authBusy}
-              className="w-full cursor-pointer bg-[#242F5D] py-3 text-xs font-medium tracking-[0.16em] text-white uppercase transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="w-full cursor-pointer rounded-lg bg-[#DC6C57] py-3 font-mono text-[11px] font-medium tracking-[0.16em] text-[#141517] uppercase transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {authBusy ? 'Please wait...' : hasUsers ? 'Sign In' : 'Create Admin Account'}
             </button>
@@ -194,68 +238,96 @@ export default function AdminPage() {
   }
 
   return (
-    <main className="mx-auto max-w-[1440px] px-6 py-14 sm:px-10 md:px-12">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#242F5D]/15 pb-6">
+    <main className="mx-auto max-w-[1440px] px-6 pb-20 pt-28 sm:px-10 md:px-12">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#3E3A38] pb-6">
         <div>
-          <p className="text-[11px] font-medium tracking-[0.2em] text-[#242F5D]/65 uppercase">
+          <p className="font-mono text-[10.5px] tracking-[0.18em] text-[#DC6C57] uppercase">
             Admin Workspace
           </p>
-          <h1 className="mt-1 text-2xl font-medium text-[#242F5D]">
+          <h1 className="font-display mt-1 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:text-3xl">
             Welcome, {user.name}
           </h1>
-          <p className="mt-1 text-xs text-[#242F5D]/70">
+          <p className="mt-1 font-mono text-[11px] text-[#A6A19B]">
             {user.email} &bull; Role: {user.role}
           </p>
         </div>
         <button
           type="button"
           onClick={logout}
-          className="cursor-pointer border border-[#242F5D]/40 px-4 py-2 text-xs font-medium tracking-[0.12em] text-[#242F5D] uppercase transition-colors hover:bg-[#242F5D] hover:text-white"
+          className="cursor-pointer rounded-lg border border-[#3E3A38] bg-[#18191B] px-4 py-2 font-mono text-[11px] tracking-[0.12em] text-[#F2EFE9] uppercase transition-colors hover:border-[#DC6C57] hover:text-[#DC6C57]"
         >
           Sign Out
         </button>
       </div>
 
       {panelError && (
-        <p className="mt-6 border border-rose-500/30 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+        <p className="mt-6 rounded-lg border border-rose-500/30 bg-rose-950/40 px-4 py-3 text-xs text-rose-300">
           {panelError}
         </p>
       )}
 
       {user.role !== 'admin' ? (
-        <p className="mt-8 border border-[#242F5D]/15 p-6 text-sm text-[#242F5D]/80">
-          Signed in with standard user role. Admin role is required to manage selections and inbox.
+        <p className="mt-8 rounded-xl border border-[#3E3A38] bg-[#191A1D] p-6 text-sm text-[#B8B3AD]">
+          Signed in with standard user role. Admin role is required to manage projects and inbox.
         </p>
       ) : (
         <div className="mt-10 grid gap-10 lg:grid-cols-2">
           <section className="space-y-6">
-            <h2 className="text-lg font-medium text-[#242F5D]">Add Selection Entry</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-bold text-[#F2EFE9]">
+                {editingId ? 'Edit Project' : 'Add Project'}
+              </h2>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={handleCancelEdit}
+                  className="cursor-pointer font-mono text-[10.5px] tracking-[0.12em] text-[#A6A19B] uppercase hover:text-[#F2EFE9]"
+                >
+                  Cancel Edit
+                </button>
+              )}
+            </div>
+
             <form
-              onSubmit={handleCreateProject}
-              className="space-y-4 border border-[#242F5D]/20 bg-white p-6"
+              onSubmit={handleSaveProject}
+              className="space-y-4 rounded-2xl border border-[#3E3A38] bg-[#191A1D] p-6"
             >
               <input
                 type="text"
                 required
                 value={projectForm.title}
                 onChange={(e) => setProjectForm((p) => ({ ...p, title: e.target.value }))}
-                placeholder="Title"
-                className="w-full border border-[#242F5D]/25 bg-white px-3.5 py-2.5 text-sm text-[#242F5D] outline-none focus:border-[#242F5D]"
+                placeholder="Project Title"
+                className={INPUT_CLASS}
               />
               <textarea
                 rows={2}
                 required
                 value={projectForm.summary}
                 onChange={(e) => setProjectForm((p) => ({ ...p, summary: e.target.value }))}
-                placeholder="Short summary"
-                className="w-full border border-[#242F5D]/25 bg-white px-3.5 py-2.5 text-sm text-[#242F5D] outline-none focus:border-[#242F5D]"
+                placeholder="Short summary (shown on project card)"
+                className={INPUT_CLASS}
+              />
+              <textarea
+                rows={3}
+                value={projectForm.description}
+                onChange={(e) => setProjectForm((p) => ({ ...p, description: e.target.value }))}
+                placeholder="Detailed description (shown in Learn More modal, optional)"
+                className={INPUT_CLASS}
               />
               <input
                 type="text"
                 value={projectForm.techStack}
                 onChange={(e) => setProjectForm((p) => ({ ...p, techStack: e.target.value }))}
-                placeholder="Tags (comma-separated, e.g. Cyprus, Sea View, Villa)"
-                className="w-full border border-[#242F5D]/25 bg-white px-3.5 py-2.5 text-sm text-[#242F5D] outline-none focus:border-[#242F5D]"
+                placeholder="Tech stack (comma-separated, e.g. React, GSAP, Node.js)"
+                className={INPUT_CLASS}
+              />
+              <input
+                type="url"
+                value={projectForm.imageUrl}
+                onChange={(e) => setProjectForm((p) => ({ ...p, imageUrl: e.target.value }))}
+                placeholder="Preview Image URL (optional)"
+                className={INPUT_CLASS}
               />
               <div className="grid gap-3 sm:grid-cols-2">
                 <input
@@ -263,65 +335,99 @@ export default function AdminPage() {
                   value={projectForm.liveUrl}
                   onChange={(e) => setProjectForm((p) => ({ ...p, liveUrl: e.target.value }))}
                   placeholder="Live URL (optional)"
-                  className="w-full border border-[#242F5D]/25 bg-white px-3.5 py-2.5 text-sm text-[#242F5D] outline-none focus:border-[#242F5D]"
+                  className={INPUT_CLASS}
                 />
                 <input
                   type="url"
                   value={projectForm.repoUrl}
                   onChange={(e) => setProjectForm((p) => ({ ...p, repoUrl: e.target.value }))}
-                  placeholder="Reference URL (optional)"
-                  className="w-full border border-[#242F5D]/25 bg-white px-3.5 py-2.5 text-sm text-[#242F5D] outline-none focus:border-[#242F5D]"
+                  placeholder="Source Code URL (optional)"
+                  className={INPUT_CLASS}
                 />
               </div>
-              <label className="flex items-center gap-2 text-xs text-[#242F5D]">
-                <input
-                  type="checkbox"
-                  checked={projectForm.featured}
-                  onChange={(e) => setProjectForm((p) => ({ ...p, featured: e.target.checked }))}
-                  className="accent-[#242F5D]"
-                />
-                Featured entry
-              </label>
+
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-[#F2EFE9]">
+                  <input
+                    type="checkbox"
+                    checked={projectForm.featured}
+                    onChange={(e) => setProjectForm((p) => ({ ...p, featured: e.target.checked }))}
+                    className="accent-[#DC6C57]"
+                  />
+                  Featured project
+                </label>
+
+                <label className="flex items-center gap-2 font-mono text-[10.5px] text-[#A6A19B] uppercase">
+                  Order
+                  <input
+                    type="number"
+                    value={projectForm.order}
+                    onChange={(e) => setProjectForm((p) => ({ ...p, order: e.target.value }))}
+                    className="w-16 rounded-lg border border-[#3E3A38] bg-[#141517] px-2.5 py-1 text-xs text-[#F2EFE9] outline-none focus:border-[#DC6C57]"
+                  />
+                </label>
+              </div>
+
               <button
                 type="submit"
                 disabled={savingProject}
-                className="cursor-pointer bg-[#242F5D] px-5 py-2.5 text-xs font-medium tracking-[0.14em] text-white uppercase transition-opacity hover:opacity-90 disabled:opacity-60"
+                className="cursor-pointer rounded-lg bg-[#DC6C57] px-5 py-2.5 font-mono text-[11px] font-medium tracking-[0.14em] text-[#141517] uppercase transition-opacity hover:opacity-90 disabled:opacity-60"
               >
-                {savingProject ? 'Saving...' : 'Create Entry'}
+                {savingProject
+                  ? 'Saving...'
+                  : editingId
+                    ? 'Update Project'
+                    : 'Create Project'}
               </button>
             </form>
 
             <div className="space-y-3">
-              <h3 className="text-sm font-medium text-[#242F5D]/80">
-                Existing Entries ({projects.length})
+              <h3 className="font-mono text-xs tracking-[0.14em] text-[#A6A19B] uppercase">
+                Archived Projects ({projects.length})
               </h3>
               {projects.map((project) => (
                 <div
                   key={project._id}
-                  className="flex items-start justify-between gap-4 border border-[#242F5D]/15 bg-white p-4"
+                  className="flex items-start justify-between gap-4 rounded-xl border border-[#3E3A38] bg-[#191A1D] p-4"
                 >
-                  <div>
-                    <p className="text-sm font-medium text-[#242F5D]">{project.title}</p>
-                    <p className="mt-1 text-xs text-[#242F5D]/70">{project.summary}</p>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-sm font-medium text-[#F2EFE9]">{project.title}</p>
+                      {project.featured && (
+                        <span className="rounded border border-[#DC6C57]/50 px-1.5 py-0.5 font-mono text-[8.5px] tracking-[0.12em] text-[#DC6C57] uppercase">
+                          Featured
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-[#B8B3AD]">{project.summary}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteProject(project._id)}
-                    className="shrink-0 cursor-pointer text-xs font-medium text-rose-600 transition-colors hover:text-rose-800"
-                  >
-                    Delete
-                  </button>
+                  <div className="flex shrink-0 items-center gap-3 font-mono text-[10.5px] uppercase">
+                    <button
+                      type="button"
+                      onClick={() => handleStartEdit(project)}
+                      className="cursor-pointer text-[#F2EFE9] transition-colors hover:text-[#DC6C57]"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteProject(project._id)}
+                      className="cursor-pointer text-rose-400 transition-colors hover:text-rose-300"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
           </section>
 
           <section className="space-y-4">
-            <h2 className="text-lg font-medium text-[#242F5D]">
+            <h2 className="font-display text-lg font-bold text-[#F2EFE9]">
               Contact Inbox ({messages.length})
             </h2>
             {messages.length === 0 ? (
-              <p className="border border-dashed border-[#242F5D]/20 p-6 text-xs text-[#242F5D]/70">
+              <p className="rounded-xl border border-dashed border-[#3E3A38] p-6 text-xs text-[#A6A19B]">
                 No inquiries submitted yet.
               </p>
             ) : (
@@ -329,39 +435,39 @@ export default function AdminPage() {
                 {messages.map((msg) => (
                   <article
                     key={msg._id}
-                    className={`border p-4 ${
+                    className={`rounded-xl border p-4 ${
                       msg.isRead
-                        ? 'border-[#242F5D]/15 bg-white'
-                        : 'border-[#242F5D]/40 bg-[#242F5D]/[0.03]'
+                        ? 'border-[#3E3A38] bg-[#191A1D]'
+                        : 'border-[#DC6C57]/55 bg-[#1D1E22]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-sm font-medium text-[#242F5D]">
+                        <p className="text-sm font-medium text-[#F2EFE9]">
                           {msg.subject || 'Portfolio Inquiry'}
                         </p>
-                        <p className="text-xs text-[#242F5D]/70">
+                        <p className="text-xs text-[#A6A19B]">
                           {msg.name} &lt;{msg.email}&gt;
                         </p>
                       </div>
-                      <div className="flex items-center gap-3 text-xs">
+                      <div className="flex items-center gap-3 font-mono text-[10.5px] uppercase">
                         <button
                           type="button"
                           onClick={() => handleToggleRead(msg)}
-                          className="cursor-pointer font-medium text-[#242F5D] underline underline-offset-4"
+                          className="cursor-pointer text-[#F2EFE9] underline decoration-[#DC6C57] underline-offset-4 hover:text-[#DC6C57]"
                         >
                           {msg.isRead ? 'Mark Unread' : 'Mark Read'}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteMessage(msg._id)}
-                          className="cursor-pointer text-rose-600 hover:text-rose-800"
+                          className="cursor-pointer text-rose-400 hover:text-rose-300"
                         >
                           Delete
                         </button>
                       </div>
                     </div>
-                    <p className="mt-3 text-xs leading-relaxed text-[#242F5D]/85">{msg.message}</p>
+                    <p className="mt-3 text-xs leading-relaxed text-[#B8B3AD]">{msg.message}</p>
                   </article>
                 ))}
               </div>

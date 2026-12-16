@@ -24,6 +24,7 @@ export default function DirectionalFlipButton({
   onClick,
   leadingDot = false,
   showArrow = false,
+  variant = 'dark',
   className = '',
   textClassName = '',
   ariaLabel,
@@ -58,6 +59,8 @@ export default function DirectionalFlipButton({
     setActive(false);
   };
 
+  const isLight = variant === 'light';
+
   return (
     <button
       ref={btnRef}
@@ -68,15 +71,19 @@ export default function DirectionalFlipButton({
       onFocus={() => handleEnter(null)}
       onBlur={() => handleLeave(null)}
       aria-label={ariaLabel || label}
-      className={`group isolate relative inline-flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border bg-[#18191B] text-[#F0EDE8] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57]/75 ${className} ${
-        active ? 'border-[#F2EFE9]' : 'border-[#3E3A38] hover:border-[#B8B3AD]/75'
-      }`}
+      className={`group isolate relative inline-flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57]/75 ${
+        isLight
+          ? `bg-[#F2EFE9] text-[#141517] ${active ? 'border-[#DC6C57]' : 'border-[#F2EFE9] hover:border-[#DC6C57]/80'}`
+          : `bg-[#18191B] text-[#F0EDE8] ${active ? 'border-[#F2EFE9]' : 'border-[#3E3A38] hover:border-[#B8B3AD]/75'}`
+      } ${className}`}
     >
-      {/* Cursor-origin directional light fill */}
+      {/* Cursor-origin directional fill */}
       <span
         ref={fillRef}
         aria-hidden="true"
-        className="pointer-events-none absolute z-0 rounded-full bg-[#F2EFE9] will-change-transform"
+        className={`pointer-events-none absolute z-0 rounded-full will-change-transform ${
+          isLight ? 'bg-[#DC6C57]' : 'bg-[#F2EFE9]'
+        }`}
         style={{ transform: 'translate(-50%, -50%) scale(0)' }}
       />
 
@@ -92,14 +99,20 @@ export default function DirectionalFlipButton({
         text={label}
         active={active}
         className={`relative z-10 ${textClassName}`}
-        flipClassName="text-[#141517]"
+        flipClassName={isLight ? 'text-[#F2EFE9]' : 'text-[#141517]'}
       />
 
       {showArrow && (
         <span
           aria-hidden="true"
           className={`relative z-10 flex h-3 w-3 shrink-0 items-center justify-center overflow-hidden transition-colors duration-300 ${
-            active ? 'text-[#141517]' : 'text-[#F0EDE8]'
+            isLight
+              ? active
+                ? 'text-[#F2EFE9]'
+                : 'text-[#141517]'
+              : active
+                ? 'text-[#141517]'
+                : 'text-[#F0EDE8]'
           }`}
         >
           <ArrowUpRight
