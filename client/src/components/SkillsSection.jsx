@@ -284,6 +284,7 @@ function getCardAngle(idx, total, progress, fanOffset) {
 export default function SkillsSection() {
   const sectionRef = useRef(null);
   const stageAreaRef = useRef(null);
+  const stageWidthRef = useRef(0);
   const orbitRefs = useRef([]);
   const cardStageRefs = useRef([]);
   const cardInnerRefs = useRef([]);
@@ -299,7 +300,8 @@ export default function SkillsSection() {
     const stageArea = stageAreaRef.current;
     if (!stageArea) return;
 
-    const w = stageArea.offsetWidth || window.innerWidth;
+    const w = stageWidthRef.current || stageArea.offsetWidth || window.innerWidth;
+    stageWidthRef.current = w;
     const isMobile = w < 768;
     const radius = isMobile
       ? Math.max(240, Math.min(320, w * 0.64))
@@ -320,14 +322,8 @@ export default function SkillsSection() {
       const absDeg = Math.abs(thetaDeg);
       const opacity = absDeg <= 56 ? 1 : clamp(1 - (absDeg - 56) / 24, 0, 1);
 
-      gsap.set(orbitEl, {
-        xPercent: -50,
-        yPercent: -50,
-        x,
-        y,
-        rotation: thetaDeg,
-        opacity,
-      });
+      orbitEl.style.transform = `translate3d(calc(-50% + ${x.toFixed(2)}px), calc(-50% + ${y.toFixed(2)}px), 0) rotate(${thetaDeg.toFixed(2)}deg)`;
+      orbitEl.style.opacity = String(opacity);
     }
   }, []);
 
@@ -402,7 +398,12 @@ export default function SkillsSection() {
         onRefresh: (self) => updateArcPositions(self.progress),
       });
 
-      const onResize = () => updateArcPositions(trigger.progress);
+      const onResize = () => {
+        if (stageAreaRef.current) {
+          stageWidthRef.current = stageAreaRef.current.offsetWidth || window.innerWidth;
+        }
+        updateArcPositions(trigger.progress);
+      };
       window.addEventListener('resize', onResize);
 
       return () => {
@@ -458,7 +459,7 @@ export default function SkillsSection() {
       ref={sectionRef}
       className="relative h-[168vh] border-t border-[#3E3A38] bg-[#141517] md:h-[205vh]"
     >
-      <div className="sticky top-[50px] flex h-[calc(100dvh-50px)] min-h-[540px] w-full flex-col justify-between overflow-hidden px-5 py-6 sm:px-10 sm:py-9 md:px-12 md:py-10">
+      <div className="sticky top-0 flex h-[100dvh] min-h-[590px] w-full flex-col justify-between overflow-hidden px-5 pb-6 pt-[74px] sm:px-10 sm:pb-9 sm:pt-[86px] md:px-12 md:pb-10 md:pt-[90px]">
         {/* Soft ambient radial illumination & subtle architectural hairlines behind the circular deck */}
         <div
           aria-hidden="true"

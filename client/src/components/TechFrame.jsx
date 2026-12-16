@@ -186,6 +186,15 @@ export default function TechFrame({
       };
     }
 
+    let lastTime = performance.now();
+
+    const ensureRunning = () => {
+      if (!rafId && !destroyed) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(drawFrame);
+      }
+    };
+
     const setHoveredState = (nextHovered, clientX, clientY) => {
       if (Number.isFinite(clientX) && Number.isFinite(clientY)) {
         const local = getLocalPoint(container, clientX, clientY);
@@ -198,21 +207,31 @@ export default function TechFrame({
       }
       if (nextHovered) {
         container.setAttribute('data-cursor', 'selection');
+        ensureRunning();
       } else {
         container.removeAttribute('data-cursor');
+        if (selBox.alpha > 0.01) ensureRunning();
       }
     };
 
     const onPointerMove = (e) => {
-      if ((e.pointerType && e.pointerType !== 'mouse') || document.querySelector('[data-tech-dragging="true"]')) {
-        setHoveredState(false);
+      if (e.pointerType && e.pointerType !== 'mouse') {
+        if (pointer.hovered) setHoveredState(false);
+        return;
+      }
+      const topEl = e.target instanceof Element ? e.target : null;
+      const insideCard = Boolean(topEl && (topEl === container || container.contains(topEl)));
+      if (!insideCard) {
+        if (pointer.hovered) setHoveredState(false, e.clientX, e.clientY);
+        return;
+      }
+      if (document.querySelector('[data-tech-dragging="true"]')) {
+        if (pointer.hovered) setHoveredState(false);
         return;
       }
       const p = propsRef.current;
-      const topEl = document.elementFromPoint(e.clientX, e.clientY);
-      const insideCard = Boolean(topEl && (topEl === container || container.contains(topEl)));
-      const ignored = Boolean(insideCard && p.ignoreSelector && topEl.closest(p.ignoreSelector));
-      setHoveredState(insideCard && !ignored, e.clientX, e.clientY);
+      const ignored = Boolean(p.ignoreSelector && topEl.closest(p.ignoreSelector));
+      setHoveredState(!ignored, e.clientX, e.clientY);
     };
 
     const onPointerLeaveWindow = () => setHoveredState(false);
@@ -227,10 +246,8 @@ export default function TechFrame({
       measureTarget();
     };
 
-    let lastTime = performance.now();
-
     function drawFrame(now) {
-      rafId = requestAnimationFrame(drawFrame);
+      rafId = 0;
       if (destroyed || !layout) return;
 
       const p = propsRef.current;
@@ -280,6 +297,8 @@ export default function TechFrame({
 
       ctx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
       ctx.clearRect(0, 0, layout.cw, layout.ch);
+      if (selBox.alpha <= 0.01 && !pointer.hovered) return;
+      rafId = requestAnimationFrame(drawFrame);
       if (selBox.alpha <= 0.01) return;
 
       ctx.save();
@@ -401,7 +420,6 @@ export default function TechFrame({
     document.addEventListener('mouseout', onMouseOutWindow);
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('blur', onPointerLeaveWindow);
-    rafId = requestAnimationFrame(drawFrame);
 
     return () => {
       destroyed = true;

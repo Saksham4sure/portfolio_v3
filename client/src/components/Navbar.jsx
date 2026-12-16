@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLenis } from '../context/LenisContext.jsx';
-import { animateCursorFill } from '../lib/cursorFill.js';
-import { gsap } from '../lib/gsap.js';
+import { gsap, ScrollTrigger } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
 import WaveFlipText from './WaveFlipText.jsx';
 
@@ -348,24 +347,9 @@ function AwwwardsMenuGlyph({ isOpen, isHovered }) {
 
 export default function Navbar({ ready = true }) {
   const headerRef = useRef(null);
+  const introDoneRef = useRef(false);
+  const navHiddenRef = useRef(false);
 
-  useEffect(() => {
-    const el = headerRef.current;
-    if (!el) return;
-    if (!ready) {
-      gsap.set(el, { y: -28, opacity: 0, filter: 'blur(12px)' });
-      return;
-    }
-    gsap.to(el, {
-      y: 0,
-      opacity: 1,
-      filter: 'blur(0px)',
-      duration: 0.85,
-      delay: 0.48,
-      ease: 'power3.out',
-      clearProps: 'transform,opacity,filter',
-    });
-  }, [ready]);
   const { scrollTo } = useLenis();
   const location = useLocation();
   const navigate = useNavigate();
@@ -376,11 +360,88 @@ export default function Navbar({ ready = true }) {
   const [burgerHovered, setBurgerHovered] = useState(false);
   const [logoHovered, setLogoHovered] = useState(false);
 
+  const menuOpenRef = useRef(false);
+  menuOpenRef.current = menuOpen;
+
+  const setNavbarVisible = useCallback((visible) => {
+    const el = headerRef.current;
+    if (!el) return;
+    const nextHidden = !visible;
+    if (navHiddenRef.current === nextHidden) return;
+    navHiddenRef.current = nextHidden;
+    gsap.to(el, {
+      yPercent: nextHidden ? -105 : 0,
+      opacity: nextHidden ? 0 : 1,
+      duration: 0.45,
+      ease: 'power3.out',
+      overwrite: 'auto',
+    });
+  }, []);
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return undefined;
+    if (!ready) {
+      introDoneRef.current = false;
+      navHiddenRef.current = false;
+      gsap.set(el, { y: -28, yPercent: 0, opacity: 0, filter: 'blur(12px)' });
+      return undefined;
+    }
+    const tween = gsap.to(el, {
+      y: 0,
+      yPercent: 0,
+      opacity: 1,
+      filter: 'blur(0px)',
+      duration: 0.85,
+      delay: 0.48,
+      ease: 'power3.out',
+      clearProps: 'transform,opacity,filter',
+      onComplete: () => {
+        introDoneRef.current = true;
+      },
+    });
+    return () => tween.kill();
+  }, [ready]);
+
+  useEffect(() => {
+    if (!ready) return undefined;
+    let lastScrollY = window.scrollY || 0;
+
+    const st = ScrollTrigger.create({
+      start: 0,
+      end: 'max',
+      onUpdate: (self) => {
+        if (!introDoneRef.current) return;
+        const currY = self.scroll();
+        if (menuOpenRef.current || currY < 24) {
+          setNavbarVisible(true);
+          lastScrollY = currY;
+          return;
+        }
+        if (Math.abs(currY - lastScrollY) < 6) return;
+        lastScrollY = currY;
+
+        if (self.direction === 1) {
+          setNavbarVisible(false);
+        } else if (self.direction === -1) {
+          setNavbarVisible(true);
+        }
+      },
+    });
+
+    return () => st.kill();
+  }, [ready, setNavbarVisible]);
+
+  useEffect(() => {
+    if (menuOpen && introDoneRef.current) {
+      setNavbarVisible(true);
+    }
+  }, [menuOpen, setNavbarVisible]);
+
   const anchorRef = useRef(null);
   const boxRef = useRef(null);
   const menuContentRef = useRef(null);
   const burgerBtnRef = useRef(null);
-  const burgerFillRef = useRef(null);
   const glyphWrapRef = useRef(null);
   const tlRef = useRef(null);
 
@@ -398,8 +459,7 @@ export default function Navbar({ ready = true }) {
   }, []);
 
   const resetBurgerHoverState = useCallback(
-    (event = null) => {
-      animateCursorFill(burgerBtnRef.current, burgerFillRef.current, event, false);
+    () => {
       setBurgerHovered(false);
       setHoveredMenuItem(null);
       resetBurgerMagnet();
@@ -416,7 +476,6 @@ export default function Navbar({ ready = true }) {
     const stillHovered = Boolean(burgerBtnRef.current?.matches(':hover'));
     setBurgerHovered(stillHovered);
     if (!stillHovered) {
-      animateCursorFill(burgerBtnRef.current, burgerFillRef.current, null, false);
       resetBurgerMagnet();
     }
     setMenuOpen(false);
@@ -441,8 +500,7 @@ export default function Navbar({ ready = true }) {
     };
   }, [resetBurgerHoverState]);
 
-  const handleBurgerEnter = (e) => {
-    animateCursorFill(burgerBtnRef.current, burgerFillRef.current, e, true);
+  const handleBurgerEnter = () => {
     setBurgerHovered(true);
   };
 
@@ -465,8 +523,8 @@ export default function Navbar({ ready = true }) {
     });
   };
 
-  const handleBurgerLeave = (e) => {
-    resetBurgerHoverState(e);
+  const handleBurgerLeave = () => {
+    resetBurgerHoverState();
   };
 
   useEffect(() => {
@@ -647,9 +705,7 @@ export default function Navbar({ ready = true }) {
                 className={`isolate absolute right-0 top-0 z-50 h-[30px] w-[30px] overflow-hidden rounded-lg border text-[#F0EDE8] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-[32px] sm:w-[32px] ${
                   menuMounted
                     ? 'border-[#3E3A38] bg-[#1C1D20]'
-                    : burgerHovered
-                      ? 'border-[#F2EFE9] bg-[#18191B]'
-                      : 'border-[#3E3A38] bg-[#18191B] hover:border-[#B8B3AD]/75'
+                    : 'border-[#3E3A38] bg-[#18191B] hover:border-[#B8B3AD]/75'
                 }`}
               >
                 {/* Toggle button pinned at top-right inside the expanding box */}
@@ -661,20 +717,12 @@ export default function Navbar({ ready = true }) {
                     onMouseEnter={handleBurgerEnter}
                     onMouseLeave={handleBurgerLeave}
                     onPointerMove={handleBurgerMove}
-                    onFocus={() => handleBurgerEnter(null)}
-                    onBlur={() => handleBurgerLeave(null)}
+                    onFocus={() => handleBurgerEnter()}
+                    onBlur={() => handleBurgerLeave()}
                     aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                     aria-expanded={menuOpen}
                     className="isolate relative flex h-[28px] w-[28px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[7px] text-[#F0EDE8] focus-visible:outline-none sm:h-[30px] sm:w-[30px]"
                   >
-                    {/* Cursor-origin directional light fill */}
-                    <span
-                      ref={burgerFillRef}
-                      aria-hidden="true"
-                      className="pointer-events-none absolute z-0 rounded-full bg-[#F2EFE9] will-change-transform"
-                      style={{ transform: 'translate(-50%, -50%) scale(0)' }}
-                    />
-
                     {/* Architectural corner reticle ticks aligned symmetrically inside the inner 28/30px frame */}
                     <span
                       aria-hidden="true"
@@ -684,13 +732,13 @@ export default function Navbar({ ready = true }) {
                     />
                     <span
                       aria-hidden="true"
-                      className={`pointer-events-none absolute right-[3px] top-[3px] z-10 h-[4px] w-[4px] border-r border-t border-[#141517]/55 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      className={`pointer-events-none absolute right-[3px] top-[3px] z-10 h-[4px] w-[4px] border-r border-t border-[#F2EFE9]/55 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         burgerHovered ? 'translate-x-0 translate-y-0 opacity-100' : 'translate-x-1 -translate-y-1 opacity-0'
                       }`}
                     />
                     <span
                       aria-hidden="true"
-                      className={`pointer-events-none absolute bottom-[3px] left-[3px] z-10 h-[4px] w-[4px] border-b border-l border-[#141517]/55 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      className={`pointer-events-none absolute bottom-[3px] left-[3px] z-10 h-[4px] w-[4px] border-b border-l border-[#F2EFE9]/55 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         burgerHovered ? 'translate-x-0 translate-y-0 opacity-100' : '-translate-x-1 translate-y-1 opacity-0'
                       }`}
                     />
@@ -702,9 +750,7 @@ export default function Navbar({ ready = true }) {
                     />
                     <span
                       ref={glyphWrapRef}
-                      className={`relative z-10 flex items-center justify-center transition-colors duration-300 will-change-transform ${
-                        burgerHovered ? 'text-[#141517]' : 'text-[#F0EDE8]'
-                      }`}
+                      className="relative z-10 flex items-center justify-center text-[#F0EDE8] will-change-transform"
                     >
                       <AwwwardsMenuGlyph isOpen={menuOpen} isHovered={burgerHovered} />
                     </span>

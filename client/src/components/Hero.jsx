@@ -7,6 +7,7 @@ import DirectionalFlipButton from './DirectionalFlipButton.jsx';
 import PortraitDossier from './PortraitDossier.jsx';
 import TechFrame from './TechFrame.jsx';
 import TechText from './TechText.jsx';
+import WaveFlipText from './WaveFlipText.jsx';
 
 const EMAIL_ADDRESS = 'sakshamorig123@gmail.com';
 
@@ -523,7 +524,25 @@ export default function Hero({ ready = true, bgReady = true }) {
             <p className="whitespace-nowrap font-mono text-[8px] leading-[1.55] font-normal tracking-[0.05em] text-[#ACA7A1] uppercase sm:text-[9.5px] sm:tracking-[0.06em]">
               Based in Nepal &middot; GMT +5:45
               <br />
-              27&deg; 43&apos; N | 85&deg; 19&apos; E
+              <span className="inline-flex items-center justify-end gap-1.5">
+                <a
+                  href="https://github.com/Saksham4sure"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <WaveFlipText text="GitHub" flipClassName="text-[#DC6C57]" />
+                </a>
+                <span aria-hidden="true" className="text-[#ACA7A1]/50">
+                  |
+                </span>
+                <a
+                  href="https://www.instagram.com/aintwiz/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <WaveFlipText text="Instagram" flipClassName="text-[#DC6C57]" />
+                </a>
+              </span>
             </p>
           </div>
         </div>

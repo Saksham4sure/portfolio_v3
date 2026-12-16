@@ -106,6 +106,7 @@ export default function MarqueeSection() {
       });
 
       const onTick = (_time, deltaTime) => {
+        if (!st.isActive) return;
         const dt = Math.min((deltaTime || 16.67) / 1000, 0.05);
         const now = performance.now();
 

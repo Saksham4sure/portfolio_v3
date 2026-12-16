@@ -948,7 +948,7 @@ export default function TechText({
 
     const onPointerMove = (e) => {
       const p = propsRef.current;
-      if (!layout) return;
+      if (!layout || (!isInView && pointer.dragIdx === -1)) return;
       const now = performance.now();
       pointer.lastMoveAt = now;
       markSweepGroupActivity(idleGroup, now);
@@ -1091,6 +1091,14 @@ export default function TechText({
     let wasClearedOffscreen = false;
     let isFloating = false;
     let cachedIntroDone = false;
+    let isInView = true;
+
+    const ensureRunning = () => {
+      if (!rafId && !destroyed) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(drawFrame);
+      }
+    };
 
     const sweepMember = {
       container,
@@ -1143,7 +1151,7 @@ export default function TechText({
     const unregisterSweepMember = registerSweepMember(idleGroup, sweepMember);
 
     function drawFrame(now) {
-      rafId = requestAnimationFrame(drawFrame);
+      rafId = 0;
       if (destroyed || !layout) return;
 
       const p = propsRef.current;
@@ -1156,6 +1164,7 @@ export default function TechText({
           ctx.clearRect(0, 0, layout.cw, layout.ch);
           wasClearedOffscreen = true;
         }
+        rafId = requestAnimationFrame(drawFrame);
         return;
       }
       if (startTime === null) {
@@ -1163,9 +1172,8 @@ export default function TechText({
       }
 
       const containerRect = container.getBoundingClientRect();
-      const canvasRect = canvas.getBoundingClientRect();
-      const originX = containerRect.left - canvasRect.left;
-      const originY = containerRect.top - canvasRect.top;
+      const originX = containerRect.left;
+      const originY = containerRect.top;
 
       let hasMotion = pointer.dragIdx !== -1;
       if (!hasMotion) {
@@ -1194,7 +1202,8 @@ export default function TechText({
 
       if (
         !hasMotion &&
-        (containerRect.bottom < -350 ||
+        (!isInView ||
+          containerRect.bottom < -350 ||
           containerRect.top > layout.ch + 350 ||
           containerRect.right < -350 ||
           containerRect.left > layout.cw + 350)
@@ -1207,8 +1216,10 @@ export default function TechText({
           selBox.accentRgb = null;
           wasClearedOffscreen = true;
         }
+        if (isInView) rafId = requestAnimationFrame(drawFrame);
         return;
       }
+      rafId = requestAnimationFrame(drawFrame);
       wasClearedOffscreen = false;
 
       const dt = Math.min((now - lastTime) / 1000, 0.04);
@@ -1757,6 +1768,26 @@ export default function TechText({
     ro.observe(container);
     ro.observe(measureEl);
 
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const entry = entries[0];
+              if (!entry) return;
+              isInView = entry.isIntersecting;
+              if (isInView) {
+                ensureRunning();
+              } else if (pointer.dragIdx === -1) {
+                pointer.inside = false;
+                pointer.activeIdx = -1;
+                container.removeAttribute('data-cursor');
+              }
+            },
+            { rootMargin: '400px' }
+          )
+        : null;
+    io?.observe(container);
+
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
         if (!destroyed) rebuildLayout();
@@ -1765,7 +1796,7 @@ export default function TechText({
     rebuildLayout();
 
     container.__techTextHasHit = (clientX, clientY) => {
-      if (!layout) return false;
+      if (!layout || !isInView) return false;
       const { x: lx, y: ly } = toLocalCoords(clientX, clientY);
       return findSelectedGlyph(lx, ly) !== -1;
     };
@@ -1779,12 +1810,13 @@ export default function TechText({
     document.addEventListener('mouseout', onPointerLeaveWindow);
     window.addEventListener('blur', onPointerLeaveWindow);
 
-    rafId = requestAnimationFrame(drawFrame);
+    ensureRunning();
 
     return () => {
       destroyed = true;
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      io?.disconnect();
       unregisterSweepMember();
       delete container.__techTextHasHit;
       container.removeAttribute('data-cursor');
