@@ -66,12 +66,17 @@ export const SOCIAL_LINKS = [
   },
 ];
 
-export function SakshamLogo({ className = '' }) {
+export function SakshamLogo({ className = '', interactive = false, active }) {
+  const hasInteractive = interactive || typeof active === 'boolean';
   return (
     <span
       className={`font-display inline-flex items-baseline text-[11px] font-bold tracking-[0.18em] text-[#F2EFE9] uppercase leading-none sm:text-[12px] sm:tracking-[0.22em] ${className}`}
     >
-      <span>SAKSHAM</span>
+      {hasInteractive ? (
+        <WaveFlipText text="SAKSHAM" active={active} flipClassName="text-[#DC6C57]" />
+      ) : (
+        <span>SAKSHAM</span>
+      )}
       <span className="ml-[2px] font-mono text-[8px] font-bold tracking-normal text-[#DC6C57] align-super sm:text-[8.5px]">
         &reg;
       </span>
@@ -369,6 +374,7 @@ export default function Navbar({ ready = true }) {
   const [menuMounted, setMenuMounted] = useState(false);
   const [hoveredMenuItem, setHoveredMenuItem] = useState(null);
   const [burgerHovered, setBurgerHovered] = useState(false);
+  const [logoHovered, setLogoHovered] = useState(false);
 
   const anchorRef = useRef(null);
   const boxRef = useRef(null);
@@ -608,10 +614,14 @@ export default function Navbar({ ready = true }) {
                   scrollTo(0);
                 }
               }}
+              onMouseEnter={() => setLogoHovered(true)}
+              onMouseLeave={() => setLogoHovered(false)}
+              onFocus={() => setLogoHovered(true)}
+              onBlur={() => setLogoHovered(false)}
               aria-label="SAKSHAM® Home"
-              className="transition-opacity duration-200 hover:opacity-80"
+              className="py-1"
             >
-              <SakshamLogo />
+              <SakshamLogo interactive active={logoHovered} />
             </Link>
           </div>
 

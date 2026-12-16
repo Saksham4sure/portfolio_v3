@@ -12,6 +12,7 @@ export default function WaveFlipText({
 }) {
   const containerRef = useRef(null);
   const tweenRef = useRef(null);
+  const didMountRef = useRef(false);
 
   const runWave = (targetAngle, duration, stagger, ease, clearOnZero = false) => {
     const chars = containerRef.current?.querySelectorAll('[data-wave-char]');
@@ -34,10 +35,14 @@ export default function WaveFlipText({
 
   useEffect(() => {
     if (typeof active !== 'boolean') return;
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      if (!active) return;
+    }
     if (active) {
-      runWave(90, 0.44, 0.025, 'power3.inOut');
+      runWave(90, 0.34, 0.02, 'power3.out');
     } else {
-      runWave(0, 0.38, 0.02, 'power3.out', true);
+      runWave(0, 0.3, 0.018, 'power3.out', true);
     }
   }, [active]);
 
@@ -45,8 +50,8 @@ export default function WaveFlipText({
     typeof active === 'boolean'
       ? {}
       : {
-          onMouseEnter: () => runWave(90, 0.44, 0.028, 'power3.inOut'),
-          onMouseLeave: () => runWave(0, 0.38, 0.022, 'power3.out', true),
+          onMouseEnter: () => runWave(90, 0.34, 0.02, 'power3.out'),
+          onMouseLeave: () => runWave(0, 0.3, 0.018, 'power3.out', true),
         };
 
   return (
