@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" fill="none">
+  <defs>
+    <linearGradient id="arc-steel" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#D4D8DF" />
+      <stop offset="28%" stop-color="#8E949E" />
+      <stop offset="52%" stop-color="#E3E7ED" />
+      <stop offset="78%" stop-color="#7A808A" />
+      <stop offset="100%" stop-color="#B8BEC7" />
+    </linearGradient>
+
+    <linearGradient id="arc-copper" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E39B6D" />
+      <stop offset="50%" stop-color="#B86438" />
+      <stop offset="100%" stop-color="#7C3B1C" />
+    </linearGradient>
+
+    <radialGradient id="arc-plasma-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1" />
+      <stop offset="28%" stop-color="#E0F2FE" stop-opacity="0.95" />
+      <stop offset="58%" stop-color="#38BDF8" stop-opacity="0.6" />
+      <stop offset="82%" stop-color="#0284C7" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#0284C7" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="arc-core-disc" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="68%" stop-color="#ECFEFF" />
+      <stop offset="100%" stop-color="#7DD3FC" />
+    </radialGradient>
+
+    <pattern id="arc-mesh" width="3.2" height="3.2" patternUnits="userSpaceOnUse">
+      <path d="M 3.2 0 L 0 0 0 3.2" fill="none" stroke="#94A3B8" stroke-opacity="0.32" stroke-width="0.45" />
+    </pattern>
+
+    <path id="arc-text-top" d="M 22,120 A 98,98 0 1,1 218,120" />
+    <path id="arc-text-bottom" d="M 20,124 A 100,100 0 0,0 220,124" />
+  </defs>
+
+  <circle cx="120" cy="120" r="88" fill="url(#arc-plasma-glow)" />
+
+  <circle cx="120" cy="120" r="100" stroke="url(#arc-steel)" stroke-width="22" />
+  <circle cx="120" cy="120" r="111" stroke="#E2E8F0" stroke-opacity="0.35" stroke-width="0.9" />
+  <circle cx="120" cy="120" r="89" stroke="#0F172A" stroke-opacity="0.7" stroke-width="1.4" />
+
+  <text fill="#1E232A" fill-opacity="0.88" font-family="sans-serif" font-size="8.6" font-weight="600" letter-spacing="1.2">
+    <textPath href="#arc-text-top" startOffset="50%" text-anchor="middle">PROOF THAT TONY STARK</textPath>
+  </text>
+  <text fill="#1E232A" fill-opacity="0.88" font-family="sans-serif" font-size="8.6" font-weight="600" letter-spacing="1.5">
+    <textPath href="#arc-text-bottom" startOffset="50%" text-anchor="middle">HAS A HEART</textPath>
+  </text>
+
+  <circle cx="120" cy="120" r="77" stroke="#0EA5E9" stroke-opacity="0.85" stroke-width="16" />
+  <circle cx="120" cy="120" r="77" stroke="#7DD3FC" stroke-opacity="0.65" stroke-width="7" />
+
+  <!-- Perforated cooling ring with 30 capsule vents -->
+  <circle cx="120" cy="120" r="57" stroke="#22262E" stroke-width="13" />
+  <circle cx="120" cy="120" r="63.5" stroke="#475569" stroke-opacity="0.5" stroke-width="0.8" />
+  <g stroke="#0284C7" stroke-width="0.7" fill="#BAE6FD">
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(0 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(12 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(24 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(36 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(48 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(60 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(72 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(84 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(96 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(108 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(120 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(132 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(144 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(156 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(168 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(180 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(192 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(204 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(216 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(228 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(240 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(252 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(264 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(276 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(288 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(300 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(312 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(324 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(336 120 120)" />
+    <rect x="118.2" y="59.5" width="3.6" height="7.5" rx="1.8" transform="rotate(348 120 120)" />
+  </g>
+
+  <!-- 10 copper coils + gunmetal brackets -->
+  <g id="coil-unit">
+    <rect x="111.5" y="33" width="17" height="18" rx="1.6" fill="url(#arc-copper)" stroke="#4A2210" stroke-width="0.9" />
+    <path d="M112.5 34v16M115 34v16M117.5 34v16M120 34v16M122.5 34v16M125 34v16M127.5 34v16" stroke="#F5C19B" stroke-opacity="0.6" stroke-width="0.85" />
+    <rect x="110.5" y="31.5" width="19" height="2.4" rx="0.8" fill="#2A2F38" />
+    <rect x="110.5" y="49.8" width="19" height="2.4" rx="0.8" fill="#2A2F38" />
+    <g transform="rotate(18 120 120)">
+      <rect x="117.5" y="32" width="5" height="21" rx="1.2" fill="#20242B" stroke="#475569" stroke-opacity="0.55" stroke-width="0.7" />
+      <circle cx="120" cy="34.5" r="1.4" fill="#64748B" />
+      <circle cx="120" cy="50.5" r="1.4" fill="#64748B" />
+    </g>
+  </g>
+  <use href="#coil-unit" transform="rotate(36 120 120)" />
+  <use href="#coil-unit" transform="rotate(72 120 120)" />
+  <use href="#coil-unit" transform="rotate(108 120 120)" />
+  <use href="#coil-unit" transform="rotate(144 120 120)" />
+  <use href="#coil-unit" transform="rotate(180 120 120)" />
+  <use href="#coil-unit" transform="rotate(216 120 120)" />
+  <use href="#coil-unit" transform="rotate(252 120 120)" />
+  <use href="#coil-unit" transform="rotate(288 120 120)" />
+  <use href="#coil-unit" transform="rotate(324 120 120)" />
+
+  <!-- Concentric plasma rings -->
+  <circle cx="120" cy="120" r="44.5" stroke="#E0F2FE" stroke-opacity="0.95" stroke-width="3.2" />
+  <circle cx="120" cy="120" r="38" stroke="#7DD3FC" stroke-opacity="0.95" stroke-width="3.4" />
+  <circle cx="120" cy="120" r="31.5" stroke="#E0F2FE" stroke-opacity="0.95" stroke-width="3" />
+
+  <!-- 3-pronged Mark I Y-frame -->
+  <circle cx="120" cy="120" r="25" stroke="#262B34" stroke-width="4" />
+  <g id="spoke-unit" transform="rotate(60 120 120)">
+    <rect x="115" y="62" width="10" height="34" rx="1.5" fill="#232730" stroke="#64748B" stroke-opacity="0.55" stroke-width="0.8" />
+    <rect x="116.5" y="65" width="7" height="12" rx="1" fill="#181B22" />
+    <circle cx="117.5" cy="68" r="1.1" fill="#94A3B8" />
+    <circle cx="122.5" cy="68" r="1.1" fill="#94A3B8" />
+    <circle cx="117.5" cy="73.5" r="1.1" fill="#94A3B8" />
+    <circle cx="122.5" cy="73.5" r="1.1" fill="#94A3B8" />
+    <circle cx="120" cy="90" r="1.6" fill="#64748B" />
+  </g>
+  <use href="#spoke-unit" transform="rotate(120 120 120)" />
+  <use href="#spoke-unit" transform="rotate(240 120 120)" />
+
+  <!-- Center mesh core -->
+  <circle cx="120" cy="120" r="22" fill="url(#arc-core-disc)" stroke="#334155" stroke-width="2.4" />
+  <circle cx="120" cy="120" r="20.5" fill="url(#arc-mesh)" />
+  <circle cx="120" cy="120" r="20.5" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1.2" />
+</svg>
