@@ -22,6 +22,8 @@ function ArrowUpRight({ className = '' }) {
 export default function DirectionalFlipButton({
   label,
   onClick,
+  type = 'button',
+  disabled = false,
   leadingDot = false,
   showArrow = false,
   variant = 'dark',
@@ -64,14 +66,15 @@ export default function DirectionalFlipButton({
   return (
     <button
       ref={btnRef}
-      type="button"
+      type={type}
+      disabled={disabled}
       onClick={onClick}
       onMouseEnter={handleEnter}
       onMouseLeave={handleLeave}
       onFocus={() => handleEnter(null)}
       onBlur={() => handleLeave(null)}
       aria-label={ariaLabel || label}
-      className={`group isolate relative inline-flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57]/75 ${
+      className={`group isolate relative inline-flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57]/75 disabled:cursor-not-allowed disabled:opacity-60 ${
         isLight
           ? `bg-[#F2EFE9] text-[#141517] ${active ? 'border-[#DC6C57]' : 'border-[#F2EFE9] hover:border-[#DC6C57]/80'}`
           : `bg-[#18191B] text-[#F0EDE8] ${active ? 'border-[#F2EFE9]' : 'border-[#3E3A38] hover:border-[#B8B3AD]/75'}`

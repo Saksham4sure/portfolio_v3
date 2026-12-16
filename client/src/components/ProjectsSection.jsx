@@ -435,6 +435,7 @@ export default function ProjectsSection() {
 
       scrollStartRef.current = st.start;
       updateSegments(st.progress || 0);
+      requestAnimationFrame(() => ScrollTrigger.refresh());
 
       const onResize = () => {
         computeDimensions();
