@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { isSafeHttpUrl } from '../middleware/sanitize.js';
 
 function toSlug(value) {
   return String(value || '')
@@ -7,6 +8,11 @@ function toSlug(value) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
+
+const urlValidator = {
+  validator: (value) => isSafeHttpUrl(value),
+  message: 'URL must use http:// or https://',
+};
 
 const projectSchema = new mongoose.Schema(
   {
@@ -32,25 +38,42 @@ const projectSchema = new mongoose.Schema(
     description: {
       type: String,
       trim: true,
+      maxlength: [5000, 'Description cannot exceed 5000 characters'],
       default: '',
     },
     techStack: {
       type: [String],
       default: [],
+      validate: {
+        validator: (arr) => Array.isArray(arr) && arr.length <= 12,
+        message: 'Tech stack cannot exceed 12 items',
+      },
     },
     liveUrl: {
       type: String,
       trim: true,
+      maxlength: [500, 'Live URL cannot exceed 500 characters'],
       default: '',
+      validate: urlValidator,
     },
     repoUrl: {
       type: String,
       trim: true,
+      maxlength: [500, 'Source URL cannot exceed 500 characters'],
       default: '',
+      validate: urlValidator,
     },
     imageUrl: {
       type: String,
       trim: true,
+      maxlength: [800, 'Image URL cannot exceed 800 characters'],
+      default: '',
+      validate: urlValidator,
+    },
+    imagePublicId: {
+      type: String,
+      trim: true,
+      maxlength: [240, 'Invalid image identifier'],
       default: '',
     },
     featured: {
@@ -60,6 +83,8 @@ const projectSchema = new mongoose.Schema(
     order: {
       type: Number,
       default: 0,
+      min: [-9999, 'Order out of range'],
+      max: [9999, 'Order out of range'],
     },
   },
   {

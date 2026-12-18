@@ -8,6 +8,7 @@ const EMPTY_PROJECT = {
   description: '',
   techStack: '',
   imageUrl: '',
+  imagePublicId: '',
   liveUrl: '',
   repoUrl: '',
   order: 0,
@@ -17,9 +18,12 @@ const EMPTY_PROJECT = {
 const INPUT_CLASS =
   'w-full rounded-lg border border-[#3E3A38] bg-[#141517] px-3.5 py-2.5 text-sm text-[#F2EFE9] placeholder:text-[#8E8983] outline-none transition-colors focus:border-[#DC6C57]';
 
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+
 export default function AdminPage() {
-  const { user, hasUsers, loading, login, register, logout } = useAuth();
-  const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
+  const { user, loading, login, logout, refreshAuth } = useAuth();
+  const [authForm, setAuthForm] = useState({ email: '', password: '' });
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
 
@@ -29,6 +33,17 @@ export default function AdminPage() {
   const [editingId, setEditingId] = useState(null);
   const [panelError, setPanelError] = useState('');
   const [savingProject, setSavingProject] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+
+  const handleApiError = useCallback(
+    (err, fallback) => {
+      if (err?.status === 401) {
+        refreshAuth();
+      }
+      setPanelError(err?.message || fallback);
+    },
+    [refreshAuth]
+  );
 
   const loadDashboardData = useCallback(async () => {
     if (!user || user.role !== 'admin') return;
@@ -41,9 +56,9 @@ export default function AdminPage() {
       setProjects(projRes.projects || []);
       setMessages(msgRes.messages || []);
     } catch (err) {
-      setPanelError(err.message || 'Failed to load dashboard data');
+      handleApiError(err, 'Failed to load dashboard data');
     }
-  }, [user]);
+  }, [user, handleApiError]);
 
   useEffect(() => {
     loadDashboardData();
@@ -54,16 +69,42 @@ export default function AdminPage() {
     setAuthError('');
     setAuthBusy(true);
     try {
-      if (hasUsers) {
-        await login({ email: authForm.email, password: authForm.password });
-      } else {
-        await register(authForm);
-      }
-      setAuthForm({ name: '', email: '', password: '' });
+      await login({ email: authForm.email, password: authForm.password });
+      setAuthForm({ email: '', password: '' });
     } catch (err) {
       setAuthError(err.message || 'Authentication failed');
     } finally {
       setAuthBusy(false);
+    }
+  };
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      setPanelError('Only PNG, JPEG, WebP, or AVIF images are allowed.');
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setPanelError('Image exceeds the 5 MB upload limit.');
+      return;
+    }
+
+    setUploadingImage(true);
+    setPanelError('');
+    try {
+      const uploaded = await api.projects.uploadImage(file);
+      setProjectForm((prev) => ({
+        ...prev,
+        imageUrl: uploaded.imageUrl,
+        imagePublicId: uploaded.imagePublicId || '',
+      }));
+    } catch (err) {
+      handleApiError(err, 'Cloudinary image upload failed');
+    } finally {
+      setUploadingImage(false);
     }
   };
 
@@ -92,7 +133,7 @@ export default function AdminPage() {
       }
       setProjectForm(EMPTY_PROJECT);
     } catch (err) {
-      setPanelError(err.message || 'Failed to save project');
+      handleApiError(err, 'Failed to save project');
     } finally {
       setSavingProject(false);
     }
@@ -107,6 +148,7 @@ export default function AdminPage() {
       description: project.description || '',
       techStack: Array.isArray(project.techStack) ? project.techStack.join(', ') : '',
       imageUrl: project.imageUrl || '',
+      imagePublicId: project.imagePublicId || '',
       liveUrl: project.liveUrl || '',
       repoUrl: project.repoUrl || '',
       order: Number.isFinite(project.order) ? project.order : 0,
@@ -126,7 +168,7 @@ export default function AdminPage() {
       setProjects((prev) => prev.filter((item) => item._id !== id));
       if (editingId === id) handleCancelEdit();
     } catch (err) {
-      setPanelError(err.message || 'Failed to delete project');
+      handleApiError(err, 'Failed to delete project');
     }
   };
 
@@ -135,7 +177,7 @@ export default function AdminPage() {
       const res = await api.contact.markRead(msg._id, !msg.isRead);
       setMessages((prev) => prev.map((item) => (item._id === msg._id ? res.data : item)));
     } catch (err) {
-      setPanelError(err.message || 'Failed to update message');
+      handleApiError(err, 'Failed to update message');
     }
   };
 
@@ -144,7 +186,7 @@ export default function AdminPage() {
       await api.contact.remove(id);
       setMessages((prev) => prev.filter((item) => item._id !== id));
     } catch (err) {
-      setPanelError(err.message || 'Failed to delete message');
+      handleApiError(err, 'Failed to delete message');
     }
   };
 
@@ -161,41 +203,25 @@ export default function AdminPage() {
       <main className="mx-auto max-w-md px-6 pb-20 pt-28">
         <div className="rounded-2xl border border-[#3E3A38] bg-[#191A1D] p-7 sm:p-8">
           <p className="font-mono text-[10px] tracking-[0.18em] text-[#DC6C57] uppercase">
-            JWT + bcrypt Auth
+            Secured Admin Portal &middot; 24h Session
           </p>
           <h1 className="font-display mt-2 text-2xl font-bold tracking-tight text-[#F2EFE9]">
-            {hasUsers ? 'Admin Sign In' : 'Create Initial Admin'}
+            Admin Sign In
           </h1>
           <p className="mt-2 text-xs leading-relaxed text-[#B8B3AD]">
-            {hasUsers
-              ? 'Sign in with your administrator credentials.'
-              : 'No users exist yet. The first account created automatically becomes admin.'}
+            Sign in with your administrator credentials configured in server environment settings.
+            Sessions automatically expire after 24 hours.
           </p>
 
           <form onSubmit={handleAuthSubmit} className="mt-6 space-y-4">
-            {!hasUsers && (
-              <div>
-                <label className="block font-mono text-[10px] tracking-[0.12em] text-[#B8B3AD] uppercase">
-                  Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={authForm.name}
-                  onChange={(e) => setAuthForm((p) => ({ ...p, name: e.target.value }))}
-                  placeholder="Administrator"
-                  className={`mt-1.5 ${INPUT_CLASS}`}
-                />
-              </div>
-            )}
-
             <div>
               <label className="block font-mono text-[10px] tracking-[0.12em] text-[#B8B3AD] uppercase">
-                Email
+                Admin Email
               </label>
               <input
                 type="email"
                 required
+                autoComplete="email"
                 value={authForm.email}
                 onChange={(e) => setAuthForm((p) => ({ ...p, email: e.target.value }))}
                 placeholder="admin@example.com"
@@ -210,10 +236,10 @@ export default function AdminPage() {
               <input
                 type="password"
                 required
-                minLength={8}
+                autoComplete="current-password"
                 value={authForm.password}
                 onChange={(e) => setAuthForm((p) => ({ ...p, password: e.target.value }))}
-                placeholder="Minimum 8 characters"
+                placeholder="Enter admin password"
                 className={`mt-1.5 ${INPUT_CLASS}`}
               />
             </div>
@@ -229,7 +255,7 @@ export default function AdminPage() {
               disabled={authBusy}
               className="w-full cursor-pointer rounded-lg bg-[#DC6C57] py-3 font-mono text-[11px] font-medium tracking-[0.16em] text-[#141517] uppercase transition-opacity hover:opacity-90 disabled:opacity-60"
             >
-              {authBusy ? 'Please wait...' : hasUsers ? 'Sign In' : 'Create Admin Account'}
+              {authBusy ? 'Authenticating...' : 'Sign In'}
             </button>
           </form>
         </div>
@@ -242,7 +268,7 @@ export default function AdminPage() {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#3E3A38] pb-6">
         <div>
           <p className="font-mono text-[10.5px] tracking-[0.18em] text-[#DC6C57] uppercase">
-            Admin Workspace
+            Admin Workspace &middot; 24h HTTP-Only Cookie
           </p>
           <h1 className="font-display mt-1 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:text-3xl">
             Welcome, {user.name}
@@ -322,13 +348,64 @@ export default function AdminPage() {
                 placeholder="Tech stack (comma-separated, e.g. React, GSAP, Node.js)"
                 className={INPUT_CLASS}
               />
-              <input
-                type="url"
-                value={projectForm.imageUrl}
-                onChange={(e) => setProjectForm((p) => ({ ...p, imageUrl: e.target.value }))}
-                placeholder="Preview Image URL (optional)"
-                className={INPUT_CLASS}
-              />
+
+              {/* Cloudinary Image Upload + HTTPS URL */}
+              <div className="space-y-2.5 rounded-xl border border-[#3E3A38] bg-[#141517] p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] tracking-[0.14em] text-[#B8B3AD] uppercase">
+                    Project Preview Media (Cloudinary &middot; Max 5 MB)
+                  </span>
+                  <label className="cursor-pointer rounded-md border border-[#DC6C57]/60 bg-[#DC6C57]/15 px-3 py-1 font-mono text-[10px] tracking-[0.12em] text-[#F2EFE9] uppercase transition-colors hover:bg-[#DC6C57]/25">
+                    {uploadingImage ? 'Uploading...' : 'Upload to Cloudinary'}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/avif"
+                      disabled={uploadingImage}
+                      onChange={handleImageUpload}
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
+
+                <input
+                  type="url"
+                  value={projectForm.imageUrl}
+                  onChange={(e) =>
+                    setProjectForm((p) => ({
+                      ...p,
+                      imageUrl: e.target.value,
+                      imagePublicId: e.target.value ? p.imagePublicId : '',
+                    }))
+                  }
+                  placeholder="https://res.cloudinary.com/... (auto-filled after upload or paste HTTPS URL)"
+                  className={INPUT_CLASS}
+                />
+
+                {projectForm.imageUrl && (
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#191A1D] p-2">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <img
+                        src={projectForm.imageUrl}
+                        alt="Preview"
+                        className="h-12 w-16 shrink-0 rounded object-cover"
+                      />
+                      <span className="truncate font-mono text-[10px] text-[#A6A19B]">
+                        {projectForm.imagePublicId ? 'Cloudinary Asset Ready' : 'External Image URL'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setProjectForm((p) => ({ ...p, imageUrl: '', imagePublicId: '' }))
+                      }
+                      className="shrink-0 cursor-pointer font-mono text-[10px] tracking-[0.12em] text-rose-400 uppercase hover:text-rose-300"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <div className="grid gap-3 sm:grid-cols-2">
                 <input
                   type="url"
@@ -370,7 +447,7 @@ export default function AdminPage() {
 
               <button
                 type="submit"
-                disabled={savingProject}
+                disabled={savingProject || uploadingImage}
                 className="cursor-pointer rounded-lg bg-[#DC6C57] px-5 py-2.5 font-mono text-[11px] font-medium tracking-[0.14em] text-[#141517] uppercase transition-opacity hover:opacity-90 disabled:opacity-60"
               >
                 {savingProject

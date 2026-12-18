@@ -2,13 +2,23 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLenis } from '../context/LenisContext.jsx';
 import { api } from '../lib/api.js';
-import { applyCardTilt, resetCardTilt } from '../lib/cardTilt.js';
+import { applyCardTilt } from '../lib/cardTilt.js';
 import { gsap, ScrollTrigger, useGSAP } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
 import TechFrame from './TechFrame.jsx';
 
 const BAR_HEIGHTS = [32, 46, 38, 56, 48, 68, 84, 62, 74, 92];
 const HEADLINE_WORDS = ['A', 'RECORD', 'OF', 'THINGS', 'BUILT.'];
+
+function safeExternalUrl(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
 
 function ProjectPreviewStage({ project, index }) {
   const stack = project.techStack || [];
@@ -192,9 +202,10 @@ const ProjectCard = memo(function ProjectCard({
     if (!wrapEl) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     gsap.to(wrapEl, {
-      y: isFocused ? -10 : 0,
-      duration: reduced ? 0.01 : isFocused ? 0.65 : 0.78,
+      y: isFocused ? -8 : 0,
+      duration: reduced ? 0.01 : isFocused ? 0.55 : 0.68,
       ease: isFocused ? 'expo.out' : 'power3.out',
+      force3D: false,
       overwrite: 'auto',
     });
   }, [isFocused]);
@@ -204,21 +215,24 @@ const ProjectCard = memo(function ProjectCard({
     if (e.target instanceof Element && e.target.closest('a, button')) return;
     applyCardTilt({
       stage: stageRef.current,
-      inner: innerRef.current,
+      inner: null,
       sheen: sheenRef.current,
       clientX: e.clientX,
       clientY: e.clientY,
       sheenColor: 'rgba(220,108,87,0.16)',
       sheenRadius: 340,
-      duration: 0.6,
-      innerDuration: 0.7,
+      maxTilt: 0,
+      innerOffset: 0,
+      innerScale: 1,
     });
+    if (sheenRef.current) {
+      gsap.to(sheenRef.current, { opacity: 1, duration: 0.3, ease: 'power2.out', overwrite: 'auto' });
+    }
   };
 
   const resetCard = useCallback(() => {
-    resetCardTilt(stageRef.current, innerRef.current, 0.85, 0.9);
     if (sheenRef.current) {
-      gsap.to(sheenRef.current, { opacity: 0, duration: 0.45, ease: 'power2.out' });
+      gsap.to(sheenRef.current, { opacity: 0, duration: 0.45, ease: 'power2.out', overwrite: 'auto' });
     }
   }, []);
 
@@ -266,7 +280,7 @@ const ProjectCard = memo(function ProjectCard({
             ref={stageRef}
             onPointerMove={handleCardMove}
             onPointerLeave={resetCard}
-            className={`relative grid w-full overflow-hidden rounded-2xl border bg-[#191A1D] transition-[border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform md:min-h-[clamp(350px,46dvh,450px)] md:grid-cols-[1fr_1.22fr] ${
+            className={`relative grid w-full overflow-hidden rounded-2xl border bg-[#191A1D] transition-[border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] md:min-h-[clamp(350px,46dvh,450px)] md:grid-cols-[1fr_1.22fr] ${
               isFocused
                 ? 'border-[#F2EFE9]/55 shadow-[0_22px_48px_rgba(0,0,0,0.58)]'
                 : 'border-[#3E3A38] shadow-[0_14px_30px_rgba(0,0,0,0.38)]'
@@ -279,10 +293,10 @@ const ProjectCard = memo(function ProjectCard({
               className="pointer-events-none absolute inset-0 z-20 opacity-0 mix-blend-screen"
             />
 
-            {/* Left Content Column (subtle inner parallax matching SkillsSection) */}
+            {/* Left Content Column kept free of 3D tilt/scale transforms so text stays sharp */}
             <div
               ref={innerRef}
-              className="relative z-10 flex flex-col justify-between p-5 will-change-transform sm:p-7 lg:p-8"
+              className="relative z-10 flex flex-col justify-between p-5 sm:p-7 lg:p-8"
             >
               <div>
                 <span className="block overflow-hidden">
@@ -413,13 +427,14 @@ function animateCardReveal(cardEl, delay = 0, onReadyForParallax) {
     opacity: 1,
     duration: 0.72,
     ease: 'power3.out',
+    clearProps: 'transform',
   });
 
   if (numEl) {
-    tl.to(numEl, { y: 0, opacity: 1, duration: 0.6, ease: 'power3.out' }, 0.06);
+    tl.to(numEl, { y: 0, opacity: 1, duration: 0.6, ease: 'power3.out', clearProps: 'transform' }, 0.06);
   }
   if (leftBody) {
-    tl.to(leftBody, { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out' }, 0.1);
+    tl.to(leftBody, { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out', clearProps: 'transform' }, 0.1);
   }
   if (summaryWords.length) {
     tl.to(summaryWords, { opacity: 1, duration: 0.45, stagger: 0.025, ease: 'power2.out' }, 0.18);
@@ -849,10 +864,12 @@ export default function ProjectsSection() {
   };
 
   const handleViewLive = useCallback((project) => {
-    if (project.liveUrl) {
-      window.open(project.liveUrl, '_blank', 'noopener,noreferrer');
-    } else if (project.repoUrl) {
-      window.open(project.repoUrl, '_blank', 'noopener,noreferrer');
+    const liveHref = safeExternalUrl(project.liveUrl);
+    const repoHref = safeExternalUrl(project.repoUrl);
+    if (liveHref) {
+      window.open(liveHref, '_blank', 'noopener,noreferrer');
+    } else if (repoHref) {
+      window.open(repoHref, '_blank', 'noopener,noreferrer');
     } else {
       setSelectedProject(project);
     }
@@ -1153,22 +1170,26 @@ export default function ProjectsSection() {
             )}
 
             <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-white/[0.08] pt-5">
-              {selectedProject.liveUrl && (
+              {safeExternalUrl(selectedProject.liveUrl) && (
                 <DirectionalFlipButton
                   label="View Live"
                   showArrow
                   variant="light"
-                  onClick={() => window.open(selectedProject.liveUrl, '_blank', 'noopener,noreferrer')}
+                  onClick={() =>
+                    window.open(safeExternalUrl(selectedProject.liveUrl), '_blank', 'noopener,noreferrer')
+                  }
                   className="h-[34px] px-4"
                   textClassName="text-[11.5px] font-medium"
                 />
               )}
-              {selectedProject.repoUrl && (
+              {safeExternalUrl(selectedProject.repoUrl) && (
                 <DirectionalFlipButton
                   label="Source Code"
                   showArrow
                   variant="dark"
-                  onClick={() => window.open(selectedProject.repoUrl, '_blank', 'noopener,noreferrer')}
+                  onClick={() =>
+                    window.open(safeExternalUrl(selectedProject.repoUrl), '_blank', 'noopener,noreferrer')
+                  }
                   className="h-[34px] px-4"
                   textClassName="text-[11.5px] font-normal"
                 />

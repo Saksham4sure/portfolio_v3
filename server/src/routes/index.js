@@ -8,6 +8,7 @@ const router = Router();
 
 router.get('/health', (_req, res) => {
   const dbReady = mongoose.connection.readyState === 1;
+  res.set('Cache-Control', 'no-store');
   res.status(dbReady ? 200 : 503).json({
     success: dbReady,
     status: dbReady ? 'ok' : 'degraded',

@@ -7,12 +7,13 @@ import {
   updateMessageStatus,
 } from '../controllers/contactController.js';
 import { protect, requireAdmin } from '../middleware/auth.js';
+import { validateObjectId } from '../middleware/sanitize.js';
 
 const router = Router();
 
 const contactLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  max: 8,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: {
@@ -23,7 +24,7 @@ const contactLimiter = rateLimit({
 
 router.post('/', contactLimiter, submitMessage);
 router.get('/', protect, requireAdmin, getMessages);
-router.patch('/:id', protect, requireAdmin, updateMessageStatus);
-router.delete('/:id', protect, requireAdmin, deleteMessage);
+router.patch('/:id', protect, requireAdmin, validateObjectId, updateMessageStatus);
+router.delete('/:id', protect, requireAdmin, validateObjectId, deleteMessage);
 
 export default router;

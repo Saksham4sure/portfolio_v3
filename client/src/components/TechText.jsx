@@ -1282,8 +1282,7 @@ export default function TechText({
       }
 
       if (!hasMotion && !isInView) {
-        drewCleanStatic = false;
-        if (!wasClearedOffscreen) {
+        if (!p.ready && !wasClearedOffscreen) {
           ctx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
           ctx.clearRect(0, 0, isFixedCanvas ? layout.vw : layout.cw, isFixedCanvas ? layout.vh : layout.ch);
           selBox.alpha = 0;
@@ -1296,9 +1295,9 @@ export default function TechText({
 
       rafId = requestAnimationFrame(drawFrame);
 
-      // While scrolling smoothly with absolute local canvas, pause ambient idle redraws for 60fps scroll
+      // Pause redundant ambient idle redraws during active scrolling only once static frame is painted
       const isAmbientIdle = !pointer.inside && !hasMotion && cachedIntroDone;
-      if (isAmbientIdle && (now < scrollingUntil || now - lastDrawAt < 45)) {
+      if (isAmbientIdle && drewCleanStatic && !wasClearedOffscreen && (now < scrollingUntil || now - lastDrawAt < 45)) {
         return;
       }
       lastDrawAt = now;
@@ -1937,7 +1936,7 @@ export default function TechText({
                 setSelectionOwner(container, false);
               }
             },
-            { rootMargin: '40px' }
+            { rootMargin: '320px' }
           )
         : null;
     io?.observe(container);

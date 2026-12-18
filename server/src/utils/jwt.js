@@ -1,39 +1,58 @@
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const ONE_DAY_MS = env.cookieMaxAgeMs;
+const TOKEN_ISSUER = 'portfolio-v3-api';
+const TOKEN_AUDIENCE = 'portfolio-v3-admin';
 
 export function signToken(payload) {
   return jwt.sign(payload, env.jwtSecret, {
-    expiresIn: env.jwtExpiresIn,
+    algorithm: 'HS256',
+    expiresIn: '24h',
+    issuer: TOKEN_ISSUER,
+    audience: TOKEN_AUDIENCE,
   });
 }
 
 export function verifyToken(token) {
-  return jwt.verify(token, env.jwtSecret);
+  return jwt.verify(token, env.jwtSecret, {
+    algorithms: ['HS256'],
+    issuer: TOKEN_ISSUER,
+    audience: TOKEN_AUDIENCE,
+  });
 }
 
 export function getAuthCookieOptions() {
   return {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: env.isProd,
-    maxAge: SEVEN_DAYS_MS,
+    sameSite: env.cookieSameSite,
+    secure: env.isProd || env.cookieSameSite === 'none',
+    maxAge: ONE_DAY_MS,
     path: '/',
   };
 }
 
+export function getClearCookieOptions() {
+  const { maxAge: _maxAge, ...rest } = getAuthCookieOptions();
+  return rest;
+}
+
 export function sendAuthResponse(res, user, statusCode = 200) {
   const token = signToken({
-    sub: user._id.toString(),
-    role: user.role,
+    sub: 'admin',
+    email: env.adminEmail,
+    name: env.adminName,
+    role: 'admin',
+    credVersion: env.adminCredVersion,
   });
 
   res.cookie('token', token, getAuthCookieOptions());
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
 
   res.status(statusCode).json({
     success: true,
-    token,
-    user: user.toJSON(),
+    user,
+    expiresIn: '24h',
+    expiresAt: new Date(Date.now() + ONE_DAY_MS).toISOString(),
   });
 }

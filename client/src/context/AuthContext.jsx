@@ -5,26 +5,15 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [hasUsers, setHasUsers] = useState(true);
   const [loading, setLoading] = useState(true);
 
   const refreshAuth = useCallback(async () => {
     setLoading(true);
     try {
-      const [statusRes, meRes] = await Promise.allSettled([
-        api.auth.status(),
-        api.auth.me(),
-      ]);
-
-      if (statusRes.status === 'fulfilled') {
-        setHasUsers(Boolean(statusRes.value.hasUsers));
-      }
-
-      if (meRes.status === 'fulfilled') {
-        setUser(meRes.value.user);
-      } else {
-        setUser(null);
-      }
+      const meRes = await api.auth.me();
+      setUser(meRes.user || null);
+    } catch {
+      setUser(null);
     } finally {
       setLoading(false);
     }
@@ -36,31 +25,24 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (credentials) => {
     const data = await api.auth.login(credentials);
-    setUser(data.user);
-    setHasUsers(true);
-    return data.user;
-  }, []);
-
-  const register = useCallback(async (payload) => {
-    const data = await api.auth.register(payload);
-    setUser(data.user);
-    setHasUsers(true);
+    setUser(data.user || null);
     return data.user;
   }, []);
 
   const logout = useCallback(async () => {
-    await api.auth.logout();
-    setUser(null);
+    try {
+      await api.auth.logout();
+    } finally {
+      setUser(null);
+    }
   }, []);
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        hasUsers,
         loading,
         login,
-        register,
         logout,
         refreshAuth,
       }}

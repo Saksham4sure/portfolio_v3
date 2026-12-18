@@ -66,6 +66,11 @@ export default function Footer() {
   const pointerRafRef = useRef(0);
   const pointerRef = useRef({ x: 0, y: 0, inside: false });
   const copyTimerRef = useRef(null);
+  const emailBtnRef = useRef(null);
+  const emailWaveRef = useRef(null);
+  const emailProgressRef = useRef(null);
+  const copyCheckPathRef = useRef(null);
+  const copyTlRef = useRef(null);
 
   const { scrollTo } = useLenis();
   const location = useLocation();
@@ -83,6 +88,7 @@ export default function Footer() {
       clearInterval(timer);
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       if (pointerRafRef.current) cancelAnimationFrame(pointerRafRef.current);
+      copyTlRef.current?.kill();
     };
   }, []);
 
@@ -331,12 +337,89 @@ export default function Footer() {
     scrollTo(target === '#hero' ? 0 : target, { offset: 0 });
   };
 
-  const handleCopyEmail = async () => {
+  const handleCopyEmail = async (e) => {
+    const btn = emailBtnRef.current;
+    const wave = emailWaveRef.current;
+    const progress = emailProgressRef.current;
+    const checkPath = copyCheckPathRef.current;
+
+    let clickX = 0;
+    let clickY = 0;
+    let diameter = 320;
+    if (btn) {
+      const rect = btn.getBoundingClientRect();
+      const hasCoords = e && (e.clientX || e.clientY);
+      clickX = hasCoords ? e.clientX - rect.left : rect.width * 0.5;
+      clickY = hasCoords ? e.clientY - rect.top : rect.height * 0.5;
+      const distX = Math.max(clickX, rect.width - clickX);
+      const distY = Math.max(clickY, rect.height - clickY);
+      diameter = Math.ceil(Math.hypot(distX, distY) * 2.1);
+    }
+
     const ok = await copyEmail(EMAIL_ADDRESS);
     if (!ok) return;
+
     setCopied(true);
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = setTimeout(() => setCopied(false), 1800);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 1850);
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    copyTlRef.current?.kill();
+
+    if (reduced) {
+      if (progress) gsap.set(progress, { scaleX: 0, opacity: 0 });
+      if (checkPath) gsap.set(checkPath, { strokeDashoffset: 0 });
+      return;
+    }
+
+    const tl = gsap.timeline({ defaults: { force3D: true } });
+    if (wave) {
+      tl.fromTo(
+        wave,
+        {
+          left: clickX,
+          top: clickY,
+          width: diameter,
+          height: diameter,
+          xPercent: -50,
+          yPercent: -50,
+          scale: 0.05,
+          opacity: 0.55,
+        },
+        {
+          scale: 1,
+          opacity: 0,
+          duration: 0.72,
+          ease: 'power3.out',
+        },
+        0
+      );
+    }
+    if (btn) {
+      tl.fromTo(
+        btn,
+        { scale: 0.985 },
+        { scale: 1, duration: 0.42, ease: 'back.out(2)' },
+        0
+      );
+    }
+    if (checkPath) {
+      tl.fromTo(
+        checkPath,
+        { strokeDasharray: 24, strokeDashoffset: 24 },
+        { strokeDashoffset: 0, duration: 0.36, ease: 'power3.out' },
+        0.08
+      );
+    }
+    if (progress) {
+      tl.fromTo(
+        progress,
+        { scaleX: 1, opacity: 1, transformOrigin: '0% 50%' },
+        { scaleX: 0, duration: 1.8, ease: 'none' },
+        0.04
+      ).to(progress, { opacity: 0, duration: 0.2 }, 1.82);
+    }
+    copyTlRef.current = tl;
   };
 
   return (
@@ -391,7 +474,7 @@ export default function Footer() {
               />
               <div data-footer-brand className="gsap-pre-hide">
                 <p className="font-mono text-[10px] tracking-[0.18em] text-[#DC6C57] uppercase">
-                  Portfolio Edition 03
+                  Hola, I&apos;m
                 </p>
                 <p className="font-display text-lg font-bold tracking-tight text-[#F2EFE9]">
                   Saksham Shrestha
@@ -443,19 +526,96 @@ export default function Footer() {
             </p>
 
             <button
+              ref={emailBtnRef}
               type="button"
               data-footer-email
               onClick={handleCopyEmail}
-              className="gsap-pre-hide group relative mt-4 flex w-full cursor-pointer items-center justify-between gap-3 overflow-hidden rounded-xl border border-[#3E3A38] bg-[#18191B] px-4 py-3 text-left transition-colors duration-200 hover:border-[#DC6C57]/75"
+              aria-label={copied ? `${EMAIL_ADDRESS} copied to clipboard` : `Copy email ${EMAIL_ADDRESS}`}
+              className={`gsap-pre-hide group relative mt-4 flex w-full cursor-pointer items-center justify-between gap-3 overflow-hidden rounded-xl border px-4 py-3 text-left transition-[border-color,background-color,box-shadow] duration-300 ${
+                copied
+                  ? 'border-[#DC6C57]/90 bg-[#DC6C57]/[0.12] shadow-[0_0_28px_rgba(220,108,87,0.18)]'
+                  : 'border-[#3E3A38] bg-[#18191B] hover:border-[#DC6C57]/75 hover:bg-[#1C1D21]'
+              }`}
             >
+              {/* Initial scroll entrance scan line */}
               <span
                 data-footer-scan
                 aria-hidden="true"
                 className="gsap-pre-hide gsap-pre-scale-x pointer-events-none absolute inset-x-0 top-0 h-[1.5px] origin-left bg-gradient-to-r from-[#DC6C57] via-[#E68875] to-transparent"
               />
-              <span className="truncate font-mono text-xs text-[#F2EFE9]">{EMAIL_ADDRESS}</span>
-              <span className="shrink-0 font-mono text-[10px] tracking-[0.14em] text-[#DC6C57] uppercase">
-                {copied ? 'COPIED ✓' : 'COPY'}
+              {/* Click-origin radial pulse wave */}
+              <span
+                ref={emailWaveRef}
+                aria-hidden="true"
+                style={{ opacity: 0 }}
+                className="pointer-events-none absolute rounded-full bg-[radial-gradient(circle,rgba(220,108,87,0.45)_0%,rgba(230,136,117,0.18)_45%,transparent_72%)] will-change-transform"
+              />
+              {/* Bottom 1.8s copied state countdown hairline */}
+              <span
+                ref={emailProgressRef}
+                aria-hidden="true"
+                style={{ opacity: 0 }}
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-[#DC6C57] via-[#E68875] to-[#F2EFE9] will-change-transform"
+              />
+
+              {/* Slot-machine email -> COPIED CONFIRMATION swap */}
+              <span className="relative z-10 block h-4 min-w-0 flex-1 overflow-hidden">
+                <span
+                  className={`block truncate font-mono text-xs leading-4 text-[#F2EFE9] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    copied ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'
+                  }`}
+                >
+                  {EMAIL_ADDRESS}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-0 flex items-center gap-1.5 font-mono text-[10.5px] leading-4 tracking-[0.12em] text-[#F2EFE9] uppercase transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    copied ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
+                  }`}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#DC6C57]" />
+                  <span>Copied To Clipboard</span>
+                </span>
+              </span>
+
+              {/* Right animated copy -> stroke-drawn check badge */}
+              <span className="relative z-10 flex shrink-0 items-center gap-1.5 font-mono text-[10px] tracking-[0.14em] text-[#DC6C57] uppercase">
+                <span className="relative flex h-4 w-4 items-center justify-center">
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-hidden="true"
+                    className={`h-3.5 w-3.5 transition-all duration-200 ${
+                      copied ? 'scale-50 opacity-0' : 'scale-100 opacity-100 group-hover:translate-x-[1px] group-hover:-translate-y-[1px]'
+                    }`}
+                  >
+                    <rect x="5" y="5" width="8.5" height="8.5" rx="1.5" stroke="currentColor" strokeWidth="1.3" />
+                    <path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2H3.5A1.5 1.5 0 0 0 2 3.5V9.5A1.5 1.5 0 0 0 3.5 11H5" stroke="currentColor" strokeWidth="1.3" />
+                  </svg>
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-hidden="true"
+                    className={`absolute h-3.5 w-3.5 text-[#F2EFE9] transition-all duration-200 ${
+                      copied ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
+                    }`}
+                  >
+                    <path
+                      ref={copyCheckPathRef}
+                      d="M3.2 8.4L6.4 11.4L12.8 4.8"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+                <span className={`transition-colors duration-200 ${copied ? 'text-[#F2EFE9]' : 'text-[#DC6C57]'}`}>
+                  {copied ? 'Copied' : 'Copy'}
+                </span>
+              </span>
+              <span className="sr-only" aria-live="polite">
+                {copied ? `${EMAIL_ADDRESS} copied to clipboard` : ''}
               </span>
             </button>
 
@@ -531,9 +691,9 @@ export default function Footer() {
             data-footer-colophon-left
             className="gsap-pre-hide flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[10px] tracking-[0.12em] text-[#8E8983] uppercase"
           >
-            <span>SAKSHAM&reg; {new Date().getFullYear()} &mdash; All Rights Reserved.</span>
+            <span>SAKSHAM&reg; {new Date().getFullYear()}</span>
             <span className="hidden text-white/20 sm:inline">|</span>
-            <span>27&deg; 43&apos; N &middot; 85&deg; 19&apos; E</span>
+            <span>AI IS MY OTHER HALF</span>
           </div>
 
           <div data-footer-colophon-right className="gsap-pre-hide">

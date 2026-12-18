@@ -1,55 +1,30 @@
-# Portfolio v3
+# Hi, I'm Saksham Shrestha (`SAKSHAM®`)
 
-Full-stack portfolio project built with:
+I'm an independent creative developer based in **Kathmandu, Nepal** (`GMT +5:45`), focused on the intersection of design, technology, and interaction.
 
-- **Frontend:** React, Vite, Tailwind CSS, GSAP (`ScrollTrigger`, `@gsap/react`), Lenis
-- **Backend:** Node.js, Express
-- **Database:** MongoDB with Mongoose
-- **Authentication & Security:** JWT (`httpOnly` cookies + Bearer token support), `bcrypt`, Helmet, CORS, rate limiting
+I enjoy turning ambitious ideas into digital experiences that don't just look good, but feel intuitive, immersive, and memorable — from expressive motion-choreographed interfaces to resilient full-stack applications.
 
-## Structure
+I'm constantly experimenting with motion, emerging technologies, and new ways of building for the web. AI is part of my creative workflow — as my footer puts it, **AI IS MY OTHER HALF** — alongside curiosity, experimentation, and a questionable number of browser tabs.
 
-- `client/` — React + Vite + Tailwind + GSAP + Lenis frontend
-- `server/` — Express + Mongoose + JWT + bcrypt REST API
+---
 
-## Getting Started
+## What I Work On
 
-1. **Install dependencies** (already installed if setup completed):
-   ```bash
-   npm run install:all
-   ```
+- **UI / UX Design & Interaction:** Clean, thoughtful digital experiences shaped by clarity, aesthetic balance, and motion choreography (`Figma`, `GSAP`, `Lenis`)
+- **Frontend Engineering:** High-FPS interactive interfaces (`React`, `Vite`, `Tailwind CSS`, `TypeScript`, `JavaScript`)
+- **Backend & Full-Stack Systems:** Scalable APIs, authentication, databases, and cloud media architecture (`Node.js`, `Express`, `MongoDB`, `Mongoose`, `PostgreSQL`, `Redis`, `Cloudinary`, `Python`, `Java`)
+- **Open For:** Websites, Web Apps, E-commerce Stores, and Full-Stack Products
 
-2. **Configure environment variables:**
-   - Copy `server/.env.example` to `server/.env` and set `MONGODB_URI` and a strong `JWT_SECRET`.
-   - (Optional) Copy `client/.env.example` to `client/.env` if deploying frontend and backend on separate origins.
+---
 
-3. **Seed starter portfolio projects (optional):**
-   ```bash
-   npm run seed
-   ```
+## Connect With Me
 
-4. **Run both frontend and backend in development:**
-   ```bash
-   npm run dev
-   ```
-   - Frontend: `http://localhost:5173`
-   - Backend API: `http://localhost:5000/api`
-   - Admin dashboard: `http://localhost:5173/admin` (the first registered account automatically receives the `admin` role)
+- **Email:** [sakshamorig123@gmail.com](mailto:sakshamorig123@gmail.com)
+- **GitHub:** [github.com/Saksham4sure](https://github.com/Saksham4sure)
+- **LinkedIn:** [linkedin.com/in/sakshamjsdev](https://www.linkedin.com/in/sakshamjsdev/)
+- **Instagram:** [instagram.com/aintwiz](https://www.instagram.com/aintwiz/)
+- **Facebook:** [facebook.com/sakshamizhero](https://www.facebook.com/sakshamizhero)
 
-## API Endpoints
+---
 
-- `GET /api/health` — API & MongoDB connection health
-- `GET /api/auth/status` — Check whether an initial admin user exists
-- `POST /api/auth/register` — Register initial admin user
-- `POST /api/auth/login` — Authenticate and receive JWT cookie/token
-- `POST /api/auth/logout` — Clear auth cookie
-- `GET /api/auth/me` — Get current authenticated user
-- `GET /api/projects` — List projects (`?featured=true` optional)
-- `GET /api/projects/:slug` — Get project by slug
-- `POST /api/projects` — Create project (admin)
-- `PATCH /api/projects/:id` — Update project (admin)
-- `DELETE /api/projects/:id` — Delete project (admin)
-- `POST /api/contact` — Submit contact message (public)
-- `GET /api/contact` — List contact messages (admin)
-- `PATCH /api/contact/:id` — Update message read status (admin)
-- `DELETE /api/contact/:id` — Delete message (admin)
+*Status: **Available** · Say Hello Anytime*

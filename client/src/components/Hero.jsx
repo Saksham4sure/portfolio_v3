@@ -3,7 +3,7 @@ import sakshamJpg from '../assets/saksham.jpg';
 import sakshamWebp from '../assets/saksham.webp';
 import { useLenis } from '../context/LenisContext.jsx';
 import { applyCardTilt, resetCardTilt } from '../lib/cardTilt.js';
-import { gsap, useGSAP } from '../lib/gsap.js';
+import { gsap, ScrollTrigger, useGSAP } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
 import PortraitDossier from './PortraitDossier.jsx';
 import TechFrame from './TechFrame.jsx';
@@ -89,6 +89,9 @@ export default function Hero({ ready = true, bgReady = true }) {
   const [isTouchFocused, setIsTouchFocused] = useState(false);
   const [isEmailHovered, setIsEmailHovered] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [techEntered, setTechEntered] = useState(true);
+
+  const headlineReady = ready && techEntered;
 
   const isImageFocused = isFrameHovered || isTouchFocused;
   const isCardElevated = isImageFocused || isEmailHovered;
@@ -118,6 +121,26 @@ export default function Hero({ ready = true, bgReady = true }) {
     return () => window.removeEventListener('pointerdown', onOutsidePointerDown);
   }, [isTouchFocused]);
 
+  useEffect(() => {
+    const heroEl = heroRef.current;
+    if (!heroEl) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setTechEntered(true);
+      return undefined;
+    }
+
+    const trigger = ScrollTrigger.create({
+      trigger: heroEl,
+      start: 'top bottom',
+      end: 'bottom -20px',
+      invalidateOnRefresh: true,
+      onLeave: () => setTechEntered(false),
+      onEnterBack: () => setTechEntered(true),
+    });
+
+    return () => trigger.kill();
+  }, []);
+
   useGSAP(
     () => {
       const bgLayer = bgLayerRef.current;
@@ -142,6 +165,26 @@ export default function Hero({ ready = true, bgReady = true }) {
     },
     { scope: heroRef, dependencies: [bgReady] }
   );
+
+  useEffect(() => {
+    const heroEl = heroRef.current;
+    if (!heroEl) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setTechEntered(true);
+      return undefined;
+    }
+
+    const trigger = ScrollTrigger.create({
+      trigger: heroEl,
+      start: 'top bottom',
+      end: 'bottom -20px',
+      invalidateOnRefresh: true,
+      onLeave: () => setTechEntered(false),
+      onEnterBack: () => setTechEntered(true),
+    });
+
+    return () => trigger.kill();
+  }, []);
 
   useGSAP(
     () => {
@@ -467,7 +510,7 @@ export default function Hero({ ready = true, bgReady = true }) {
                 clickKick
                 intro="metrics"
                 introDuration={0.52}
-                ready={ready}
+                ready={headlineReady}
                 guides={false}
                 sweep
                 sweepGroup="hero-headline"
@@ -510,7 +553,7 @@ export default function Hero({ ready = true, bgReady = true }) {
                 clickKick
                 intro="metrics"
                 introDuration={0.56}
-                ready={ready}
+                ready={headlineReady}
                 guides={false}
                 sweep
                 sweepGroup="hero-headline"

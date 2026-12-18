@@ -75,6 +75,8 @@ export default function WaveFlipText({
         },
       };
 
+  const chars = Array.from(text);
+
   return (
     <span
       ref={containerRef}
@@ -85,49 +87,49 @@ export default function WaveFlipText({
       <span className="sr-only">{text}</span>
       <span
         aria-hidden="true"
-        className={`inline-block leading-[1.2] ${is3D ? 'opacity-0' : ''}`}
+        className={`inline-flex items-center whitespace-pre leading-[1.2] ${
+          is3D ? '[perspective:420px]' : ''
+        }`}
       >
-        {text}
-      </span>
-
-      {is3D && (
         <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 inline-flex items-center [perspective:420px]"
+          className={`inline-flex items-center whitespace-pre ${
+            is3D ? '[transform-style:preserve-3d]' : ''
+          }`}
+          style={is3D ? { transform: 'translateZ(-0.5em)' } : undefined}
         >
-          <span
-            className="inline-flex items-center [transform-style:preserve-3d]"
-            style={{ transform: 'translateZ(-0.5em)' }}
-          >
-            {Array.from(text).map((char, idx) =>
-              char === ' ' ? (
-                <span key={idx} className="inline-block w-[0.28em]">
-                  &nbsp;
-                </span>
-              ) : (
+          {chars.map((char, idx) =>
+            char === ' ' ? (
+              <span key={idx} className="inline-block leading-[1.2]">
+                {'\u00A0'}
+              </span>
+            ) : !is3D ? (
+              <span key={idx} className="inline-block leading-[1.2]">
+                {char}
+              </span>
+            ) : (
+              <span
+                key={idx}
+                data-wave-char
+                className="relative inline-block [transform-style:preserve-3d]"
+              >
+                <span className="invisible block leading-[1.2]">{char}</span>
                 <span
-                  key={idx}
-                  data-wave-char
-                  className="relative inline-block [transform-style:preserve-3d]"
+                  className="absolute inset-0 block leading-[1.2] [backface-visibility:hidden]"
+                  style={{ transform: 'translateZ(0.5em)' }}
                 >
-                  <span
-                    className="block leading-[1.2] [backface-visibility:hidden]"
-                    style={{ transform: 'translateZ(0.5em)' }}
-                  >
-                    {char}
-                  </span>
-                  <span
-                    className={`absolute inset-0 flex items-center justify-center leading-[1.2] [backface-visibility:hidden] ${flipClassName}`}
-                    style={{ transform: 'rotateX(-90deg) translateZ(0.5em)' }}
-                  >
-                    {char}
-                  </span>
+                  {char}
                 </span>
-              )
-            )}
-          </span>
+                <span
+                  className={`absolute inset-0 block leading-[1.2] [backface-visibility:hidden] ${flipClassName}`}
+                  style={{ transform: 'rotateX(-90deg) translateZ(0.5em)' }}
+                >
+                  {char}
+                </span>
+              </span>
+            )
+          )}
         </span>
-      )}
+      </span>
     </span>
   );
 }

@@ -1,25 +1,111 @@
+import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { env } from './config/env.js';
-import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { AppError, errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { sanitizeRequest } from './middleware/sanitize.js';
 import apiRoutes from './routes/index.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const clientDistDir = path.resolve(__dirname, '../../client/dist');
+const clientIndexPath = path.join(clientDistDir, 'index.html');
 
 const app = express();
 
-app.use(helmet());
+app.disable('x-powered-by');
+app.set('trust proxy', env.trustProxy);
+
+const hasLocalOrigin = env.allowedOrigins.some((origin) => origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1'));
+
 app.use(
-  cors({
-    origin: env.clientUrl,
-    credentials: true,
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com', 'https:'],
+        connectSrc: ["'self'", ...env.allowedOrigins],
+        frameAncestors: ["'none'"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        upgradeInsecureRequests: env.isProd && !hasLocalOrigin ? [] : null,
+      },
+    },
+    frameguard: { action: 'deny' },
+    crossOriginEmbedderPolicy: false,
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+    hsts: env.isProd && !hasLocalOrigin ? { maxAge: 31536000, includeSubDomains: true, preload: true } : false,
   })
 );
-app.use(express.json({ limit: '100kb' }));
-app.use(express.urlencoded({ extended: true, limit: '100kb' }));
-app.use(cookieParser());
 
-app.use('/api', apiRoutes);
+app.use(compression());
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || env.allowedOrigins.includes(origin.replace(/\/+$/, ''))) {
+        callback(null, true);
+        return;
+      }
+      callback(new AppError('Origin not allowed by CORS', 403));
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  })
+);
+
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 150,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Rate limit exceeded. Please slow down briefly.',
+  },
+});
+
+app.use(express.json({ limit: '50kb' }));
+app.use(express.urlencoded({ extended: false, limit: '50kb' }));
+app.use(cookieParser());
+app.use(sanitizeRequest);
+
+app.use('/api', apiLimiter, apiRoutes);
+
+if (env.isProd && env.serveClient && fs.existsSync(clientIndexPath)) {
+  app.use(
+    '/assets',
+    express.static(path.join(clientDistDir, 'assets'), {
+      maxAge: '365d',
+      immutable: true,
+    })
+  );
+  app.use(
+    express.static(clientDistDir, {
+      index: false,
+      maxAge: '1h',
+    })
+  );
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api')) {
+      next();
+      return;
+    }
+    res.set('Cache-Control', 'no-cache');
+    res.sendFile(clientIndexPath);
+  });
+}
 
 app.use(notFoundHandler);
 app.use(errorHandler);

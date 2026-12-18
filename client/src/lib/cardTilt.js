@@ -69,8 +69,11 @@ export function applyCardTilt({
   sheenRadius = 220,
   duration = 0.55,
   innerDuration = 0.65,
+  maxTilt = 9,
+  innerOffset = 10,
+  innerScale = 1.06,
 }) {
-  if (!stage || !inner) return;
+  if (!stage) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   const { x, y, w, h } = getLocalPoint(stage, clientX, clientY);
@@ -79,22 +82,26 @@ export function applyCardTilt({
   const nx = Math.max(-0.5, Math.min(0.5, x / w - 0.5));
   const ny = Math.max(-0.5, Math.min(0.5, y / h - 0.5));
 
-  gsap.to(stage, {
-    rotateX: -ny * 9,
-    rotateY: nx * 9,
-    transformPerspective: 900,
-    duration,
-    ease: 'power3.out',
-    overwrite: 'auto',
-  });
-  gsap.to(inner, {
-    x: -nx * 10,
-    y: -ny * 10,
-    scale: 1.06,
-    duration: innerDuration,
-    ease: 'power3.out',
-    overwrite: 'auto',
-  });
+  if (maxTilt > 0) {
+    gsap.to(stage, {
+      rotateX: -ny * maxTilt,
+      rotateY: nx * maxTilt,
+      transformPerspective: 900,
+      duration,
+      ease: 'power3.out',
+      overwrite: 'auto',
+    });
+  }
+  if (inner && (innerOffset > 0 || innerScale !== 1)) {
+    gsap.to(inner, {
+      x: -nx * innerOffset,
+      y: -ny * innerOffset,
+      scale: innerScale,
+      duration: innerDuration,
+      ease: 'power3.out',
+      overwrite: 'auto',
+    });
+  }
 
   if (sheen) {
     sheen.style.background = `radial-gradient(${sheenRadius}px circle at ${(nx + 0.5) * 100}% ${(ny + 0.5) * 100}%, ${sheenColor}, transparent 65%)`;

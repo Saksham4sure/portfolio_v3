@@ -7,10 +7,10 @@ import ScrollRevealWords from './ScrollRevealWords.jsx';
 import WaveFlipText from './WaveFlipText.jsx';
 
 const QUICK_TOPICS = [
-  'Full-Stack Product',
-  'Creative Frontend',
-  'Motion & Interactive',
-  'Collaboration',
+  'A Website',
+  'A Web App',
+  'An E-commerce Store',
+  'A Full-Stack Product',
 ];
 
 const CONTACT_HEADLINE_LINES = ["LET'S BUILD", 'SOMETHING MEANINGFUL.'];
@@ -20,6 +20,7 @@ const INITIAL_FORM = {
   email: '',
   subject: '',
   message: '',
+  website: '',
 };
 
 export default function ContactSection() {
@@ -140,13 +141,13 @@ export default function ContactSection() {
         );
       }
 
-      // 2. Replayable Awwwards Header Choreography (title split-mask skew + eyebrow bar + status)
+      // 2. Replayable Awwwards Header & Scope Chips Choreography
       const headTl = gsap.timeline({
         defaults: { force3D: true },
         scrollTrigger: {
           trigger: section,
-          start: 'top 84%',
-          end: 'bottom 14%',
+          start: 'top 90%',
+          end: 'bottom 2%',
           toggleActions: 'play reverse play reverse',
           invalidateOnRefresh: true,
         },
@@ -160,6 +161,9 @@ export default function ContactSection() {
       }
       if (titleLines.length) {
         headTl.to(titleLines, { y: 0, skewY: 0, opacity: 1, duration: 0.85, stagger: 0.08, ease: 'power4.out' }, 0.06);
+      }
+      if (chips.length) {
+        headTl.to(chips, { y: 0, scale: 1, opacity: 1, duration: 0.55, stagger: 0.045, ease: 'back.out(1.35)' }, 0.14);
       }
 
       // 3. Scrubbed hairline rule drawing across header
@@ -180,26 +184,6 @@ export default function ContactSection() {
             },
           }
         );
-      }
-
-      // 4. Replayable kinetic scope chips + capabilities dossier
-      if (chips.length) {
-        gsap.to(chips, {
-          y: 0,
-          scale: 1,
-          opacity: 1,
-          duration: 0.6,
-          stagger: 0.055,
-          ease: 'back.out(1.4)',
-          force3D: true,
-          scrollTrigger: {
-            trigger: section,
-            start: 'top 78%',
-            end: 'bottom 14%',
-            toggleActions: 'play reverse play reverse',
-            invalidateOnRefresh: true,
-          },
-        });
       }
 
       if (dossierCard) {
@@ -381,7 +365,7 @@ export default function ContactSection() {
                   data-contact-reveal
                   className="gsap-pre-hide font-mono text-[10px] tracking-[0.16em] text-[#8E8983] uppercase"
                 >
-                  Select Scope
+                  - What&apos;s on your mind?
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {QUICK_TOPICS.map((topic) => {
@@ -394,8 +378,8 @@ export default function ContactSection() {
                         onClick={() => handleSelectTopic(topic)}
                         className={`gsap-pre-hide cursor-pointer rounded-lg border px-3 py-1.5 font-mono text-[10.5px] tracking-[0.06em] transition-colors duration-200 ${
                           isSelected
-                            ? 'border-[#DC6C57] bg-[#DC6C57]/15 text-[#F2EFE9]'
-                            : 'border-[#3E3A38] bg-[#191A1D] text-[#B8B3AD] hover:border-[#B8B3AD]/70 hover:text-[#F2EFE9]'
+                            ? 'border-[#DC6C57] bg-[#DC6C57]/18 text-[#F2EFE9]'
+                            : 'border-[#4A4542] bg-[#191A1D] text-[#D8D3CE] hover:border-[#B8B3AD]/80 hover:text-[#F2EFE9]'
                         }`}
                       >
                         <WaveFlipText text={topic} flipClassName="text-[#DC6C57]" />
@@ -414,18 +398,19 @@ export default function ContactSection() {
               <div className="grid grid-cols-2 gap-4 pb-4">
                 <div>
                   <p className="font-mono text-[9.5px] tracking-[0.14em] text-[#8E8983] uppercase">
-                    Focus
+                    Status
                   </p>
-                  <p className="mt-1 font-display text-sm font-medium text-[#F2EFE9]">
-                    Motion &amp; Full-Stack
+                  <p className="mt-1 inline-flex items-center gap-1.5 font-display text-sm font-medium text-[#F2EFE9]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#DC6C57]" />
+                    <span>Available</span>
                   </p>
                 </div>
                 <div>
                   <p className="font-mono text-[9.5px] tracking-[0.14em] text-[#8E8983] uppercase">
-                    Collaboration
+                    Say Hello
                   </p>
                   <p className="mt-1 font-display text-sm font-medium text-[#F2EFE9]">
-                    Remote &middot; Worldwide
+                    Anytime
                   </p>
                 </div>
               </div>
@@ -497,6 +482,17 @@ export default function ContactSection() {
               />
 
               <div data-contact-form-body className="gsap-pre-hide relative z-10 space-y-6">
+                {/* Invisible anti-bot honeypot */}
+                <input
+                  type="text"
+                  name="website"
+                  value={form.website}
+                  onChange={handleChange}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -left-[9999px] h-px w-px opacity-0"
+                />
                 <div className="grid gap-6 sm:grid-cols-2">
                   <div className="group relative">
                     <label

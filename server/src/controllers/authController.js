@@ -1,54 +1,58 @@
+import bcrypt from 'bcrypt';
 import { env } from '../config/env.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { User } from '../models/User.js';
-import { getAuthCookieOptions, sendAuthResponse } from '../utils/jwt.js';
+import { timingSafeEqualStr } from '../middleware/sanitize.js';
+import { getClearCookieOptions, sendAuthResponse } from '../utils/jwt.js';
 
-export async function getSetupStatus(_req, res) {
-  const count = await User.countDocuments();
-  res.json({
-    success: true,
-    hasUsers: count > 0,
-    allowPublicRegister: env.allowPublicRegister,
-  });
+function getAdminProfile() {
+  return {
+    id: 'admin',
+    name: env.adminName,
+    email: env.adminEmail,
+    role: 'admin',
+  };
 }
 
-export async function register(req, res) {
-  const { name, email, password } = req.body;
-
-  const existingCount = await User.countDocuments();
-  if (existingCount > 0 && !env.allowPublicRegister) {
-    throw new AppError('Registration is closed. Please sign in with your admin account.', 403);
-  }
-
-  const user = await User.create({
-    name,
-    email,
-    password,
-    role: existingCount === 0 ? 'admin' : 'user',
+export function getSetupStatus(_req, res) {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.json({
+    success: true,
+    hasUsers: true,
+    configured: true,
   });
-
-  sendAuthResponse(res, user, 201);
 }
 
 export async function login(req, res) {
-  const { email, password } = req.body;
-  if (!email || !password) {
+  const { email, password } = req.body || {};
+
+  if (typeof email !== 'string' || typeof password !== 'string') {
     throw new AppError('Email and password are required', 400);
   }
 
-  const user = await User.findOne({ email: String(email).toLowerCase().trim() }).select('+password');
-  if (!user || !(await user.comparePassword(password))) {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || !password || normalizedEmail.length > 254 || password.length > 128) {
+    throw new AppError('Email and password are required', 400);
+  }
+
+  const emailMatches = timingSafeEqualStr(normalizedEmail, env.adminEmail);
+
+  let passwordMatches = false;
+  if (env.adminPasswordHash) {
+    passwordMatches = await bcrypt.compare(password, env.adminPasswordHash);
+  } else {
+    passwordMatches = timingSafeEqualStr(password, env.adminPassword);
+  }
+
+  if (!emailMatches || !passwordMatches) {
     throw new AppError('Invalid email or password', 401);
   }
 
-  sendAuthResponse(res, user, 200);
+  sendAuthResponse(res, getAdminProfile(), 200);
 }
 
 export function logout(_req, res) {
-  res.clearCookie('token', {
-    ...getAuthCookieOptions(),
-    maxAge: undefined,
-  });
+  res.clearCookie('token', getClearCookieOptions());
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
 
   res.json({
     success: true,
@@ -57,8 +61,9 @@ export function logout(_req, res) {
 }
 
 export function getMe(req, res) {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.json({
     success: true,
-    user: req.user.toJSON(),
+    user: req.user,
   });
 }
