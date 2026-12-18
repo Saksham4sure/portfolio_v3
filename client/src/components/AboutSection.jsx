@@ -3,6 +3,7 @@ import arcReactorImg from '../assets/arc-reactor.svg';
 import { useLenis } from '../context/LenisContext.jsx';
 import { gsap, useGSAP } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
+import ScrollRevealWords from './ScrollRevealWords.jsx';
 
 const PARAGRAPHS = [
   {
@@ -129,56 +130,57 @@ export default function AboutSection() {
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       const headerEls = headerRef.current?.querySelectorAll('[data-about-head]');
-      const paraEls = proseRef.current?.querySelectorAll('[data-about-para]');
+      const wordEls = proseRef.current?.querySelectorAll('[data-about-word]');
       const ctaEl = sectionRef.current?.querySelector('[data-about-cta]');
 
-      if (prefersReducedMotion) return;
+      if (prefersReducedMotion) {
+        if (headerEls?.length) gsap.set(headerEls, { y: 0, opacity: 1 });
+        if (wordEls?.length) gsap.set(wordEls, { opacity: 1 });
+        if (ctaEl) gsap.set(ctaEl, { y: 0, opacity: 1 });
+        return;
+      }
 
-      // 1. Header editorial entrance
+      // Pre-set initial hidden states synchronously before paint so text never blips
+      if (headerEls?.length) gsap.set(headerEls, { y: 24, opacity: 0 });
+      if (wordEls?.length) gsap.set(wordEls, { opacity: 0.16 });
+      if (ctaEl) gsap.set(ctaEl, { y: 18, opacity: 0 });
+
+      // 1. Header editorial entrance (replays every time you scroll in/out)
       if (headerEls?.length) {
-        gsap.fromTo(
-          headerEls,
-          { y: 24, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.78,
-            stagger: 0.08,
-            ease: 'power3.out',
-            force3D: true,
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top 82%',
-              once: true,
-            },
-          }
-        );
-      }
-
-      // 2. ScrollTrigger-driven paragraph illumination (3 block GPU layers instead of 96+ inline spans)
-      if (paraEls?.length && proseRef.current) {
-        gsap.fromTo(
-          paraEls,
-          {
-            opacity: 0.2,
+        gsap.to(headerEls, {
+          y: 0,
+          opacity: 1,
+          duration: 0.78,
+          stagger: 0.08,
+          ease: 'power3.out',
+          force3D: true,
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 84%',
+            end: 'bottom 16%',
+            toggleActions: 'play reverse play reverse',
+            invalidateOnRefresh: true,
           },
-          {
-            opacity: 1,
-            stagger: 0.16,
-            ease: 'power2.out',
-            scrollTrigger: {
-              trigger: proseRef.current,
-              start: 'top 82%',
-              end: 'bottom 76%',
-              scrub: 0.25,
-              invalidateOnRefresh: true,
-            },
-          }
-        );
+        });
       }
 
-      // 3. ScrollTrigger-driven rotation of the GPU-cached Arc Reactor image
+      // 2. Original ScrollTrigger word-by-word illumination reveal
+      if (wordEls?.length && proseRef.current) {
+        gsap.to(wordEls, {
+          opacity: 1,
+          stagger: 0.035,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: proseRef.current,
+            start: 'top 84%',
+            end: 'bottom 74%',
+            scrub: 0.4,
+            invalidateOnRefresh: true,
+          },
+        });
+      }
+
+      // 3. ScrollTrigger-driven rotation of the Arc Reactor
       if (arcReactorRef.current) {
         gsap.fromTo(
           arcReactorRef.current,
@@ -191,31 +193,29 @@ export default function AboutSection() {
               trigger: sectionRef.current,
               start: 'top bottom',
               end: 'bottom top',
-              scrub: 0.25,
+              scrub: 0.3,
               invalidateOnRefresh: true,
             },
           }
         );
       }
 
-      // 4. CTA button crisp reveal
+      // 4. CTA button crisp replayable reveal
       if (ctaEl) {
-        gsap.fromTo(
-          ctaEl,
-          { y: 18, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.8,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: ctaEl,
-              start: 'top 90%',
-              once: true,
-            },
-          }
-        );
+        gsap.to(ctaEl, {
+          y: 0,
+          opacity: 1,
+          duration: 0.75,
+          ease: 'power3.out',
+          force3D: true,
+          scrollTrigger: {
+            trigger: ctaEl,
+            start: 'top 92%',
+            end: 'bottom 10%',
+            toggleActions: 'play reverse play reverse',
+            invalidateOnRefresh: true,
+          },
+        });
       }
     },
     { scope: sectionRef }
@@ -268,24 +268,24 @@ export default function AboutSection() {
           <div>
             <p
               data-about-head
-              className="font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase"
+              className="gsap-pre-hide font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase"
             >
               About Me
             </p>
             <h2
               data-about-head
-              className="font-display mt-1.5 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:mt-2 sm:text-3xl md:text-4xl"
+              className="gsap-pre-hide font-display mt-1.5 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:mt-2 sm:text-3xl md:text-4xl"
             >
               A LITTLE ABOUT ME
             </h2>
           </div>
 
-          <p
-            data-about-head
+          <ScrollRevealWords
+            text="Design intuition, motion choreography, and curious engineering."
             className="max-w-lg text-xs leading-relaxed text-[#B8B3AD] sm:text-right sm:text-[13px]"
-          >
-            Design intuition, motion choreography, and curious engineering.
-          </p>
+            start="top 88%"
+            end="top 58%"
+          />
         </div>
 
         {/* Content Grid */}
@@ -337,7 +337,7 @@ export default function AboutSection() {
                     key={para.id}
                     data-about-para
                     onPointerEnter={() => setHoveredPara(pIdx)}
-                    className={`relative z-10 text-xl leading-[1.55] font-normal tracking-[-0.01em] text-[#F2EFE9] will-change-[opacity] transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-2xl sm:leading-[1.5] ${
+                    className={`relative z-10 text-xl leading-[1.55] font-normal tracking-[-0.01em] text-[#F2EFE9] transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-2xl sm:leading-[1.5] ${
                       isDimmed ? 'opacity-40' : 'opacity-100'
                     }`}
                   >
@@ -349,16 +349,22 @@ export default function AboutSection() {
                       return (
                         <span key={`${pIdx}-${wIdx}`}>
                           <span
-                            ref={(el) => {
-                              glyphRefs.current[idx] = el;
-                            }}
-                            className={`inline-block transition-colors duration-150 ease-out ${
-                              isSaksham
-                                ? 'font-serif italic text-[1.08em] text-[#F2EFE9]'
-                                : ''
-                            }`}
+                            data-about-word
+                            style={{ opacity: 0.16 }}
+                            className="inline-block"
                           >
-                            {word}
+                            <span
+                              ref={(el) => {
+                                glyphRefs.current[idx] = el;
+                              }}
+                              className={`inline-block transition-colors duration-150 ease-out ${
+                                isSaksham
+                                  ? 'font-serif italic text-[1.08em] text-[#F2EFE9]'
+                                  : ''
+                              }`}
+                            >
+                              {word}
+                            </span>
                           </span>
                           {wIdx < words.length - 1 ? ' ' : ''}
                         </span>
@@ -370,7 +376,7 @@ export default function AboutSection() {
             </div>
 
             {/* Bottom CTA: SAY HELLO ↗ matching Navbar Get in Touch */}
-            <div data-about-cta className="mt-10 sm:mt-12">
+            <div data-about-cta className="gsap-pre-hide mt-10 sm:mt-12">
               <DirectionalFlipButton
                 label="SAY HELLO"
                 showArrow

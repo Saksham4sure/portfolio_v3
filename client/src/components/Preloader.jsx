@@ -125,22 +125,22 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
 
       // Bottom loading bar fades in and fills smoothly
       if (loadingWrap) {
-        tl.to(loadingWrap, { opacity: 1, y: 0, duration: 0.32, ease: 'power2.out' }, 0.22);
+        tl.to(loadingWrap, { opacity: 1, y: 0, duration: 0.2, ease: 'power2.out' }, 0.08);
       }
       if (loadingFill) {
-        tl.to(loadingFill, { scaleX: 1, duration: 2.66, ease: 'power1.inOut' }, 0.22);
+        tl.to(loadingFill, { scaleX: 1, duration: 1.12, ease: 'power1.inOut' }, 0.08);
       }
 
-      // 1. From pure black, one small dot appears at exact center (0.18s -> 0.32s)
+      // 1. From pure black, one small dot appears at exact center (0.08s -> 0.19s)
       tl.to(
         nodes,
         {
           attr: { r: DOT_R_CENTER },
           opacity: 1,
-          duration: 0.18,
+          duration: 0.11,
           ease: 'power2.out',
         },
-        0.18
+        0.08
       );
 
       // 2. Immediately spreads from one center dot into 6 dots WHILE ALREADY ROTATING around exact (50, 50) center
@@ -148,10 +148,10 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
         orbitSpin,
         {
           rotate: 540,
-          duration: 1.82,
+          duration: 0.74,
           ease: 'sine.inOut',
         },
-        0.24
+        0.12
       );
 
       nodes.forEach((node, idx) => {
@@ -164,10 +164,10 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
               cy: CENTER + ORBIT_SPREAD * v.sin,
               r: DOT_R_SPREAD,
             },
-            duration: 0.62,
+            duration: 0.28,
             ease: 'power2.out',
           },
-          0.24
+          0.12
         );
       });
 
@@ -182,21 +182,21 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
               cy: CENTER + ORBIT_SMALL * v.sin,
               r: DOT_R_SMALL,
             },
-            duration: 0.54,
+            duration: 0.24,
             ease: 'power2.inOut',
           },
-          1.2
+          0.5
         );
       });
 
       // 4. Dots converge into exact center (50, 50) while saksham-logo.svg spins upright (720deg)
-      tl.add('unify', 1.74)
+      tl.add('unify', 0.72)
         .to(
           nodes,
           {
             attr: { cx: CENTER, cy: CENTER, r: 0 },
             opacity: 0,
-            duration: 0.32,
+            duration: 0.18,
             ease: 'power3.in',
           },
           'unify'
@@ -205,7 +205,7 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
           logoSpin,
           {
             rotate: 720,
-            duration: 0.52,
+            duration: 0.3,
             ease: 'power2.out',
           },
           'unify'
@@ -215,18 +215,18 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
           {
             scale: 1,
             opacity: 1,
-            duration: 0.42,
+            duration: 0.24,
             ease: 'power3.out',
           },
-          'unify+=0.08'
+          'unify+=0.03'
         )
         // 5. Logo slides left and SAKSHAM® reveals via pure clip-path
-        .add('slide', 2.18)
+        .add('slide', 0.94)
         .to(
           logoWrap,
           {
             x: 0,
-            duration: 0.56,
+            duration: 0.28,
             ease: 'power3.inOut',
           },
           'slide'
@@ -235,47 +235,49 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
           textMask,
           {
             clipPath: 'inset(0 0% 0 0)',
-            duration: 0.54,
+            duration: 0.28,
             ease: 'power3.out',
           },
-          'slide+=0.06'
+          'slide+=0.03'
         )
         .to(
           textEl,
           {
             x: 0,
-            duration: 0.54,
+            duration: 0.28,
             ease: 'power3.out',
           },
-          'slide+=0.06'
+          'slide+=0.03'
         )
-        // 6. Brisk, smooth zoom-out (2.76s -> 3.34s)
+        // 6. Brisk, smooth zoom-out (1.20s -> 1.50s)
         .to(
           nameWrap,
           {
             scale: 0.68,
-            duration: 0.58,
+            duration: 0.3,
             ease: 'power3.in',
           },
-          2.76
+          1.2
         )
-        // 7. Layered split starts BEFORE zoom-out completes (2.88s < 3.34s)
-        .add('split', 2.88)
+        // 7. Layered split starts BEFORE zoom-out completes (1.26s < 1.50s)
+        .add('split', 1.26)
         .call(
           () => {
             root.style.pointerEvents = 'none';
             callbacksRef.current.onSplitStart?.();
           },
           [],
-          'split'
+          'split-=0.08'
         )
-        // Lockup blurs & vanishes by 3.22s — BEFORE zoom-out finishes at 3.34s
+        // Trigger hero reveal right as split starts so Hero text is already animating as curtains part
+        .call(() => callbacksRef.current.onReveal?.(), [], 'split-=0.04')
+        // Lockup blurs & vanishes cleanly as curtains part
         .to(
           nameWrap,
           {
             filter: 'blur(16px)',
             opacity: 0,
-            duration: 0.34,
+            duration: 0.2,
             ease: 'power2.in',
           },
           'split'
@@ -286,7 +288,7 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
           loadingWrap,
           {
             opacity: 0,
-            duration: 0.24,
+            duration: 0.16,
             ease: 'power2.out',
           },
           'split'
@@ -297,24 +299,21 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
         orderedTop,
         {
           yPercent: -100,
-          duration: 0.84,
-          stagger: 0.055,
+          duration: 0.56,
+          stagger: 0.035,
           ease: 'expo.inOut',
         },
         'split'
-      )
-        .to(
-          orderedBottom,
-          {
-            yPercent: 100,
-            duration: 0.84,
-            stagger: 0.055,
-            ease: 'expo.inOut',
-          },
-          'split'
-        )
-        // Trigger hero reveal smoothly as middle curtain strata clear (~3.26s)
-        .call(() => callbacksRef.current.onReveal?.(), [], 'split+=0.38');
+      ).to(
+        orderedBottom,
+        {
+          yPercent: 100,
+          duration: 0.56,
+          stagger: 0.035,
+          ease: 'expo.inOut',
+        },
+        'split'
+      );
     }, rootRef);
 
     return () => {

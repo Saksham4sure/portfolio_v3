@@ -26,7 +26,7 @@ function ProjectPreviewStage({ project, index }) {
       }}
     >
       {project.imageUrl ? (
-        <div data-stage-main className="relative flex w-full max-w-[440px] items-center justify-center">
+        <div data-stage-main className="gsap-pre-hide relative flex w-full max-w-[440px] items-center justify-center">
           <div className="w-full overflow-hidden rounded-xl border border-white/[0.14] bg-[#1D1E22] shadow-[0_24px_54px_rgba(0,0,0,0.6)]">
             <div className="flex items-center justify-between border-b border-white/[0.08] px-3.5 py-2">
               <div className="flex items-center gap-1.5">
@@ -55,7 +55,7 @@ function ProjectPreviewStage({ project, index }) {
         <div className="relative w-full max-w-[390px] select-none">
           <div
             data-stage-main
-            className="ml-auto w-[86%] rounded-xl border border-white/[0.14] bg-[#1B1C20]/95 p-3.5 shadow-[0_24px_56px_rgba(0,0,0,0.65)] will-change-transform sm:p-4"
+            className="gsap-pre-hide ml-auto w-[86%] rounded-xl border border-white/[0.14] bg-[#1B1C20]/95 p-3.5 shadow-[0_24px_56px_rgba(0,0,0,0.65)] will-change-transform sm:p-4"
           >
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
               <div className="flex items-center gap-2">
@@ -126,7 +126,7 @@ function ProjectPreviewStage({ project, index }) {
 
           <div
             data-stage-float-a
-            className="absolute -left-2 top-4 w-[42%] rounded-xl border border-white/[0.15] bg-[#1F2024]/95 p-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.6)] will-change-transform sm:p-3"
+            className="gsap-pre-hide absolute -left-2 top-4 w-[42%] rounded-xl border border-white/[0.15] bg-[#1F2024]/95 p-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.6)] will-change-transform sm:p-3"
           >
             <p className="font-mono text-[7.5px] tracking-[0.14em] text-[#A6A19B] uppercase">
               Modules
@@ -151,7 +151,7 @@ function ProjectPreviewStage({ project, index }) {
 
           <div
             data-stage-float-b
-            className="absolute bottom-1 right-1 rounded-xl border border-white/[0.16] bg-[#1F2024]/95 px-3 py-2 shadow-[0_18px_36px_rgba(0,0,0,0.6)] will-change-transform"
+            className="gsap-pre-hide absolute bottom-1 right-1 rounded-xl border border-white/[0.16] bg-[#1F2024]/95 px-3 py-2 shadow-[0_18px_36px_rgba(0,0,0,0.6)] will-change-transform"
           >
             <p className="font-mono text-[7px] tracking-[0.14em] text-[#A6A19B] uppercase">
               Pipeline
@@ -244,7 +244,7 @@ const ProjectCard = memo(function ProjectCard({
     : project.techStack?.[0] || 'Case Study';
 
   return (
-    <div ref={cardRef} data-proj-card className="shrink-0">
+    <div ref={cardRef} data-proj-card className="gsap-pre-hide shrink-0">
       <div
         ref={wrapRef}
         className={`transition-opacity duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -288,13 +288,13 @@ const ProjectCard = memo(function ProjectCard({
                 <span className="block overflow-hidden">
                   <span
                     data-proj-num
-                    className="inline-block origin-bottom-left font-serif text-3xl leading-none font-normal text-[#F2EFE9]/20 italic transition-colors duration-300 will-change-transform sm:text-4xl"
+                    className="gsap-pre-hide inline-block origin-bottom-left font-serif text-3xl leading-none font-normal text-[#F2EFE9]/20 italic transition-colors duration-300 will-change-transform sm:text-4xl"
                   >
                     {indexNum}
                   </span>
                 </span>
 
-                <div data-proj-body>
+                <div data-proj-body className="gsap-pre-hide">
                   <p
                     data-proj-meta
                     className="mt-3 font-mono text-[10px] font-normal tracking-[0.16em] text-[#DC6C57] uppercase"
@@ -313,7 +313,20 @@ const ProjectCard = memo(function ProjectCard({
                     data-proj-meta
                     className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#B8B3AD] sm:text-[13.5px]"
                   >
-                    {project.summary}
+                    {String(project.summary || '')
+                      .split(' ')
+                      .map((word, wIdx, arr) => (
+                        <span key={wIdx}>
+                          <span
+                            data-proj-summary-word
+                            style={{ opacity: 0.16 }}
+                            className="inline-block"
+                          >
+                            {word}
+                          </span>
+                          {wIdx < arr.length - 1 ? ' ' : ''}
+                        </span>
+                      ))}
                   </p>
                 </div>
               </div>
@@ -369,13 +382,16 @@ function setCardPreRevealState(cardEl) {
   if (!cardEl) return;
   const numEl = cardEl.querySelector('[data-proj-num]');
   const leftBody = cardEl.querySelector('[data-proj-body]');
+  const summaryWords = cardEl.querySelectorAll('[data-proj-summary-word]');
   const stageMain = cardEl.querySelector('[data-stage-main]');
   const stageFloatA = cardEl.querySelector('[data-stage-float-a]');
   const stageFloatB = cardEl.querySelector('[data-stage-float-b]');
 
+  gsap.killTweensOf([cardEl, numEl, leftBody, ...summaryWords, stageMain, stageFloatA, stageFloatB].filter(Boolean));
   gsap.set(cardEl, { y: 40, opacity: 0 });
   if (numEl) gsap.set(numEl, { y: 20, opacity: 0 });
   if (leftBody) gsap.set(leftBody, { y: 18, opacity: 0 });
+  if (summaryWords.length) gsap.set(summaryWords, { opacity: 0.16 });
   if (stageMain) gsap.set(stageMain, { y: 18, scale: 0.96, opacity: 0 });
   if (stageFloatA) gsap.set(stageFloatA, { x: -14, opacity: 0 });
   if (stageFloatB) gsap.set(stageFloatB, { x: 14, opacity: 0 });
@@ -385,6 +401,7 @@ function animateCardReveal(cardEl, delay = 0, onReadyForParallax) {
   if (!cardEl) return null;
   const numEl = cardEl.querySelector('[data-proj-num]');
   const leftBody = cardEl.querySelector('[data-proj-body]');
+  const summaryWords = cardEl.querySelectorAll('[data-proj-summary-word]');
   const stageMain = cardEl.querySelector('[data-stage-main]');
   const stageFloatA = cardEl.querySelector('[data-stage-float-a]');
   const stageFloatB = cardEl.querySelector('[data-stage-float-b]');
@@ -396,23 +413,25 @@ function animateCardReveal(cardEl, delay = 0, onReadyForParallax) {
     opacity: 1,
     duration: 0.72,
     ease: 'power3.out',
-    clearProps: 'transform,opacity',
   });
 
   if (numEl) {
-    tl.to(numEl, { y: 0, opacity: 1, duration: 0.6, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.06);
+    tl.to(numEl, { y: 0, opacity: 1, duration: 0.6, ease: 'power3.out' }, 0.06);
   }
   if (leftBody) {
-    tl.to(leftBody, { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.1);
+    tl.to(leftBody, { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out' }, 0.1);
+  }
+  if (summaryWords.length) {
+    tl.to(summaryWords, { opacity: 1, duration: 0.45, stagger: 0.025, ease: 'power2.out' }, 0.18);
   }
   if (stageMain) {
-    tl.to(stageMain, { y: 0, scale: 1, opacity: 1, duration: 0.68, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.12);
+    tl.to(stageMain, { y: 0, scale: 1, opacity: 1, duration: 0.68, ease: 'power3.out' }, 0.12);
   }
   if (stageFloatA) {
-    tl.to(stageFloatA, { x: 0, opacity: 1, duration: 0.62, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.2);
+    tl.to(stageFloatA, { x: 0, opacity: 1, duration: 0.62, ease: 'power3.out' }, 0.2);
   }
   if (stageFloatB) {
-    tl.to(stageFloatB, { x: 0, opacity: 1, duration: 0.62, ease: 'power3.out', clearProps: 'transform,opacity', onComplete: onReadyForParallax }, 0.24);
+    tl.to(stageFloatB, { x: 0, opacity: 1, duration: 0.62, ease: 'power3.out', onComplete: onReadyForParallax }, 0.24);
   } else {
     tl.call(() => onReadyForParallax?.());
   }
@@ -494,37 +513,46 @@ export default function ProjectsSection() {
       const track = trackRef.current;
 
       if (loading || error || projects.length === 0 || !stage || !track) {
-        if (prefersReducedMotion) return undefined;
+        if (prefersReducedMotion) {
+          gsap.set([...headWords, ...headItems], { y: 0, rotate: 0, opacity: 1 });
+          return undefined;
+        }
         if (headWords.length) {
-          gsap.fromTo(
-            headWords,
-            { yPercent: 115, rotate: 2.5, opacity: 0 },
-            {
-              yPercent: 0,
-              rotate: 0,
-              opacity: 1,
-              duration: 0.85,
-              stagger: 0.045,
-              ease: 'power4.out',
-              clearProps: 'transform,opacity',
-              scrollTrigger: { trigger: section, start: 'top 82%', once: true },
-            }
-          );
+          gsap.set(headWords, { y: 34, rotate: 2, opacity: 0 });
+          gsap.to(headWords, {
+            y: 0,
+            rotate: 0,
+            opacity: 1,
+            duration: 0.85,
+            stagger: 0.045,
+            ease: 'power4.out',
+            force3D: true,
+            scrollTrigger: {
+              trigger: section,
+              start: 'top 84%',
+              end: 'bottom 16%',
+              toggleActions: 'play reverse play reverse',
+              invalidateOnRefresh: true,
+            },
+          });
         }
         if (headItems.length) {
-          gsap.fromTo(
-            headItems,
-            { y: 18, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.75,
-              stagger: 0.08,
-              ease: 'power3.out',
-              clearProps: 'transform,opacity',
-              scrollTrigger: { trigger: section, start: 'top 82%', once: true },
-            }
-          );
+          gsap.set(headItems, { y: 18, opacity: 0 });
+          gsap.to(headItems, {
+            y: 0,
+            opacity: 1,
+            duration: 0.75,
+            stagger: 0.08,
+            ease: 'power3.out',
+            force3D: true,
+            scrollTrigger: {
+              trigger: section,
+              start: 'top 84%',
+              end: 'bottom 16%',
+              toggleActions: 'play reverse play reverse',
+              invalidateOnRefresh: true,
+            },
+          });
         }
         return undefined;
       }
@@ -552,23 +580,51 @@ export default function ProjectsSection() {
       if (prefersReducedMotion) {
         gsap.set(track, { x: 0 });
         if (headerRuleRef.current) gsap.set(headerRuleRef.current, { scaleX: 1 });
+        gsap.set([...headWords, ...headItems, ...ctrlItems, ...stepItems], {
+          y: 0,
+          rotate: 0,
+          scale: 1,
+          opacity: 1,
+        });
+        section
+          .querySelectorAll(
+            '[data-proj-card], [data-proj-num], [data-proj-body], [data-proj-summary-word], [data-stage-main], [data-stage-float-a], [data-stage-float-b]'
+          )
+          .forEach((el) => gsap.set(el, { x: 0, y: 0, scale: 1, opacity: 1 }));
         barFillRefs.current.forEach((bar) => {
           if (bar) bar.style.transform = 'scaleX(1)';
         });
         return undefined;
       }
 
-      // Pre-hide header, stepper, and cards before reveal
-      if (headWords.length) gsap.set(headWords, { y: 34, rotate: 2, opacity: 0 });
-      if (headItems.length) gsap.set(headItems, { y: 18, opacity: 0 });
-      if (ctrlItems.length) gsap.set(ctrlItems, { y: 14, scale: 0.88, opacity: 0 });
-      if (stepItems.length) gsap.set(stepItems, { y: 16, opacity: 0 });
+      const setPreRevealHeaderState = () => {
+        gsap.killTweensOf([...headWords, ...headItems, ...ctrlItems, ...stepItems]);
+        if (headWords.length) gsap.set(headWords, { y: 34, rotate: 2, opacity: 0 });
+        if (headItems.length) gsap.set(headItems, { y: 18, opacity: 0 });
+        if (ctrlItems.length) gsap.set(ctrlItems, { y: 14, scale: 0.88, opacity: 0 });
+        if (stepItems.length) gsap.set(stepItems, { y: 16, opacity: 0 });
+      };
+
+      setPreRevealHeaderState();
       projects.forEach((_, idx) => setCardPreRevealState(cardRefs.current[idx]));
 
       let headerRevealed = false;
       const revealedCards = new Set();
       const parallaxReadyCards = new Set();
-      const cardTimelines = [];
+      let headerTl = null;
+      let cardTimelines = [];
+
+      const resetSectionReveals = () => {
+        headerRevealed = false;
+        revealedCards.clear();
+        parallaxReadyCards.clear();
+        headerTl?.kill();
+        headerTl = null;
+        cardTimelines.forEach((tl) => tl.kill());
+        cardTimelines = [];
+        setPreRevealHeaderState();
+        projects.forEach((_, idx) => setCardPreRevealState(cardRefs.current[idx]));
+      };
 
       const revealCard = (idx, delay = 0) => {
         if (revealedCards.has(idx)) return;
@@ -598,53 +654,61 @@ export default function ProjectsSection() {
       const revealHeaderAndVisibleCards = (tx = 0) => {
         if (!headerRevealed) {
           headerRevealed = true;
+          headerTl?.kill();
+          headerTl = gsap.timeline({ defaults: { force3D: true } });
           if (headItems.length) {
-            gsap.to(headItems, {
-              y: 0,
-              opacity: 1,
-              duration: 0.72,
-              stagger: 0.08,
-              ease: 'power3.out',
-              force3D: true,
-              clearProps: 'transform,opacity',
-            });
+            headerTl.to(
+              headItems,
+              {
+                y: 0,
+                opacity: 1,
+                duration: 0.72,
+                stagger: 0.08,
+                ease: 'power3.out',
+              },
+              0
+            );
           }
           if (headWords.length) {
-            gsap.to(headWords, {
-              y: 0,
-              rotate: 0,
-              opacity: 1,
-              duration: 0.82,
-              stagger: 0.04,
-              ease: 'power4.out',
-              force3D: true,
-              clearProps: 'transform,opacity',
-            });
+            headerTl.to(
+              headWords,
+              {
+                y: 0,
+                rotate: 0,
+                opacity: 1,
+                duration: 0.82,
+                stagger: 0.04,
+                ease: 'power4.out',
+              },
+              0
+            );
           }
           if (ctrlItems.length) {
-            gsap.to(ctrlItems, {
-              y: 0,
-              scale: 1,
-              opacity: 1,
-              duration: 0.62,
-              stagger: 0.06,
-              delay: 0.16,
-              ease: 'back.out(1.4)',
-              force3D: true,
-              clearProps: 'transform,opacity',
-            });
+            headerTl.to(
+              ctrlItems,
+              {
+                y: 0,
+                scale: 1,
+                opacity: 1,
+                duration: 0.62,
+                stagger: 0.06,
+                ease: 'back.out(1.4)',
+              },
+              0.16
+            );
           }
           if (stepItems.length) {
-            gsap.to(stepItems, {
-              y: 0,
-              opacity: 1,
-              duration: 0.65,
-              stagger: 0.06,
-              delay: 0.18,
-              ease: 'power3.out',
-              force3D: true,
-              clearProps: 'transform,opacity',
-            });
+            headerTl.to(
+              stepItems,
+              {
+                y: 0,
+                opacity: 1,
+                duration: 0.65,
+                stagger: 0.06,
+                ease: 'power3.out',
+              },
+              0.18
+            );
           }
         }
         checkVisibleCards(tx);
@@ -663,20 +727,27 @@ export default function ProjectsSection() {
               trigger: section,
               start: 'top 86%',
               end: 'top 36%',
-              scrub: 0.55,
+              scrub: 0.4,
               invalidateOnRefresh: true,
             },
           }
         );
       }
 
-      // 2. Entry reveal trigger when Projects section enters viewport
+      let horizontalTrigger = null;
+
+      // 2. Entry/exit reveal trigger — always replays when scrolling into Projects from above or below
       const entryTrigger = ScrollTrigger.create({
         trigger: section,
-        start: 'top 78%',
-        once: true,
+        start: 'top 82%',
+        end: 'bottom 14%',
         invalidateOnRefresh: true,
-        onEnter: () => revealHeaderAndVisibleCards(-horizontalTrigger.progress * scrollDistRef.current),
+        onEnter: () =>
+          revealHeaderAndVisibleCards(-((horizontalTrigger?.progress || 0) * scrollDistRef.current)),
+        onEnterBack: () =>
+          revealHeaderAndVisibleCards(-((horizontalTrigger?.progress || 0) * scrollDistRef.current)),
+        onLeave: () => resetSectionReveals(),
+        onLeaveBack: () => resetSectionReveals(),
       });
 
       const updateSegmentsAndParallax = (progress, tx) => {
@@ -717,7 +788,7 @@ export default function ProjectsSection() {
       };
 
       // 3. Horizontal scroll choreography + per-card viewport triggers
-      const horizontalTrigger = ScrollTrigger.create({
+      horizontalTrigger = ScrollTrigger.create({
         trigger: section,
         start: 'top top',
         end: 'bottom bottom',
@@ -727,7 +798,7 @@ export default function ProjectsSection() {
           dist = computeDimensions();
           scrollStartRef.current = self.start;
           const tx = -self.progress * scrollDistRef.current;
-          if (headerRevealed || self.progress > 0 || entryTrigger.progress > 0) {
+          if (entryTrigger.isActive || (self.progress > 0 && self.progress < 1)) {
             revealHeaderAndVisibleCards(tx);
           }
         },
@@ -735,10 +806,8 @@ export default function ProjectsSection() {
           scrollStartRef.current = self.start;
           const tx = -self.progress * scrollDistRef.current;
           track.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0)`;
-          if (self.progress > 0) {
+          if (entryTrigger.isActive) {
             revealHeaderAndVisibleCards(tx);
-          } else if (headerRevealed) {
-            checkVisibleCards(tx);
           }
           updateSegmentsAndParallax(self.progress, tx);
         },
@@ -763,6 +832,7 @@ export default function ProjectsSection() {
         window.removeEventListener('resize', onResize);
         entryTrigger.kill();
         horizontalTrigger.kill();
+        headerTl?.kill();
         cardTimelines.forEach((tl) => tl.kill());
         section.style.height = '';
         track.style.transform = '';
@@ -799,14 +869,14 @@ export default function ProjectsSection() {
           <div>
             <p
               data-proj-head
-              className="font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase"
+              className="gsap-pre-hide font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase"
             >
               Selected Works
             </p>
             <h2 className="font-display mt-1.5 flex flex-wrap gap-x-[0.26em] text-2xl font-bold tracking-tight text-[#F2EFE9] sm:mt-2 sm:text-3xl md:text-4xl">
               {HEADLINE_WORDS.map((word) => (
                 <span key={word} className="inline-block overflow-hidden">
-                  <span data-proj-word className="inline-block origin-bottom-left will-change-transform">
+                  <span data-proj-word className="gsap-pre-hide inline-block origin-bottom-left will-change-transform">
                     {word}
                   </span>
                 </span>
@@ -815,7 +885,7 @@ export default function ProjectsSection() {
           </div>
           <p
             data-proj-head
-            className="font-mono text-[11px] font-normal tracking-[0.16em] text-[#ACA7A1] uppercase"
+            className="gsap-pre-hide font-mono text-[11px] font-normal tracking-[0.16em] text-[#ACA7A1] uppercase"
           >
             <span className="text-[#F2EFE9] tabular-nums">
               {String(projects.length).padStart(2, '0')}
@@ -880,7 +950,7 @@ export default function ProjectsSection() {
               <div>
                 <p
                   data-proj-head
-                  className="inline-flex items-center gap-2 font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase"
+                  className="gsap-pre-hide inline-flex items-center gap-2 font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase"
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-[#DC6C57]" />
                   <span>Selected Works</span>
@@ -888,7 +958,7 @@ export default function ProjectsSection() {
                 <h2 className="font-display mt-1.5 flex flex-wrap gap-x-[0.26em] text-2xl font-bold tracking-tight text-[#F2EFE9] sm:mt-2 sm:text-3xl md:text-4xl">
                   {HEADLINE_WORDS.map((word) => (
                     <span key={word} className="inline-block overflow-hidden">
-                      <span data-proj-word className="inline-block origin-bottom-left will-change-transform">
+                      <span data-proj-word className="gsap-pre-hide inline-block origin-bottom-left will-change-transform">
                         {word}
                       </span>
                     </span>
@@ -899,7 +969,7 @@ export default function ProjectsSection() {
               <div className="flex flex-wrap items-center gap-3">
                 <p
                   data-proj-head
-                  className="font-mono text-[11px] font-normal tracking-[0.16em] text-[#ACA7A1] uppercase"
+                  className="gsap-pre-hide font-mono text-[11px] font-normal tracking-[0.16em] text-[#ACA7A1] uppercase"
                 >
                   <span className="text-[#F2EFE9] tabular-nums">
                     {String(projects.length).padStart(2, '0')}
@@ -914,7 +984,7 @@ export default function ProjectsSection() {
                     onClick={() => jumpToProject(Math.max(0, activeIdx - 1))}
                     disabled={activeIdx <= 0}
                     aria-label="Previous project"
-                    className="flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-lg border border-[#3E3A38] bg-[#18191B] text-[#F2EFE9] transition-colors duration-200 hover:border-[#DC6C57] hover:text-[#DC6C57] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[#3E3A38] disabled:hover:text-[#F2EFE9]"
+                    className="gsap-pre-hide flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-lg border border-[#3E3A38] bg-[#18191B] text-[#F2EFE9] transition-colors duration-200 hover:border-[#DC6C57] hover:text-[#DC6C57] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[#3E3A38] disabled:hover:text-[#F2EFE9]"
                   >
                     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-3.5 w-3.5">
                       <path
@@ -932,7 +1002,7 @@ export default function ProjectsSection() {
                     onClick={() => jumpToProject(Math.min(projects.length - 1, activeIdx + 1))}
                     disabled={activeIdx >= projects.length - 1}
                     aria-label="Next project"
-                    className="flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-lg border border-[#3E3A38] bg-[#18191B] text-[#F2EFE9] transition-colors duration-200 hover:border-[#DC6C57] hover:text-[#DC6C57] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[#3E3A38] disabled:hover:text-[#F2EFE9]"
+                    className="gsap-pre-hide flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-lg border border-[#3E3A38] bg-[#18191B] text-[#F2EFE9] transition-colors duration-200 hover:border-[#DC6C57] hover:text-[#DC6C57] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[#3E3A38] disabled:hover:text-[#F2EFE9]"
                   >
                     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-3.5 w-3.5">
                       <path
@@ -951,7 +1021,7 @@ export default function ProjectsSection() {
             <div
               ref={headerRuleRef}
               aria-hidden="true"
-              className="mt-3 h-px w-full bg-gradient-to-r from-[#3E3A38] via-[#DC6C57]/45 to-[#3E3A38]/40 sm:mt-4"
+              className="gsap-pre-scale-x mt-3 h-px w-full origin-left bg-gradient-to-r from-[#3E3A38] via-[#DC6C57]/45 to-[#3E3A38]/40 sm:mt-4"
             />
           </div>
 
@@ -993,7 +1063,7 @@ export default function ProjectsSection() {
                     type="button"
                     data-proj-step
                     onClick={() => jumpToProject(idx)}
-                    className="group cursor-pointer text-left focus-visible:outline-none"
+                    className="gsap-pre-hide group cursor-pointer text-left focus-visible:outline-none"
                   >
                     <div className="h-[2px] w-full overflow-hidden bg-white/[0.12]">
                       <div

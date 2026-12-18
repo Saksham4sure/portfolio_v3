@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLenis } from '../context/LenisContext.jsx';
 import { gsap, ScrollTrigger } from '../lib/gsap.js';
@@ -378,9 +378,14 @@ export default function Navbar({ ready = true }) {
     });
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = headerRef.current;
     if (!el) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      gsap.set(el, { y: 0, yPercent: 0, opacity: 1, clearProps: 'transform,filter' });
+      introDoneRef.current = true;
+      return undefined;
+    }
     if (!ready) {
       introDoneRef.current = false;
       navHiddenRef.current = false;
@@ -392,10 +397,10 @@ export default function Navbar({ ready = true }) {
       yPercent: 0,
       opacity: 1,
       filter: 'blur(0px)',
-      duration: 0.85,
-      delay: 0.48,
+      duration: 0.42,
+      delay: 0.02,
       ease: 'power3.out',
-      clearProps: 'transform,opacity,filter',
+      clearProps: 'transform,filter',
       onComplete: () => {
         introDoneRef.current = true;
       },
@@ -628,7 +633,7 @@ export default function Navbar({ ready = true }) {
         />
       )}
 
-      <header ref={headerRef} className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.10] bg-[#141517]/95 will-change-transform [transform:translateZ(0)]">
+      <header ref={headerRef} className="gsap-pre-hide fixed inset-x-0 top-0 z-50 border-b border-white/[0.10] bg-[#141517]/95 will-change-transform [transform:translateZ(0)]">
         <nav className="mx-auto grid w-full max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-2.5 md:px-7">
           {/* Top-left: About & Work */}
           <div className="flex items-center justify-start gap-4 sm:gap-5">

@@ -3,6 +3,7 @@ import { api } from '../lib/api.js';
 import { gsap, useGSAP } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
 import { SOCIAL_LINKS } from './Navbar.jsx';
+import ScrollRevealWords from './ScrollRevealWords.jsx';
 import WaveFlipText from './WaveFlipText.jsx';
 
 const QUICK_TOPICS = [
@@ -12,10 +13,7 @@ const QUICK_TOPICS = [
   'Collaboration',
 ];
 
-const CONTACT_HEADLINE_LINES = [
-  ["LET'S", 'BUILD'],
-  ['SOMETHING', 'MEANINGFUL.'],
-];
+const CONTACT_HEADLINE_LINES = ["LET'S BUILD", 'SOMETHING MEANINGFUL.'];
 
 const INITIAL_FORM = {
   name: '',
@@ -77,13 +75,51 @@ export default function ContactSection() {
     () => {
       const section = sectionRef.current;
       if (!section) return;
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const titleLines = section.querySelectorAll('[data-contact-line]');
+      const eyebrowBar = section.querySelector('[data-contact-bar]');
       const leftItems = section.querySelectorAll('[data-contact-reveal]');
       const chips = section.querySelectorAll('[data-contact-chip]');
       const dossierCard = section.querySelector('[data-contact-dossier]');
+      const dossierRule = section.querySelector('[data-contact-dossier-rule]');
+      const formReticles = section.querySelectorAll('[data-contact-reticle]');
+      const formBaselines = section.querySelectorAll('[data-contact-baseline]');
       const formBody = section.querySelector('[data-contact-form-body]');
+
+      if (prefersReducedMotion) {
+        gsap.set(
+          [
+            ...titleLines,
+            eyebrowBar,
+            ...leftItems,
+            ...chips,
+            dossierCard,
+            dossierRule,
+            headerRuleRef.current,
+            formCardRef.current,
+            ...formReticles,
+            ...formBaselines,
+            formBody,
+          ].filter(Boolean),
+          { opacity: 1, x: 0, y: 0, scale: 1, scaleX: 1, skewY: 0, rotateX: 0 }
+        );
+        return;
+      }
+
+      // Synchronously pre-hide before first paint so elements never blip before trigger
+      if (titleLines.length) gsap.set(titleLines, { y: 42, skewY: 2, opacity: 0 });
+      if (eyebrowBar) gsap.set(eyebrowBar, { scaleX: 0 });
+      if (leftItems.length) gsap.set(leftItems, { y: 20, opacity: 0 });
+      if (chips.length) gsap.set(chips, { y: 16, scale: 0.92, opacity: 0 });
+      if (dossierCard) gsap.set(dossierCard, { y: 26, opacity: 0 });
+      if (dossierRule) gsap.set(dossierRule, { scaleX: 0 });
+      if (formCardRef.current) {
+        gsap.set(formCardRef.current, { y: 38, rotateX: 4, scale: 0.97, opacity: 0, transformPerspective: 950 });
+      }
+      if (formReticles.length) gsap.set(formReticles, { scale: 1.5, opacity: 0 });
+      if (formBaselines.length) gsap.set(formBaselines, { scaleX: 0 });
+      if (formBody) gsap.set(formBody, { y: 14, opacity: 0 });
 
       // 1. Scrubbed ambient spotlight parallax
       if (bgGlowRef.current) {
@@ -104,53 +140,29 @@ export default function ContactSection() {
         );
       }
 
-      // 2. Masked headline lines entrance (2 line blocks instead of many individual word spans)
-      if (titleLines.length) {
-        gsap.fromTo(
-          titleLines,
-          { y: 34, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.8,
-            stagger: 0.08,
-            ease: 'power4.out',
-            force3D: true,
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top 82%',
-              once: true,
-              invalidateOnRefresh: true,
-            },
-          }
-        );
-      }
+      // 2. Replayable Awwwards Header Choreography (title split-mask skew + eyebrow bar + status)
+      const headTl = gsap.timeline({
+        defaults: { force3D: true },
+        scrollTrigger: {
+          trigger: section,
+          start: 'top 84%',
+          end: 'bottom 14%',
+          toggleActions: 'play reverse play reverse',
+          invalidateOnRefresh: true,
+        },
+      });
 
-      // 3. Header metadata & narrative glide
+      if (eyebrowBar) {
+        headTl.to(eyebrowBar, { scaleX: 1, duration: 0.55, ease: 'power3.out', transformOrigin: '0% 50%' }, 0);
+      }
       if (leftItems.length) {
-        gsap.fromTo(
-          leftItems,
-          { y: 20, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.72,
-            stagger: 0.07,
-            ease: 'power3.out',
-            force3D: true,
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top 80%',
-              once: true,
-              invalidateOnRefresh: true,
-            },
-          }
-        );
+        headTl.to(leftItems, { y: 0, opacity: 1, duration: 0.7, stagger: 0.07, ease: 'power3.out' }, 0.04);
+      }
+      if (titleLines.length) {
+        headTl.to(titleLines, { y: 0, skewY: 0, opacity: 1, duration: 0.85, stagger: 0.08, ease: 'power4.out' }, 0.06);
       }
 
-      // 4. Scrubbed hairline rule drawing across header
+      // 3. Scrubbed hairline rule drawing across header
       if (headerRuleRef.current) {
         gsap.fromTo(
           headerRuleRef.current,
@@ -170,53 +182,44 @@ export default function ContactSection() {
         );
       }
 
-      // 5. Tactile stagger for quick scope topic chips
+      // 4. Replayable kinetic scope chips + capabilities dossier
       if (chips.length) {
-        gsap.fromTo(
-          chips,
-          { y: 12, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.55,
-            stagger: 0.045,
-            delay: 0.1,
-            ease: 'power3.out',
-            force3D: true,
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: chips[0],
-              start: 'top 88%',
-              once: true,
-              invalidateOnRefresh: true,
-            },
-          }
-        );
+        gsap.to(chips, {
+          y: 0,
+          scale: 1,
+          opacity: 1,
+          duration: 0.6,
+          stagger: 0.055,
+          ease: 'back.out(1.4)',
+          force3D: true,
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 78%',
+            end: 'bottom 14%',
+            toggleActions: 'play reverse play reverse',
+            invalidateOnRefresh: true,
+          },
+        });
       }
 
-      // 6. Capabilities & Social dossier card entrance
       if (dossierCard) {
-        gsap.fromTo(
-          dossierCard,
-          { y: 24, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.75,
-            ease: 'power3.out',
-            force3D: true,
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: dossierCard,
-              start: 'top 88%',
-              once: true,
-              invalidateOnRefresh: true,
-            },
-          }
-        );
+        const dossierTl = gsap.timeline({
+          defaults: { force3D: true },
+          scrollTrigger: {
+            trigger: dossierCard,
+            start: 'top 90%',
+            end: 'bottom 10%',
+            toggleActions: 'play reverse play reverse',
+            invalidateOnRefresh: true,
+          },
+        });
+        dossierTl.to(dossierCard, { y: 0, opacity: 1, duration: 0.75, ease: 'power3.out' });
+        if (dossierRule) {
+          dossierTl.to(dossierRule, { scaleX: 1, duration: 0.65, ease: 'power3.inOut', transformOrigin: '0% 50%' }, 0.14);
+        }
       }
 
-      // 7. Desktop counter-depth parallax wrapper around the form plate
+      // 5. Desktop counter-depth parallax wrapper around the form plate
       const mm = gsap.matchMedia();
       mm.add('(min-width: 1024px)', () => {
         if (!formParallaxRef.current) return;
@@ -237,30 +240,43 @@ export default function ContactSection() {
         );
       });
 
-      // 8. Form plate entrance + inner body glide (avoids 30+ simultaneous input/baseline repaints)
+      // 6. Replayable Architectural Drafting Board Form Reveal
       if (formCardRef.current) {
         const formTl = gsap.timeline({
           defaults: { force3D: true },
           scrollTrigger: {
             trigger: formCardRef.current,
             start: 'top 86%',
-            once: true,
+            end: 'bottom 12%',
+            toggleActions: 'play reverse play reverse',
             invalidateOnRefresh: true,
           },
         });
 
-        formTl.fromTo(
-          formCardRef.current,
-          { y: 32, scale: 0.985, opacity: 0 },
-          { y: 0, scale: 1, opacity: 1, duration: 0.78, ease: 'power3.out', clearProps: 'transform,opacity' }
-        );
+        formTl.to(formCardRef.current, {
+          y: 0,
+          rotateX: 0,
+          scale: 1,
+          opacity: 1,
+          duration: 0.85,
+          ease: 'expo.out',
+        });
 
+        if (formReticles.length) {
+          formTl.to(
+            formReticles,
+            { scale: 1, opacity: 1, duration: 0.45, stagger: 0.05, ease: 'back.out(1.7)' },
+            0.16
+          );
+        }
         if (formBody) {
-          formTl.fromTo(
-            formBody,
-            { y: 14, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out', clearProps: 'transform,opacity' },
-            0.12
+          formTl.to(formBody, { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out' }, 0.14);
+        }
+        if (formBaselines.length) {
+          formTl.to(
+            formBaselines,
+            { scaleX: 1, duration: 0.65, stagger: 0.06, ease: 'power3.inOut', transformOrigin: '0% 50%' },
+            0.2
           );
         }
       }
@@ -304,7 +320,7 @@ export default function ContactSection() {
       ref={sectionRef}
       className="relative overflow-hidden border-t border-[#3E3A38] bg-[#16171A] px-6 py-24 sm:px-10 md:px-12 md:py-28"
     >
-      {/* Subtle atmospheric spotlight (oversized bleed so edges never clip inside section) */}
+      {/* Subtle atmospheric spotlight */}
       <div
         ref={bgGlowRef}
         aria-hidden="true"
@@ -317,15 +333,16 @@ export default function ContactSection() {
           <div>
             <p
               data-contact-reveal
-              className="font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase"
+              className="gsap-pre-hide inline-flex items-center gap-2.5 font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase"
             >
-              Contact
+              <span data-contact-bar className="gsap-pre-scale-x inline-block h-[1.5px] w-4 origin-left bg-[#DC6C57]" />
+              <span>Contact</span>
             </p>
             <h2 className="font-display mt-1.5 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:mt-2 sm:text-3xl md:text-4xl">
-              {CONTACT_HEADLINE_LINES.map((words, lIdx) => (
-                <span key={lIdx} className="block overflow-hidden">
-                  <span data-contact-line className="inline-block will-change-transform">
-                    {words.join(' ')}
+              {CONTACT_HEADLINE_LINES.map((line) => (
+                <span key={line} className="block overflow-hidden">
+                  <span data-contact-line className="gsap-pre-hide inline-block origin-bottom-left will-change-transform">
+                    {line}
                   </span>
                 </span>
               ))}
@@ -334,7 +351,7 @@ export default function ContactSection() {
 
           <div
             data-contact-reveal
-            className="inline-flex items-center gap-2 font-mono text-[10.5px] tracking-[0.16em] text-[#ACA7A1] uppercase"
+            className="gsap-pre-hide inline-flex items-center gap-2 font-mono text-[10.5px] tracking-[0.16em] text-[#ACA7A1] uppercase"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-[#DC6C57]" />
             <span>Open For Select Projects</span>
@@ -344,26 +361,25 @@ export default function ContactSection() {
         <div
           ref={headerRuleRef}
           aria-hidden="true"
-          className="mt-8 h-px w-full bg-gradient-to-r from-[#3E3A38] via-[#DC6C57]/45 to-[#3E3A38]/40"
+          className="gsap-pre-scale-x mt-8 h-px w-full origin-left bg-gradient-to-r from-[#3E3A38] via-[#DC6C57]/45 to-[#3E3A38]/40"
         />
 
         <div className="mt-10 grid gap-10 lg:mt-12 lg:grid-cols-12 lg:gap-12">
-          {/* Left Column: Narrative + Topic Selector + Capabilities Dossier */}
+          {/* Left Column: Word-Reveal Narrative + Topic Selector + Capabilities Dossier */}
           <div className="flex flex-col justify-between gap-8 lg:col-span-5">
             <div className="space-y-6">
-              <p
-                data-contact-reveal
-                className="max-w-md text-base leading-relaxed text-[#B8B3AD] sm:text-lg"
-              >
-                Have an ambitious product, interactive web experience, or full-stack engineering
-                challenge in mind? Drop a note and let&apos;s craft it properly.
-              </p>
+              <ScrollRevealWords
+                text="Have an ambitious product, interactive web experience, or full-stack engineering challenge in mind? Drop a note and let's craft it properly."
+                className="max-w-md text-base leading-relaxed text-[#F2EFE9] sm:text-lg"
+                start="top 88%"
+                end="top 52%"
+              />
 
               {/* Quick Topic Chips */}
               <div>
                 <p
                   data-contact-reveal
-                  className="font-mono text-[10px] tracking-[0.16em] text-[#8E8983] uppercase"
+                  className="gsap-pre-hide font-mono text-[10px] tracking-[0.16em] text-[#8E8983] uppercase"
                 >
                   Select Scope
                 </p>
@@ -376,7 +392,7 @@ export default function ContactSection() {
                         type="button"
                         data-contact-chip
                         onClick={() => handleSelectTopic(topic)}
-                        className={`cursor-pointer rounded-lg border px-3 py-1.5 font-mono text-[10.5px] tracking-[0.06em] transition-colors duration-200 ${
+                        className={`gsap-pre-hide cursor-pointer rounded-lg border px-3 py-1.5 font-mono text-[10.5px] tracking-[0.06em] transition-colors duration-200 ${
                           isSelected
                             ? 'border-[#DC6C57] bg-[#DC6C57]/15 text-[#F2EFE9]'
                             : 'border-[#3E3A38] bg-[#191A1D] text-[#B8B3AD] hover:border-[#B8B3AD]/70 hover:text-[#F2EFE9]'
@@ -393,10 +409,10 @@ export default function ContactSection() {
             {/* Capabilities & Social Connect Card */}
             <div
               data-contact-dossier
-              className="max-w-md space-y-4 rounded-xl border border-[#3E3A38] bg-[#191A1D] p-5"
+              className="gsap-pre-hide max-w-md space-y-4 rounded-xl border border-[#3E3A38] bg-[#191A1D] p-5"
             >
               <div className="grid grid-cols-2 gap-4 pb-4">
-                <div data-contact-spec>
+                <div>
                   <p className="font-mono text-[9.5px] tracking-[0.14em] text-[#8E8983] uppercase">
                     Focus
                   </p>
@@ -404,7 +420,7 @@ export default function ContactSection() {
                     Motion &amp; Full-Stack
                   </p>
                 </div>
-                <div data-contact-spec>
+                <div>
                   <p className="font-mono text-[9.5px] tracking-[0.14em] text-[#8E8983] uppercase">
                     Collaboration
                   </p>
@@ -415,23 +431,19 @@ export default function ContactSection() {
               </div>
 
               <div
-                data-contact-card-rule
+                data-contact-dossier-rule
                 aria-hidden="true"
-                className="h-px w-full bg-white/[0.08]"
+                className="gsap-pre-scale-x h-px w-full origin-left bg-white/[0.08]"
               />
 
               <div>
-                <p
-                  data-contact-spec
-                  className="font-mono text-[9.5px] tracking-[0.14em] text-[#8E8983] uppercase"
-                >
+                <p className="font-mono text-[9.5px] tracking-[0.14em] text-[#8E8983] uppercase">
                   Connect Elsewhere
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-2">
                   {SOCIAL_LINKS.map((social) => (
                     <a
                       key={social.name}
-                      data-contact-social
                       href={social.href}
                       target="_blank"
                       rel="noreferrer"
@@ -452,28 +464,28 @@ export default function ContactSection() {
               onSubmit={handleSubmit}
               onPointerMove={handleCardMove}
               onPointerLeave={handleCardLeave}
-              className="relative overflow-hidden rounded-2xl border border-[#3E3A38] bg-[#141517] p-6 shadow-[0_14px_34px_rgba(0,0,0,0.38)] transition-colors duration-300 hover:border-[#DC6C57]/45 sm:p-8 lg:p-10"
+              className="gsap-pre-hide relative overflow-hidden rounded-2xl border border-[#3E3A38] bg-[#141517] p-6 shadow-[0_14px_34px_rgba(0,0,0,0.38)] transition-colors duration-300 hover:border-[#DC6C57]/45 sm:p-8 lg:p-10"
             >
               {/* Architectural corner L-reticles */}
               <span
                 data-contact-reticle
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-3 h-2.5 w-2.5 border-l border-t border-[#DC6C57]/70"
+                className="gsap-pre-hide pointer-events-none absolute left-3 top-3 h-2.5 w-2.5 border-l border-t border-[#DC6C57]/75"
               />
               <span
                 data-contact-reticle
                 aria-hidden="true"
-                className="pointer-events-none absolute right-3 top-3 h-2.5 w-2.5 border-r border-t border-[#F2EFE9]/40"
+                className="gsap-pre-hide pointer-events-none absolute right-3 top-3 h-2.5 w-2.5 border-r border-t border-[#F2EFE9]/45"
               />
               <span
                 data-contact-reticle
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-3 left-3 h-2.5 w-2.5 border-b border-l border-[#F2EFE9]/40"
+                className="gsap-pre-hide pointer-events-none absolute bottom-3 left-3 h-2.5 w-2.5 border-b border-l border-[#F2EFE9]/45"
               />
               <span
                 data-contact-reticle
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-3 right-3 h-2.5 w-2.5 border-b border-r border-[#DC6C57]/70"
+                className="gsap-pre-hide pointer-events-none absolute bottom-3 right-3 h-2.5 w-2.5 border-b border-r border-[#DC6C57]/75"
               />
 
               {/* Pointer-tracking terracotta glow */}
@@ -484,9 +496,9 @@ export default function ContactSection() {
                 className="pointer-events-none absolute left-0 top-0 z-0 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(220,108,87,0.14)_0%,rgba(242,239,233,0.03)_45%,transparent_72%)] transition-opacity duration-300 will-change-transform"
               />
 
-              <div data-contact-form-body className="relative z-10 space-y-6">
+              <div data-contact-form-body className="gsap-pre-hide relative z-10 space-y-6">
                 <div className="grid gap-6 sm:grid-cols-2">
-                  <div data-contact-field className="group relative">
+                  <div className="group relative">
                     <label
                       htmlFor="contact-name"
                       className="block font-mono text-[10px] tracking-[0.15em] text-[#A6A19B] uppercase"
@@ -506,7 +518,7 @@ export default function ContactSection() {
                     <span
                       data-contact-baseline
                       aria-hidden="true"
-                      className="pointer-events-none absolute bottom-0 left-0 h-px w-full bg-[#3E3A38]"
+                      className="gsap-pre-scale-x pointer-events-none absolute bottom-0 left-0 h-px w-full origin-left bg-[#3E3A38]"
                     />
                     <span
                       aria-hidden="true"
@@ -514,7 +526,7 @@ export default function ContactSection() {
                     />
                   </div>
 
-                  <div data-contact-field className="group relative">
+                  <div className="group relative">
                     <label
                       htmlFor="contact-email"
                       className="block font-mono text-[10px] tracking-[0.15em] text-[#A6A19B] uppercase"
@@ -534,7 +546,7 @@ export default function ContactSection() {
                     <span
                       data-contact-baseline
                       aria-hidden="true"
-                      className="pointer-events-none absolute bottom-0 left-0 h-px w-full bg-[#3E3A38]"
+                      className="gsap-pre-scale-x pointer-events-none absolute bottom-0 left-0 h-px w-full origin-left bg-[#3E3A38]"
                     />
                     <span
                       aria-hidden="true"
@@ -543,7 +555,7 @@ export default function ContactSection() {
                   </div>
                 </div>
 
-                <div data-contact-field className="group relative">
+                <div className="group relative">
                   <label
                     htmlFor="contact-subject"
                     className="block font-mono text-[10px] tracking-[0.15em] text-[#A6A19B] uppercase"
@@ -570,7 +582,7 @@ export default function ContactSection() {
                   />
                 </div>
 
-                <div data-contact-field className="group relative">
+                <div className="group relative">
                   <label
                     htmlFor="contact-message"
                     className="block font-mono text-[10px] tracking-[0.15em] text-[#A6A19B] uppercase"
@@ -610,7 +622,7 @@ export default function ContactSection() {
                   </p>
                 )}
 
-                <div data-contact-field className="pt-2">
+                <div className="pt-2">
                   <DirectionalFlipButton
                     type="submit"
                     disabled={submitting}

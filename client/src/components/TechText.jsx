@@ -595,9 +595,7 @@ export default function TechText({
   };
 
   useEffect(() => {
-    if (ready) {
-      containerRef.current?.__techTextWake?.();
-    }
+    containerRef.current?.__techTextWake?.();
   }, [ready]);
 
   useEffect(() => {
@@ -1484,15 +1482,15 @@ export default function TechText({
         if (!p.intro || p.intro === 'none' || introT >= 1) {
           return { dx: 0, dy: 0, alpha: 1 };
         }
-        const stagger = (i / Math.max(1, glyphs.length)) * 0.45;
-        const t = smoothstep(0, 1, clamp((introT - stagger) / 0.55, 0, 1));
+        const stagger = (i / Math.max(1, glyphs.length)) * 0.28;
+        const t = smoothstep(0, 1, clamp((introT - stagger) / 0.72, 0, 1));
         if (p.intro === 'type') {
           return { dx: 0, dy: 0, alpha: t > 0.1 ? 1 : 0 };
         }
         if (p.intro === 'assemble') {
           return { dx: 0, dy: (1 - t) * 18, alpha: t };
         }
-        return { dx: 0, dy: 0, alpha: clamp(t * 1.15, 0, 1) };
+        return { dx: 0, dy: 0, alpha: clamp(t * 1.6, 0, 1) };
       };
 
       const drawOutlinedGlyph = (targetCtx, g, x, y, alphaVal, strokeColor) => {

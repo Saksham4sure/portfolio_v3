@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyCardTilt, resetCardTilt } from '../lib/cardTilt.js';
 import { gsap, ScrollTrigger, useGSAP } from '../lib/gsap.js';
+import ScrollRevealWords from './ScrollRevealWords.jsx';
 import TechFrame from './TechFrame.jsx';
 
 const SKILL_CARDS = [
@@ -389,12 +390,33 @@ export default function SkillsSection() {
   useGSAP(
     () => {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const headEls = sectionRef.current?.querySelectorAll('[data-skill-head]');
       if (reduced) {
+        if (headEls?.length) gsap.set(headEls, { y: 0, opacity: 1 });
         updateArcPositions(0.5);
         return undefined;
       }
 
       updateArcPositions(0);
+
+      if (headEls?.length) {
+        gsap.set(headEls, { y: 20, opacity: 0 });
+        gsap.to(headEls, {
+          y: 0,
+          opacity: 1,
+          duration: 0.72,
+          stagger: 0.08,
+          ease: 'power3.out',
+          force3D: true,
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 86%',
+            end: 'bottom 16%',
+            toggleActions: 'play reverse play reverse',
+            invalidateOnRefresh: true,
+          },
+        });
+      }
 
       const trigger = ScrollTrigger.create({
         trigger: sectionRef.current,
@@ -485,16 +507,25 @@ export default function SkillsSection() {
         {/* Header Row */}
         <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-col justify-between gap-2.5 sm:flex-row sm:items-end">
           <div>
-            <p className="font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase">
+            <p
+              data-skill-head
+              className="gsap-pre-hide font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase"
+            >
               Skills
             </p>
-            <h2 className="font-display mt-1.5 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:mt-2 sm:text-3xl md:text-4xl">
+            <h2
+              data-skill-head
+              className="gsap-pre-hide font-display mt-1.5 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:mt-2 sm:text-3xl md:text-4xl"
+            >
               Technologies I Build With
             </h2>
           </div>
-          <p className="max-w-lg text-xs leading-relaxed text-[#B8B3AD] sm:text-right sm:text-[13px]">
-            Motion-driven interfaces paired with resilient full-stack architecture.
-          </p>
+          <ScrollRevealWords
+            text="Motion-driven interfaces paired with resilient full-stack architecture."
+            className="max-w-lg text-xs leading-relaxed text-[#B8B3AD] sm:text-right sm:text-[13px]"
+            start="top 88%"
+            end="top 58%"
+          />
         </div>
 
         {/* Circular Arc Stage */}
@@ -504,7 +535,6 @@ export default function SkillsSection() {
         >
           {SKILL_CARDS.map((card, idx) => {
             const isFocused = activeIdx === idx;
-            const isDimmed = activeIdx !== null && activeIdx !== idx;
 
             return (
               <div
@@ -519,9 +549,7 @@ export default function SkillsSection() {
                   ref={(el) => {
                     cardWrapRefs.current[idx] = el;
                   }}
-                  className={`will-change-transform transition-opacity duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isDimmed ? 'opacity-75' : 'opacity-100'
-                  }`}
+                  className="will-change-transform"
                 >
                   <TechFrame
                     label={card.frameLabel}

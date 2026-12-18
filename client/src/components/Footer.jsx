@@ -5,6 +5,7 @@ import { useLenis } from '../context/LenisContext.jsx';
 import { gsap, ScrollTrigger, useGSAP } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
 import { SOCIAL_LINKS } from './Navbar.jsx';
+import ScrollRevealWords from './ScrollRevealWords.jsx';
 import TechText from './TechText.jsx';
 import WaveFlipText from './WaveFlipText.jsx';
 
@@ -130,19 +131,51 @@ export default function Footer() {
       const cols = footer.querySelectorAll('[data-footer-reveal]');
       const logoMark = footer.querySelector('[data-footer-logo]');
       const brandItems = footer.querySelectorAll('[data-footer-brand]');
+      const clockPill = footer.querySelector('[data-footer-clock]');
       const navLinks = footer.querySelectorAll('[data-footer-link]');
       const emailCard = footer.querySelector('[data-footer-email]');
+      const emailScan = footer.querySelector('[data-footer-scan]');
       const socialLinks = footer.querySelectorAll('[data-footer-social]');
       const wordmarkWrap = footer.querySelector('[data-footer-wordmark]');
+      const colophonLeft = footer.querySelector('[data-footer-colophon-left]');
+      const colophonRight = footer.querySelector('[data-footer-colophon-right]');
       const colophon = footer.querySelector('[data-footer-colophon]');
-      const colophonItems = footer.querySelectorAll('[data-footer-colophon-item]');
 
       if (prefersReducedMotion) {
         setWordmarkReady(true);
+        gsap.set(
+          [
+            ...cols,
+            logoMark,
+            ...brandItems,
+            clockPill,
+            ...navLinks,
+            emailCard,
+            ...socialLinks,
+            wordmarkWrap,
+            colophonLeft,
+            colophonRight,
+          ].filter(Boolean),
+          { opacity: 1, x: 0, y: 0, scale: 1, rotate: 0 }
+        );
+        if (emailScan) gsap.set(emailScan, { opacity: 0 });
         if (ruleRef.current) gsap.set(ruleRef.current, { scaleX: 1 });
         if (topSweepRef.current) gsap.set(topSweepRef.current, { scaleX: 1 });
         return;
       }
+
+      // Synchronously pre-set initial hidden states before first paint so nothing blips
+      if (cols.length) gsap.set(cols, { y: 24, opacity: 0 });
+      if (logoMark) gsap.set(logoMark, { rotate: -180, scale: 0.55, opacity: 0 });
+      if (brandItems.length) gsap.set(brandItems, { y: 14, opacity: 0 });
+      if (clockPill) gsap.set(clockPill, { x: -16, opacity: 0 });
+      if (navLinks.length) gsap.set(navLinks, { y: 24, rotate: 2, opacity: 0 });
+      if (emailCard) gsap.set(emailCard, { y: 18, scale: 0.96, opacity: 0 });
+      if (emailScan) gsap.set(emailScan, { scaleX: 0, opacity: 0 });
+      if (socialLinks.length) gsap.set(socialLinks, { y: 12, opacity: 0 });
+      if (wordmarkWrap) gsap.set(wordmarkWrap, { opacity: 0 });
+      if (colophonLeft) gsap.set(colophonLeft, { x: -16, opacity: 0 });
+      if (colophonRight) gsap.set(colophonRight, { x: 16, opacity: 0 });
 
       // 1. Scrubbed top terracotta highlight sweep & architectural grid parallax
       if (topSweepRef.current) {
@@ -182,111 +215,43 @@ export default function Footer() {
         );
       }
 
-      // 2. Top 3-column architectural entrance choreography
+      // 2. Top 3-column Awwwards entrance choreography (always replays when scrolling back down)
       const topTl = gsap.timeline({
+        defaults: { force3D: true },
         scrollTrigger: {
           trigger: footer,
-          start: 'top 86%',
-          once: true,
+          start: 'top 88%',
+          end: 'max',
+          toggleActions: 'play none none reverse',
           invalidateOnRefresh: true,
         },
       });
 
       if (cols.length) {
-        topTl.fromTo(
-          cols,
-          { y: 28, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.85,
-            stagger: 0.08,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-          }
-        );
+        topTl.to(cols, { y: 0, opacity: 1, duration: 0.72, stagger: 0.08, ease: 'power3.out' }, 0);
       }
-
       if (logoMark) {
-        topTl.fromTo(
-          logoMark,
-          { rotate: -90, scale: 0.65, opacity: 0 },
-          {
-            rotate: 0,
-            scale: 1,
-            opacity: 1,
-            duration: 0.85,
-            ease: 'back.out(1.4)',
-            clearProps: 'transform,opacity',
-          },
-          0.05
-        );
+        topTl.to(logoMark, { rotate: 0, scale: 1, opacity: 1, duration: 0.85, ease: 'back.out(1.5)' }, 0.05);
       }
-
       if (brandItems.length) {
-        topTl.fromTo(
-          brandItems,
-          { y: 16, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.72,
-            stagger: 0.07,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-          },
-          0.1
-        );
+        topTl.to(brandItems, { y: 0, opacity: 1, duration: 0.65, stagger: 0.06, ease: 'power3.out' }, 0.1);
       }
-
+      if (clockPill) {
+        topTl.to(clockPill, { x: 0, opacity: 1, duration: 0.68, ease: 'power3.out' }, 0.22);
+      }
       if (navLinks.length) {
-        topTl.fromTo(
-          navLinks,
-          { y: 24, rotate: 2, opacity: 0 },
-          {
-            y: 0,
-            rotate: 0,
-            opacity: 1,
-            duration: 0.68,
-            stagger: 0.05,
-            ease: 'power4.out',
-            force3D: true,
-            clearProps: 'transform,opacity',
-          },
-          0.14
-        );
+        topTl.to(navLinks, { y: 0, rotate: 0, opacity: 1, duration: 0.7, stagger: 0.055, ease: 'power4.out' }, 0.12);
       }
-
       if (emailCard) {
-        topTl.fromTo(
-          emailCard,
-          { y: 18, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.72,
-            ease: 'expo.out',
-            force3D: true,
-            clearProps: 'transform,opacity',
-          },
-          0.16
-        );
+        topTl.to(emailCard, { y: 0, scale: 1, opacity: 1, duration: 0.72, ease: 'expo.out' }, 0.14);
       }
-
+      if (emailScan) {
+        topTl
+          .to(emailScan, { scaleX: 1, opacity: 1, duration: 0.45, ease: 'power3.out', transformOrigin: '0% 50%' }, 0.34)
+          .to(emailScan, { opacity: 0, duration: 0.4, ease: 'power2.out' }, 0.78);
+      }
       if (socialLinks.length) {
-        topTl.fromTo(
-          socialLinks,
-          { y: 12, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.56,
-            stagger: 0.05,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-          },
-          0.26
-        );
+        topTl.to(socialLinks, { y: 0, opacity: 1, duration: 0.52, stagger: 0.05, ease: 'power3.out' }, 0.24);
       }
 
       // 3. Scrubbed hairline rule before the monumental wordmark
@@ -309,65 +274,43 @@ export default function Footer() {
         );
       }
 
-      // 4. Monumental SAKSHAM wordmark fade + synchronized TechText blueprint reveal
-      // Note: keep wordmarkWrap transform-free so TechText's position:fixed canvas stays viewport-bound
+      // 4. Monumental SAKSHAM wordmark fade + replayable TechText blueprint metrics reveal
+      // Keep wordmarkWrap transform-free so TechText's position:fixed drag canvas never breaks scrollHeight
       if (wordmarkWrap) {
-        gsap.fromTo(
-          wordmarkWrap,
-          { opacity: 0 },
-          {
-            opacity: 1,
-            duration: 0.75,
-            ease: 'power2.out',
-            clearProps: 'opacity',
-            scrollTrigger: {
-              trigger: wordmarkWrap,
-              start: 'top 94%',
-              once: true,
-              invalidateOnRefresh: true,
-              onEnter: () => setWordmarkReady(true),
-            },
-          }
-        );
-      }
-
-      // 5. Colophon & Back-to-Top reveal (safe bottom-of-page threshold so it never stays hidden)
-      if (colophon) {
-        let colophonShown = false;
-        const showColophon = () => {
-          if (colophonShown) return;
-          colophonShown = true;
-          const targets = colophonItems.length ? colophonItems : colophon;
-          gsap.fromTo(
-            targets,
-            { y: 16, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.72,
-              stagger: 0.08,
-              ease: 'power3.out',
-              clearProps: 'transform,opacity',
-            }
-          );
-        };
-
-        if (colophonItems.length) {
-          gsap.set(colophonItems, { y: 16, opacity: 0 });
-        } else {
-          gsap.set(colophon, { y: 16, opacity: 0 });
-        }
-
-        ScrollTrigger.create({
-          trigger: colophon,
-          start: 'top 99%',
-          once: true,
-          invalidateOnRefresh: true,
-          onEnter: showColophon,
-          onRefresh: (self) => {
-            if (self.progress > 0) showColophon();
+        gsap.to(wordmarkWrap, {
+          opacity: 1,
+          duration: 0.65,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: wordmarkWrap,
+            start: 'top 94%',
+            end: 'max',
+            toggleActions: 'play none none reverse',
+            invalidateOnRefresh: true,
+            onEnter: () => setWordmarkReady(true),
+            onLeaveBack: () => setWordmarkReady(false),
           },
         });
+      }
+
+      // 5. Opposing horizontal glides on Bottom Colophon & Back-to-Top
+      if (colophon) {
+        const colophonTl = gsap.timeline({
+          defaults: { force3D: true },
+          scrollTrigger: {
+            trigger: colophon,
+            start: 'top 99%',
+            end: 'max',
+            toggleActions: 'play none none reverse',
+            invalidateOnRefresh: true,
+          },
+        });
+        if (colophonLeft) {
+          colophonTl.to(colophonLeft, { x: 0, opacity: 1, duration: 0.68, ease: 'power3.out' }, 0);
+        }
+        if (colophonRight) {
+          colophonTl.to(colophonRight, { x: 0, opacity: 1, duration: 0.68, ease: 'power3.out' }, 0.06);
+        }
       }
     },
     { scope: footerRef }
@@ -407,7 +350,7 @@ export default function Footer() {
       <div
         ref={topSweepRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[1.5px] bg-gradient-to-r from-transparent via-[#DC6C57]/80 to-transparent"
+        className="gsap-pre-scale-x pointer-events-none absolute inset-x-0 top-0 z-20 h-[1.5px] origin-center bg-gradient-to-r from-transparent via-[#DC6C57]/80 to-transparent"
       />
 
       {/* Clipped background effects container so grid & spotlight never bleed past footer bottom */}
@@ -433,8 +376,8 @@ export default function Footer() {
       <div className="relative z-10 mx-auto max-w-[1440px]">
         {/* Top 3-Column Editorial Grid */}
         <div className="grid gap-12 md:grid-cols-12 md:gap-8">
-          {/* Col 1: Brand & Live Local Time */}
-          <div data-footer-reveal className="md:col-span-5">
+          {/* Col 1: Brand, Word-Reveal Bio & Live Local Time */}
+          <div data-footer-reveal className="gsap-pre-hide md:col-span-5">
             <div className="flex items-center gap-3">
               <img
                 data-footer-logo
@@ -444,9 +387,9 @@ export default function Footer() {
                 decoding="async"
                 alt=""
                 aria-hidden="true"
-                className="h-7 w-auto select-none"
+                className="gsap-pre-hide h-7 w-auto select-none"
               />
-              <div data-footer-brand>
+              <div data-footer-brand className="gsap-pre-hide">
                 <p className="font-mono text-[10px] tracking-[0.18em] text-[#DC6C57] uppercase">
                   Portfolio Edition 03
                 </p>
@@ -456,14 +399,16 @@ export default function Footer() {
               </div>
             </div>
 
-            <p data-footer-brand className="mt-5 max-w-sm text-sm leading-relaxed text-[#B8B3AD]">
-              Independent creative developer blending thoughtful visual architecture, fluid motion
-              choreography, and resilient full-stack engineering.
-            </p>
+            <ScrollRevealWords
+              text="Independent creative developer blending thoughtful visual architecture, fluid motion choreography, and resilient full-stack engineering."
+              className="mt-5 max-w-sm text-sm leading-relaxed text-[#F2EFE9]"
+              start="top 95%"
+              end="top 70%"
+            />
 
             <div
-              data-footer-brand
-              className="mt-6 inline-flex items-center gap-3 rounded-lg border border-[#3E3A38] bg-[#18191B]/90 px-3.5 py-2 font-mono text-[10px] tracking-[0.14em] text-[#ACA7A1] uppercase"
+              data-footer-clock
+              className="gsap-pre-hide mt-6 inline-flex items-center gap-3 rounded-lg border border-[#3E3A38] bg-[#18191B]/90 px-3.5 py-2 font-mono text-[10px] tracking-[0.14em] text-[#ACA7A1] uppercase"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[#DC6C57]" />
               <span>Kathmandu, NP &middot; {localTime}</span>
@@ -471,7 +416,7 @@ export default function Footer() {
           </div>
 
           {/* Col 2: Navigation */}
-          <div data-footer-reveal className="md:col-span-3">
+          <div data-footer-reveal className="gsap-pre-hide md:col-span-3">
             <p className="font-mono text-[10px] tracking-[0.18em] text-[#DC6C57] uppercase">
               Index
             </p>
@@ -482,7 +427,7 @@ export default function Footer() {
                     type="button"
                     data-footer-link
                     onClick={() => handleNavJump(item.target)}
-                    className="cursor-pointer font-display text-sm font-medium text-[#F2EFE9] focus-visible:outline-none"
+                    className="gsap-pre-hide cursor-pointer font-display text-sm font-medium text-[#F2EFE9] focus-visible:outline-none"
                   >
                     <WaveFlipText text={item.label} flipClassName="text-[#DC6C57]" />
                   </button>
@@ -492,7 +437,7 @@ export default function Footer() {
           </div>
 
           {/* Col 3: Direct Contact & Socials */}
-          <div data-footer-reveal className="md:col-span-4">
+          <div data-footer-reveal className="gsap-pre-hide md:col-span-4">
             <p className="font-mono text-[10px] tracking-[0.18em] text-[#DC6C57] uppercase">
               Direct Line
             </p>
@@ -501,8 +446,13 @@ export default function Footer() {
               type="button"
               data-footer-email
               onClick={handleCopyEmail}
-              className="group mt-4 flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-[#3E3A38] bg-[#18191B] px-4 py-3 text-left transition-colors duration-200 hover:border-[#DC6C57]/75"
+              className="gsap-pre-hide group relative mt-4 flex w-full cursor-pointer items-center justify-between gap-3 overflow-hidden rounded-xl border border-[#3E3A38] bg-[#18191B] px-4 py-3 text-left transition-colors duration-200 hover:border-[#DC6C57]/75"
             >
+              <span
+                data-footer-scan
+                aria-hidden="true"
+                className="gsap-pre-hide gsap-pre-scale-x pointer-events-none absolute inset-x-0 top-0 h-[1.5px] origin-left bg-gradient-to-r from-[#DC6C57] via-[#E68875] to-transparent"
+              />
               <span className="truncate font-mono text-xs text-[#F2EFE9]">{EMAIL_ADDRESS}</span>
               <span className="shrink-0 font-mono text-[10px] tracking-[0.14em] text-[#DC6C57] uppercase">
                 {copied ? 'COPIED ✓' : 'COPY'}
@@ -520,7 +470,7 @@ export default function Footer() {
                   href={social.href}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-display text-xs font-medium text-[#E5E1DC]"
+                  className="gsap-pre-hide font-display text-xs font-medium text-[#E5E1DC]"
                 >
                   <WaveFlipText text={social.name} flipClassName="text-[#DC6C57]" />
                 </a>
@@ -533,13 +483,13 @@ export default function Footer() {
         <div
           ref={ruleRef}
           aria-hidden="true"
-          className="mt-14 h-px w-full bg-gradient-to-r from-[#3E3A38] via-[#DC6C57]/45 to-[#3E3A38]"
+          className="gsap-pre-scale-x mt-14 h-px w-full origin-left bg-gradient-to-r from-[#3E3A38] via-[#DC6C57]/45 to-[#3E3A38]"
         />
 
         {/* Monumental Interactive TechText Wordmark (extra top space so label pill clears divider) */}
         <div
           data-footer-wordmark
-          className="relative pb-6 pt-12 has-[[data-tech-floating='true']]:z-40 sm:pb-8 sm:pt-14"
+          className="gsap-pre-hide relative pb-6 pt-12 has-[[data-tech-floating='true']]:z-40 sm:pb-8 sm:pt-14"
         >
           <TechText
             text="SAKSHAM"
@@ -562,7 +512,7 @@ export default function Footer() {
             bounce={0.45}
             clickKick
             intro="metrics"
-            introDuration={1.1}
+            introDuration={0.85}
             ready={wordmarkReady}
             guides={false}
             sweep
@@ -578,15 +528,15 @@ export default function Footer() {
           className="flex flex-col items-start justify-between gap-4 border-t border-white/[0.08] pt-6 sm:flex-row sm:items-center"
         >
           <div
-            data-footer-colophon-item
-            className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[10px] tracking-[0.12em] text-[#8E8983] uppercase"
+            data-footer-colophon-left
+            className="gsap-pre-hide flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[10px] tracking-[0.12em] text-[#8E8983] uppercase"
           >
             <span>SAKSHAM&reg; {new Date().getFullYear()} &mdash; All Rights Reserved.</span>
             <span className="hidden text-white/20 sm:inline">|</span>
             <span>27&deg; 43&apos; N &middot; 85&deg; 19&apos; E</span>
           </div>
 
-          <div data-footer-colophon-item>
+          <div data-footer-colophon-right className="gsap-pre-hide">
             <DirectionalFlipButton
               label="Back to Top"
               showArrow

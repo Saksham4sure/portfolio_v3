@@ -122,6 +122,11 @@ export default function Hero({ ready = true, bgReady = true }) {
     () => {
       const bgLayer = bgLayerRef.current;
       if (!bgLayer) return;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) {
+        gsap.set(bgLayer, { opacity: 1, scaleX: 1, scaleY: 1 });
+        return;
+      }
       if (!bgReady) {
         gsap.set(bgLayer, { scaleY: 0.16, scaleX: 0.86, opacity: 0, transformOrigin: '50% 50%' });
         return;
@@ -130,9 +135,9 @@ export default function Hero({ ready = true, bgReady = true }) {
         scaleY: 1,
         scaleX: 1,
         opacity: 1,
-        duration: 1.05,
+        duration: 0.62,
         ease: 'power3.out',
-        clearProps: 'transform,opacity',
+        clearProps: 'transform',
       });
     },
     { scope: heroRef, dependencies: [bgReady] }
@@ -140,6 +145,14 @@ export default function Hero({ ready = true, bgReady = true }) {
 
   useGSAP(
     () => {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) {
+        gsap.set('.hero-char', { yPercent: 0, rotate: 0, opacity: 1 });
+        gsap.set('.hero-fade', { y: 0, opacity: 1 });
+        if (portraitCardRef.current) gsap.set(portraitCardRef.current, { y: 0, opacity: 1 });
+        if (photoImgRef.current) gsap.set(photoImgRef.current, { scale: 1 });
+        return;
+      }
       if (!ready) {
         gsap.set('.hero-char', { yPercent: 115, rotate: 6, opacity: 0 });
         gsap.set('.hero-fade', { y: 16, opacity: 0 });
@@ -157,40 +170,40 @@ export default function Hero({ ready = true, bgReady = true }) {
         yPercent: 0,
         rotate: 0,
         opacity: 1,
-        duration: 0.9,
-        stagger: 0.026,
+        duration: 0.48,
+        stagger: 0.012,
         ease: 'power4.out',
-        clearProps: 'transform,opacity',
+        clearProps: 'transform',
       });
 
-      // 2. Portrait image rises gently from the bottom (not too much)
+      // 2. Portrait image rises gently from the bottom
       if (portraitCardRef.current) {
         gsap.to(portraitCardRef.current, {
           y: 0,
           opacity: 1,
-          duration: 1.05,
-          delay: 0.04,
+          duration: 0.54,
+          delay: 0,
           ease: 'power3.out',
-          clearProps: 'transform,opacity',
+          clearProps: 'transform',
         });
       }
 
-      // 3. All remaining hero texts reveal slowly at the same time
+      // 3. Remaining hero metadata reveals briskly right alongside headlines
       gsap.to('.hero-fade', {
         y: 0,
         opacity: 1,
-        duration: 1.1,
-        delay: 0.04,
-        stagger: 0.06,
+        duration: 0.5,
+        delay: 0,
+        stagger: 0.03,
         ease: 'power3.out',
-        clearProps: 'transform,opacity',
+        clearProps: 'transform',
       });
 
       if (photoImgRef.current) {
         gsap.to(photoImgRef.current, {
           scale: 1,
-          duration: 1.15,
-          delay: 0.04,
+          duration: 0.58,
+          delay: 0,
           ease: 'power3.out',
           clearProps: 'transform',
         });
@@ -253,7 +266,7 @@ export default function Hero({ ready = true, bgReady = true }) {
       <div
         ref={bgLayerRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 will-change-transform"
+        className="gsap-pre-hide pointer-events-none absolute inset-0 z-0 will-change-transform"
       >
         <div className="editorial-grain pointer-events-none absolute inset-0 opacity-[0.035]" />
         <div
@@ -276,7 +289,7 @@ export default function Hero({ ready = true, bgReady = true }) {
                   key={idx}
                   className="-mx-[0.12em] -my-[0.22em] inline-block overflow-hidden px-[0.12em] py-[0.22em] align-bottom"
                 >
-                  <span className="hero-char inline-block origin-bottom-left leading-[1.05] will-change-transform">
+                  <span className="hero-char gsap-pre-hide inline-block origin-bottom-left leading-[1.05] will-change-transform">
                     {char}
                   </span>
                 </span>
@@ -287,7 +300,7 @@ export default function Hero({ ready = true, bgReady = true }) {
           {/* Framed Portrait Card on upper-right (behind overlapping headlines by default, comes forward on hover) */}
           <div
             ref={portraitCardRef}
-            className={`relative order-4 mt-4 md:order-2 md:absolute md:right-[6.5%] md:top-[-5%] md:mt-0 ${
+            className={`gsap-pre-hide relative order-4 mt-4 md:order-2 md:absolute md:right-[6.5%] md:top-[-5%] md:mt-0 ${
               isCardElevated ? 'z-30 [transform:translateZ(0)]' : 'z-30 md:z-0'
             }`}
           >
@@ -453,7 +466,7 @@ export default function Hero({ ready = true, bgReady = true }) {
                 bounce={0.45}
                 clickKick
                 intro="metrics"
-                introDuration={1.15}
+                introDuration={0.52}
                 ready={ready}
                 guides={false}
                 sweep
@@ -467,7 +480,7 @@ export default function Hero({ ready = true, bgReady = true }) {
           {/* Bottom Split Row: Left Creative Caption + Overlapping Terracotta DIMENSIONS */}
           <div className="pointer-events-none order-3 relative z-20 -mt-[0.95rem] flex flex-col gap-3 has-[[data-tech-floating='true']]:z-40 md:-mt-[clamp(1.8rem,5.8dvh,3.8rem)] md:flex-row md:items-start md:justify-between md:gap-4">
             <div
-              className={`hero-fade pointer-events-auto order-2 border-b border-white/[0.10] pb-2 md:order-1 md:pt-[clamp(2.4rem,7.8dvh,4.8rem)] ${focusDimClass}`}
+              className={`hero-fade gsap-pre-hide pointer-events-auto order-2 border-b border-white/[0.10] pb-2 md:order-1 md:pt-[clamp(2.4rem,7.8dvh,4.8rem)] ${focusDimClass}`}
             >
               <p className="font-mono text-[9px] leading-[1.6] tracking-[0.11em] text-[#B8B3AD] uppercase sm:text-[9.5px]">
                 -DIGITAL CRAFT &amp; EXPERIMENTATION
@@ -496,7 +509,7 @@ export default function Hero({ ready = true, bgReady = true }) {
                 bounce={0.45}
                 clickKick
                 intro="metrics"
-                introDuration={1.3}
+                introDuration={0.56}
                 ready={ready}
                 guides={false}
                 sweep
@@ -511,7 +524,7 @@ export default function Hero({ ready = true, bgReady = true }) {
 
       {/* Bottom 3-column metadata bar */}
       <div className={`relative z-10 mx-auto w-full max-w-[1600px] px-6 sm:px-8 md:px-7 ${focusDimClass}`}>
-        <div className="hero-fade grid grid-cols-2 items-end gap-x-3 gap-y-4 sm:grid-cols-[1fr_auto_1fr]">
+        <div className="hero-fade gsap-pre-hide grid grid-cols-2 items-end gap-x-3 gap-y-4 sm:grid-cols-[1fr_auto_1fr]">
           <div className="order-2 flex justify-start sm:order-1">
             <DirectionalFlipButton
               label="Available"

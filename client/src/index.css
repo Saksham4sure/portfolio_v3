@@ -73,6 +73,14 @@ html.lenis body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .gsap-pre-hide {
+    opacity: 0;
+  }
+
+  .gsap-pre-scale-x {
+    transform: scaleX(0);
+  }
+
   html.has-custom-cursor,
   html.has-custom-cursor * {
     cursor: none !important;
