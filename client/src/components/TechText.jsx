@@ -10,6 +10,8 @@ const DEFAULT_FONT =
   '"DM Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
 const ALPHA_THRESHOLD = 128;
+const LOCAL_PAD_X = 96;
+const LOCAL_PAD_Y = 72;
 
 function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
@@ -802,30 +804,69 @@ export default function TechText({
         cursorX += advance + lsPx;
       }
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cw = Math.max(
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const padBmp = 8;
+
+      const makeGlyphBitmap = (renderFn) => {
+        return glyphs.map((g) => {
+          if (!g.ch.trim()) return null;
+          const bw = Math.max(4, Math.ceil(g.box.w + padBmp * 2));
+          const bh = Math.max(4, Math.ceil(g.box.h + padBmp * 2));
+          const c = document.createElement('canvas');
+          c.width = Math.ceil(bw * dpr);
+          c.height = Math.ceil(bh * dpr);
+          const bctx = c.getContext('2d');
+          bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          bctx.translate(-g.box.x + padBmp, -g.box.y + padBmp);
+          renderFn(bctx, g);
+          return {
+            canvas: c,
+            ox: g.box.x - padBmp,
+            oy: g.box.y - padBmp,
+            w: bw,
+            h: bh,
+          };
+        });
+      };
+
+      const solidBmps = makeGlyphBitmap((bctx, g) => {
+        bctx.font = fontStr;
+        bctx.textBaseline = 'alphabetic';
+        bctx.textAlign = 'left';
+        bctx.fillStyle = resolvedColorStr;
+        bctx.fillText(g.ch, 0, 0);
+      });
+
+      const outlineBmps = makeGlyphBitmap((bctx, g) => {
+        bctx.strokeStyle = resolvedAccentStr;
+        bctx.lineWidth = p.strokeWidth;
+        bctx.lineJoin = 'round';
+        bctx.lineCap = 'butt';
+        bctx.setLineDash([p.dashLength, p.dashGap]);
+        bctx.stroke(g.path);
+      });
+
+      for (let i = 0; i < glyphs.length; i += 1) {
+        glyphs[i].solidBmp = solidBmps[i];
+        glyphs[i].outlineBmp = outlineBmps[i];
+      }
+
+      const vw = Math.max(
         1,
         Math.ceil(window.innerWidth || document.documentElement.clientWidth || rect.width)
       );
-      const ch = Math.max(
+      const vh = Math.max(
         1,
         Math.ceil(window.innerHeight || document.documentElement.clientHeight || rect.height)
       );
-      canvas.width = Math.ceil(cw * dpr);
-      canvas.height = Math.ceil(ch * dpr);
-      canvas.style.width = `${cw}px`;
-      canvas.style.height = `${ch}px`;
-      if (compCanvasRef.current) {
-        compCanvasRef.current.width = canvas.width;
-        compCanvasRef.current.height = canvas.height;
-      }
-      cachedZIndex = getLayerZIndex(container);
 
       layout = {
         width: rect.width,
         height: rect.height,
-        cw,
-        ch,
+        vw,
+        vh,
+        cw: Math.ceil(rect.width + LOCAL_PAD_X * 2),
+        ch: Math.ceil(rect.height + LOCAL_PAD_Y * 2),
         dpr,
         fontStr,
         fontSize: resolvedFontSize,
@@ -840,6 +881,39 @@ export default function TechText({
         accentStr: resolvedAccentStr,
         accentRgb: resolvedAccentRgb,
       };
+      occludedAboveCache.clear();
+      syncCanvasSize(isFixedCanvas);
+      cachedZIndex = getLayerZIndex(container);
+    }
+
+    function syncCanvasSize(fixedMode) {
+      if (!layout) return;
+      isFixedCanvas = fixedMode;
+      const targetW = fixedMode ? layout.vw : layout.cw;
+      const targetH = fixedMode ? layout.vh : layout.ch;
+      const pxW = Math.max(1, Math.ceil(targetW * layout.dpr));
+      const pxH = Math.max(1, Math.ceil(targetH * layout.dpr));
+
+      if (fixedMode) {
+        canvas.style.position = 'fixed';
+        canvas.style.left = '0px';
+        canvas.style.top = '0px';
+      } else {
+        canvas.style.position = 'absolute';
+        canvas.style.left = `${-LOCAL_PAD_X}px`;
+        canvas.style.top = `${-LOCAL_PAD_Y}px`;
+      }
+
+      if (canvas.width !== pxW || canvas.height !== pxH) {
+        canvas.width = pxW;
+        canvas.height = pxH;
+        canvas.style.width = `${targetW}px`;
+        canvas.style.height = `${targetH}px`;
+        if (compCanvasRef.current) {
+          compCanvasRef.current.width = pxW;
+          compCanvasRef.current.height = pxH;
+        }
+      }
     }
 
     function toLocalCoords(clientX, clientY) {
@@ -903,7 +977,8 @@ export default function TechText({
     }
 
     let cachedZIndex = 0;
-    let lastOcclusion = { lx: -9999, y: -9999, scrollY: -9999, result: false };
+    let isFixedCanvas = false;
+    let occludedAboveCache = new Map();
 
     function hitTestGlyph(lx, ly, pad = 6) {
       let hitIdx = -1;
@@ -1102,10 +1177,17 @@ export default function TechText({
     };
 
     let lastTime = performance.now();
+    let lastDrawAt = 0;
+    let scrollingUntil = 0;
     let wasClearedOffscreen = false;
     let isFloating = false;
     let cachedIntroDone = false;
     let isInView = true;
+    let drewCleanStatic = false;
+
+    const onWindowScroll = () => {
+      scrollingUntil = performance.now() + 110;
+    };
 
     const ensureRunning = () => {
       if (!rafId && !destroyed) {
@@ -1128,18 +1210,7 @@ export default function TechText({
         return false;
       },
       isReadyInViewport: () => {
-        if (!layout || layout.totalWidth <= 0) return false;
-        const rect = container.getBoundingClientRect();
-        if (
-          rect.width < 4 ||
-          rect.height < 4 ||
-          rect.bottom < -40 ||
-          rect.top > layout.ch + 40 ||
-          rect.right < -40 ||
-          rect.left > layout.cw + 40
-        ) {
-          return false;
-        }
+        if (!layout || layout.totalWidth <= 0 || !isInView) return false;
         return glyphs.some((g) => g.ch.trim());
       },
       getSelectableIndices: () => {
@@ -1173,9 +1244,10 @@ export default function TechText({
         startTime = null;
         lastTime = now;
         cachedIntroDone = false;
+        drewCleanStatic = false;
         if (!wasClearedOffscreen) {
           ctx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
-          ctx.clearRect(0, 0, layout.cw, layout.ch);
+          ctx.clearRect(0, 0, isFixedCanvas ? layout.vw : layout.cw, isFixedCanvas ? layout.vh : layout.ch);
           wasClearedOffscreen = true;
         }
         return;
@@ -1184,16 +1256,16 @@ export default function TechText({
         startTime = now;
       }
 
-      const containerRect = container.getBoundingClientRect();
-      const originX = containerRect.left;
-      const originY = containerRect.top;
-
       let hasMotion = pointer.dragIdx !== -1;
+      let needsFixedCanvas = pointer.dragIdx !== -1;
       if (!hasMotion) {
         for (let i = 0; i < glyphs.length; i += 1) {
-          if (Math.abs(glyphs[i].ox) > 1 || Math.abs(glyphs[i].oy) > 1) {
+          const g = glyphs[i];
+          if (Math.abs(g.ox) > 1 || Math.abs(g.oy) > 1) {
             hasMotion = true;
-            break;
+            if (Math.abs(g.ox) > LOCAL_PAD_X - 36 || Math.abs(g.oy) > LOCAL_PAD_Y - 28) {
+              needsFixedCanvas = true;
+            }
           }
         }
       }
@@ -1207,6 +1279,35 @@ export default function TechText({
         cachedZIndex = getLayerZIndex(container);
         container.__techTextZ = cachedZIndex;
       }
+      if (needsFixedCanvas !== isFixedCanvas) {
+        syncCanvasSize(needsFixedCanvas);
+      }
+
+      if (!hasMotion && !isInView) {
+        drewCleanStatic = false;
+        if (!wasClearedOffscreen) {
+          ctx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
+          ctx.clearRect(0, 0, isFixedCanvas ? layout.vw : layout.cw, isFixedCanvas ? layout.vh : layout.ch);
+          selBox.alpha = 0;
+          selBox.source = 'none';
+          selBox.accentRgb = null;
+          wasClearedOffscreen = true;
+        }
+        return;
+      }
+
+      rafId = requestAnimationFrame(drawFrame);
+
+      // While scrolling smoothly with absolute local canvas, pause ambient idle redraws for 60fps scroll
+      const isAmbientIdle = !pointer.inside && !hasMotion && cachedIntroDone;
+      if (isAmbientIdle && (now < scrollingUntil || now - lastDrawAt < 45)) {
+        return;
+      }
+      lastDrawAt = now;
+
+      const containerRect = isFixedCanvas ? container.getBoundingClientRect() : null;
+      const originX = containerRect ? containerRect.left : LOCAL_PAD_X;
+      const originY = containerRect ? containerRect.top : LOCAL_PAD_Y;
 
       const elapsedSec = (now - startTime) / 1000;
       let introT = 1;
@@ -1215,26 +1316,6 @@ export default function TechText({
       }
       cachedIntroDone = introT >= 1;
 
-      if (
-        !hasMotion &&
-        (!isInView ||
-          containerRect.bottom < -350 ||
-          containerRect.top > layout.ch + 350 ||
-          containerRect.right < -350 ||
-          containerRect.left > layout.cw + 350)
-      ) {
-        if (!wasClearedOffscreen) {
-          ctx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
-          ctx.clearRect(0, 0, layout.cw, layout.ch);
-          selBox.alpha = 0;
-          selBox.source = 'none';
-          selBox.accentRgb = null;
-          wasClearedOffscreen = true;
-        }
-        if (isInView) rafId = requestAnimationFrame(drawFrame);
-        return;
-      }
-      rafId = requestAnimationFrame(drawFrame);
       wasClearedOffscreen = false;
 
       const dt = Math.min((now - lastTime) / 1000, 0.04);
@@ -1295,6 +1376,7 @@ export default function TechText({
       const hasProbe = (p.reveal === 'radial' && pointer.inside) || sweepActive;
 
       // Update per-glyph physics & reveal
+      let maxReveal = 0;
       for (let i = 0; i < glyphs.length; i += 1) {
         const g = glyphs[i];
         if (g.rippleDelay > 0) {
@@ -1344,11 +1426,24 @@ export default function TechText({
 
         const rate = 1 - Math.exp(-28 * spd * dt);
         g.reveal += (targetReveal - g.reveal) * rate;
+        if (g.reveal > maxReveal) maxReveal = g.reveal;
+        if (g.kickGlow > maxReveal) maxReveal = g.kickGlow;
       }
 
-      // Clear full-viewport canvas and align coordinates to container origin
+      const isStaticClean =
+        isAmbientIdle &&
+        !sweepActive &&
+        !handoffForSelf &&
+        selBox.alpha <= 0.01 &&
+        maxReveal < 0.01;
+      if (isStaticClean && drewCleanStatic) {
+        return;
+      }
+      drewCleanStatic = isStaticClean;
+
+      // Clear active canvas and align coordinates to container origin
       ctx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
-      ctx.clearRect(0, 0, layout.cw, layout.ch);
+      ctx.clearRect(0, 0, isFixedCanvas ? layout.vw : layout.cw, isFixedCanvas ? layout.vh : layout.ch);
       ctx.save();
       ctx.translate(originX, originY);
 
@@ -1402,6 +1497,19 @@ export default function TechText({
 
       const drawOutlinedGlyph = (targetCtx, g, x, y, alphaVal, strokeColor) => {
         if (alphaVal <= 0.01 || !g.ch.trim()) return;
+        if (g.outlineBmp && strokeColor === layout.accentStr) {
+          targetCtx.save();
+          targetCtx.globalAlpha = alphaVal;
+          targetCtx.drawImage(
+            g.outlineBmp.canvas,
+            x + g.outlineBmp.ox,
+            y + g.outlineBmp.oy,
+            g.outlineBmp.w,
+            g.outlineBmp.h
+          );
+          targetCtx.restore();
+          return;
+        }
         targetCtx.save();
         targetCtx.translate(x, y);
         targetCtx.globalAlpha = alphaVal;
@@ -1416,6 +1524,19 @@ export default function TechText({
 
       const drawSolidGlyph = (targetCtx, g, x, y, alphaVal, fillColor) => {
         if (alphaVal <= 0.01 || !g.ch.trim()) return;
+        if (g.solidBmp && fillColor === layout.colorStr) {
+          targetCtx.save();
+          targetCtx.globalAlpha = alphaVal;
+          targetCtx.drawImage(
+            g.solidBmp.canvas,
+            x + g.solidBmp.ox,
+            y + g.solidBmp.oy,
+            g.solidBmp.w,
+            g.solidBmp.h
+          );
+          targetCtx.restore();
+          return;
+        }
         targetCtx.save();
         targetCtx.globalAlpha = alphaVal;
         targetCtx.font = layout.fontStr;
@@ -1433,8 +1554,10 @@ export default function TechText({
         const outerR = Math.max(innerR + 4, p.reach);
 
         // 1. Solid glyphs onto compCanvas, then punch soft hole around activeX/activeY
+        const activeCw = isFixedCanvas ? layout.vw : layout.cw;
+        const activeCh = isFixedCanvas ? layout.vh : layout.ch;
         compCtx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
-        compCtx.clearRect(0, 0, layout.cw, layout.ch);
+        compCtx.clearRect(0, 0, activeCw, activeCh);
         compCtx.save();
         compCtx.translate(originX, originY);
         for (let i = 0; i < glyphs.length; i += 1) {
@@ -1469,7 +1592,7 @@ export default function TechText({
 
         // 2. Dashed vector outlines onto compCanvas, masked to inside radial reach
         compCtx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
-        compCtx.clearRect(0, 0, layout.cw, layout.ch);
+        compCtx.clearRect(0, 0, activeCw, activeCh);
         compCtx.save();
         compCtx.translate(originX, originY);
         for (let i = 0; i < glyphs.length; i += 1) {
@@ -1559,8 +1682,9 @@ export default function TechText({
         const th = activeGlyph.box.h + padBox * 2;
 
         if (handoffForSelf) {
-          selBox.x = handoffForSelf.x - containerRect.left;
-          selBox.y = handoffForSelf.y - containerRect.top;
+          const rect = containerRect || container.getBoundingClientRect();
+          selBox.x = handoffForSelf.x - rect.left;
+          selBox.y = handoffForSelf.y - rect.top;
           selBox.w = handoffForSelf.w;
           selBox.h = handoffForSelf.h;
           selBox.radius = 0;
@@ -1739,26 +1863,31 @@ export default function TechText({
           const tw = ctx.measureText(labelText).width;
           const pillW = tw + 10;
           const pillH = 16;
-          const minX = -containerRect.left + 8;
-          const maxX = Math.max(minX, layout.cw - containerRect.left - pillW - 8);
-          const minY = -containerRect.top + 8;
-          const maxY = Math.max(minY, layout.ch - containerRect.top - pillH - 8);
+          const minX = isFixedCanvas ? -containerRect.left + 8 : -LOCAL_PAD_X + 6;
+          const maxX = Math.max(
+            minX,
+            isFixedCanvas
+              ? layout.vw - containerRect.left - pillW - 8
+              : layout.width + LOCAL_PAD_X - pillW - 6
+          );
+          const minY = isFixedCanvas ? -containerRect.top + 8 : -LOCAL_PAD_Y + 6;
+          const maxY = Math.max(
+            minY,
+            isFixedCanvas
+              ? layout.vh - containerRect.top - pillH - 8
+              : layout.height + LOCAL_PAD_Y - pillH - 6
+          );
           const lx = clamp(selBox.x, minX, maxX);
           const aboveY = selBox.y - pillH - 4;
-          const isOccludedAt = (sy) => {
-            const scrollY = window.scrollY;
-            if (
-              Math.abs(lx - lastOcclusion.lx) < 2 &&
-              Math.abs(sy - lastOcclusion.y) < 2 &&
-              Math.abs(scrollY - lastOcclusion.scrollY) < 2
-            ) {
-              return lastOcclusion.result;
-            }
-            const vy = containerRect.top + sy + pillH * 0.5;
+          const checkOccludedAbove = () => {
+            if (isDragged) return false;
+            if (occludedAboveCache.has(activeIdx)) return occludedAboveCache.get(activeIdx);
+            const rect = containerRect || container.getBoundingClientRect();
+            const vy = rect.top + aboveY + pillH * 0.5;
             const samples = [lx + pillW * 0.25, lx + pillW * 0.75];
             let hit = false;
             for (let si = 0; si < samples.length; si += 1) {
-              const vx = containerRect.left + samples[si];
+              const vx = rect.left + samples[si];
               const topEl = document.elementFromPoint(vx, vy);
               if (
                 topEl &&
@@ -1771,11 +1900,11 @@ export default function TechText({
                 break;
               }
             }
-            lastOcclusion = { lx, y: sy, scrollY, result: hit };
+            occludedAboveCache.set(activeIdx, hit);
             return hit;
           };
           const belowY = Math.min(maxY, selBox.y + selBox.h + 4);
-          const ly = aboveY >= minY && !isOccludedAt(aboveY) ? aboveY : belowY;
+          const ly = aboveY >= minY && !checkOccludedAbove() ? aboveY : belowY;
 
           ctx.fillStyle = 'rgba(20, 21, 23, 0.9)';
           ctx.fillRect(lx, ly, pillW, pillH);
@@ -1810,7 +1939,7 @@ export default function TechText({
                 setSelectionOwner(container, false);
               }
             },
-            { rootMargin: '300px' }
+            { rootMargin: '40px' }
           )
         : null;
     io?.observe(container);
@@ -1832,6 +1961,7 @@ export default function TechText({
 
     const moveCaptureOpts = { capture: true, passive: true };
     window.addEventListener('resize', rebuildLayout);
+    window.addEventListener('scroll', onWindowScroll, { passive: true });
     window.addEventListener('pointermove', onPointerMove, moveCaptureOpts);
     window.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointerup', onPointerUp);
@@ -1854,6 +1984,7 @@ export default function TechText({
       setDragOwner(container, false);
       container.removeAttribute('data-tech-floating');
       window.removeEventListener('resize', rebuildLayout);
+      window.removeEventListener('scroll', onWindowScroll);
       window.removeEventListener('pointermove', onPointerMove, true);
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
@@ -1891,11 +2022,11 @@ export default function TechText({
       </span>
       <span className="sr-only">{text}</span>
 
-      {/* Full-viewport interactive canvas so dragged glyphs, particles, and labels never clip */}
+      {/* Container-local canvas at rest; promotes to viewport-fixed while dragging letters */}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 block"
+        className="pointer-events-none absolute left-0 top-0 block"
         style={{ letterSpacing: '0px' }}
       />
     </div>

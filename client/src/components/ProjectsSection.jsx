@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLenis } from '../context/LenisContext.jsx';
 import { api } from '../lib/api.js';
@@ -172,7 +172,7 @@ function ProjectPreviewStage({ project, index }) {
   );
 }
 
-function ProjectCard({
+const ProjectCard = memo(function ProjectCard({
   project,
   idx,
   cardRef,
@@ -244,11 +244,11 @@ function ProjectCard({
     : project.techStack?.[0] || 'Case Study';
 
   return (
-    <div ref={cardRef} data-proj-card className="shrink-0 will-change-[transform,opacity]">
+    <div ref={cardRef} data-proj-card className="shrink-0">
       <div
         ref={wrapRef}
-        className={`will-change-transform transition-[filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isFocused ? 'brightness-105' : isDimmed ? 'brightness-[0.82]' : 'brightness-100'
+        className={`transition-opacity duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isDimmed ? 'opacity-75' : 'opacity-100'
         }`}
       >
         <TechFrame
@@ -268,8 +268,8 @@ function ProjectCard({
             onPointerLeave={resetCard}
             className={`relative grid w-full overflow-hidden rounded-2xl border bg-[#191A1D] transition-[border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform md:min-h-[clamp(350px,46dvh,450px)] md:grid-cols-[1fr_1.22fr] ${
               isFocused
-                ? 'border-[#F2EFE9]/55 shadow-[0_32px_80px_rgba(0,0,0,0.68)]'
-                : 'border-[#3E3A38] shadow-[0_20px_50px_rgba(0,0,0,0.45)]'
+                ? 'border-[#F2EFE9]/55 shadow-[0_22px_48px_rgba(0,0,0,0.58)]'
+                : 'border-[#3E3A38] shadow-[0_14px_30px_rgba(0,0,0,0.38)]'
             }`}
           >
             {/* Specular cursor sheen across the card */}
@@ -294,26 +294,28 @@ function ProjectCard({
                   </span>
                 </span>
 
-                <p
-                  data-proj-meta
-                  className="mt-3 font-mono text-[10px] font-normal tracking-[0.16em] text-[#DC6C57] uppercase"
-                >
-                  {categoryLabel}
-                </p>
+                <div data-proj-body>
+                  <p
+                    data-proj-meta
+                    className="mt-3 font-mono text-[10px] font-normal tracking-[0.16em] text-[#DC6C57] uppercase"
+                  >
+                    {categoryLabel}
+                  </p>
 
-                <h3
-                  data-proj-meta
-                  className="font-display mt-1.5 text-xl font-bold tracking-tight text-[#F2EFE9] sm:text-2xl md:text-[1.75rem]"
-                >
-                  {project.title}
-                </h3>
+                  <h3
+                    data-proj-meta
+                    className="font-display mt-1.5 text-xl font-bold tracking-tight text-[#F2EFE9] sm:text-2xl md:text-[1.75rem]"
+                  >
+                    {project.title}
+                  </h3>
 
-                <p
-                  data-proj-meta
-                  className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#B8B3AD] sm:text-[13.5px]"
-                >
-                  {project.summary}
-                </p>
+                  <p
+                    data-proj-meta
+                    className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#B8B3AD] sm:text-[13.5px]"
+                  >
+                    {project.summary}
+                  </p>
+                </div>
               </div>
 
               <div className="mt-5">
@@ -361,220 +363,56 @@ function ProjectCard({
       </div>
     </div>
   );
-}
+});
 
 function setCardPreRevealState(cardEl) {
   if (!cardEl) return;
   const numEl = cardEl.querySelector('[data-proj-num]');
-  const metaEls = cardEl.querySelectorAll('[data-proj-meta]');
-  const chipEls = cardEl.querySelectorAll('[data-proj-chip]');
-  const actionsEl = cardEl.querySelector('[data-proj-actions]');
+  const leftBody = cardEl.querySelector('[data-proj-body]');
   const stageMain = cardEl.querySelector('[data-stage-main]');
-  const stageShutter = cardEl.querySelector('[data-stage-shutter]');
-  const stageImg = cardEl.querySelector('[data-stage-img]');
-  const stageKpis = cardEl.querySelectorAll('[data-stage-kpi]');
-  const stageBars = cardEl.querySelectorAll('[data-stage-bar]');
   const stageFloatA = cardEl.querySelector('[data-stage-float-a]');
   const stageFloatB = cardEl.querySelector('[data-stage-float-b]');
 
-  gsap.set(cardEl, { y: 52, scale: 0.965, opacity: 0 });
-  if (numEl) gsap.set(numEl, { yPercent: 110, rotate: 3, opacity: 0 });
-  if (metaEls.length) gsap.set(metaEls, { y: 18, opacity: 0 });
-  if (chipEls.length) gsap.set(chipEls, { y: 10, scale: 0.92, opacity: 0 });
-  if (actionsEl) gsap.set(actionsEl, { y: 14, opacity: 0 });
-  if (stageMain) gsap.set(stageMain, { y: 26, scale: 0.95, opacity: 0 });
-  if (stageShutter) gsap.set(stageShutter, { clipPath: 'inset(0% 0% 100% 0%)' });
-  if (stageImg) gsap.set(stageImg, { scale: 1.12 });
-  if (stageKpis.length) gsap.set(stageKpis, { y: 10, opacity: 0 });
-  if (stageBars.length) gsap.set(stageBars, { scaleY: 0 });
-  if (stageFloatA) gsap.set(stageFloatA, { x: -20, y: 14, opacity: 0 });
-  if (stageFloatB) gsap.set(stageFloatB, { x: 20, y: 16, opacity: 0 });
+  gsap.set(cardEl, { y: 40, opacity: 0 });
+  if (numEl) gsap.set(numEl, { y: 20, opacity: 0 });
+  if (leftBody) gsap.set(leftBody, { y: 18, opacity: 0 });
+  if (stageMain) gsap.set(stageMain, { y: 18, scale: 0.96, opacity: 0 });
+  if (stageFloatA) gsap.set(stageFloatA, { x: -14, opacity: 0 });
+  if (stageFloatB) gsap.set(stageFloatB, { x: 14, opacity: 0 });
 }
 
 function animateCardReveal(cardEl, delay = 0, onReadyForParallax) {
   if (!cardEl) return null;
   const numEl = cardEl.querySelector('[data-proj-num]');
-  const metaEls = cardEl.querySelectorAll('[data-proj-meta]');
-  const chipEls = cardEl.querySelectorAll('[data-proj-chip]');
-  const actionsEl = cardEl.querySelector('[data-proj-actions]');
+  const leftBody = cardEl.querySelector('[data-proj-body]');
   const stageMain = cardEl.querySelector('[data-stage-main]');
-  const stageShutter = cardEl.querySelector('[data-stage-shutter]');
-  const stageImg = cardEl.querySelector('[data-stage-img]');
-  const stageKpis = cardEl.querySelectorAll('[data-stage-kpi]');
-  const stageBars = cardEl.querySelectorAll('[data-stage-bar]');
   const stageFloatA = cardEl.querySelector('[data-stage-float-a]');
   const stageFloatB = cardEl.querySelector('[data-stage-float-b]');
 
-  const tl = gsap.timeline({ delay });
+  const tl = gsap.timeline({ delay, defaults: { force3D: true } });
 
   tl.to(cardEl, {
     y: 0,
-    scale: 1,
     opacity: 1,
-    duration: 0.95,
-    ease: 'power4.out',
+    duration: 0.72,
+    ease: 'power3.out',
     clearProps: 'transform,opacity',
   });
 
   if (numEl) {
-    tl.to(
-      numEl,
-      {
-        yPercent: 0,
-        rotate: 0,
-        opacity: 1,
-        duration: 0.85,
-        ease: 'power4.out',
-        clearProps: 'transform,opacity',
-      },
-      0.08
-    );
+    tl.to(numEl, { y: 0, opacity: 1, duration: 0.6, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.06);
   }
-
-  if (metaEls.length) {
-    tl.to(
-      metaEls,
-      {
-        y: 0,
-        opacity: 1,
-        duration: 0.72,
-        stagger: 0.06,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-      },
-      0.12
-    );
+  if (leftBody) {
+    tl.to(leftBody, { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.1);
   }
-
-  if (chipEls.length) {
-    tl.to(
-      chipEls,
-      {
-        y: 0,
-        scale: 1,
-        opacity: 1,
-        duration: 0.55,
-        stagger: 0.04,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-      },
-      0.24
-    );
-  }
-
-  if (actionsEl) {
-    tl.to(
-      actionsEl,
-      {
-        y: 0,
-        opacity: 1,
-        duration: 0.65,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-      },
-      0.3
-    );
-  }
-
   if (stageMain) {
-    tl.to(
-      stageMain,
-      {
-        y: 0,
-        scale: 1,
-        opacity: 1,
-        duration: 0.85,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-      },
-      0.14
-    );
+    tl.to(stageMain, { y: 0, scale: 1, opacity: 1, duration: 0.68, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.12);
   }
-
-  if (stageShutter) {
-    tl.to(
-      stageShutter,
-      {
-        clipPath: 'inset(0% 0% 0% 0%)',
-        duration: 0.95,
-        ease: 'expo.inOut',
-        clearProps: 'clipPath',
-      },
-      0.2
-    );
-  }
-
-  if (stageImg) {
-    tl.to(
-      stageImg,
-      {
-        scale: 1,
-        duration: 1.05,
-        ease: 'power3.out',
-        clearProps: 'transform',
-      },
-      0.2
-    );
-  }
-
-  if (stageKpis.length) {
-    tl.to(
-      stageKpis,
-      {
-        y: 0,
-        opacity: 1,
-        duration: 0.55,
-        stagger: 0.055,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-      },
-      0.28
-    );
-  }
-
-  if (stageBars.length) {
-    tl.to(
-      stageBars,
-      {
-        scaleY: 1,
-        duration: 0.62,
-        stagger: 0.03,
-        ease: 'power3.out',
-        clearProps: 'transform',
-      },
-      0.34
-    );
-  }
-
   if (stageFloatA) {
-    tl.to(
-      stageFloatA,
-      {
-        x: 0,
-        y: 0,
-        opacity: 1,
-        duration: 0.78,
-        ease: 'expo.out',
-        clearProps: 'transform,opacity',
-      },
-      0.32
-    );
+    tl.to(stageFloatA, { x: 0, opacity: 1, duration: 0.62, ease: 'power3.out', clearProps: 'transform,opacity' }, 0.2);
   }
-
   if (stageFloatB) {
-    tl.to(
-      stageFloatB,
-      {
-        x: 0,
-        y: 0,
-        opacity: 1,
-        duration: 0.78,
-        ease: 'expo.out',
-        clearProps: 'transform,opacity',
-        onComplete: onReadyForParallax,
-      },
-      0.38
-    );
+    tl.to(stageFloatB, { x: 0, opacity: 1, duration: 0.62, ease: 'power3.out', clearProps: 'transform,opacity', onComplete: onReadyForParallax }, 0.24);
   } else {
     tl.call(() => onReadyForParallax?.());
   }
@@ -721,7 +559,7 @@ export default function ProjectsSection() {
       }
 
       // Pre-hide header, stepper, and cards before reveal
-      if (headWords.length) gsap.set(headWords, { yPercent: 118, rotate: 2.5, opacity: 0 });
+      if (headWords.length) gsap.set(headWords, { y: 34, rotate: 2, opacity: 0 });
       if (headItems.length) gsap.set(headItems, { y: 18, opacity: 0 });
       if (ctrlItems.length) gsap.set(ctrlItems, { y: 14, scale: 0.88, opacity: 0 });
       if (stepItems.length) gsap.set(stepItems, { y: 16, opacity: 0 });
@@ -764,20 +602,22 @@ export default function ProjectsSection() {
             gsap.to(headItems, {
               y: 0,
               opacity: 1,
-              duration: 0.78,
+              duration: 0.72,
               stagger: 0.08,
               ease: 'power3.out',
+              force3D: true,
               clearProps: 'transform,opacity',
             });
           }
           if (headWords.length) {
             gsap.to(headWords, {
-              yPercent: 0,
+              y: 0,
               rotate: 0,
               opacity: 1,
-              duration: 0.9,
-              stagger: 0.045,
+              duration: 0.82,
+              stagger: 0.04,
               ease: 'power4.out',
+              force3D: true,
               clearProps: 'transform,opacity',
             });
           }
@@ -786,10 +626,11 @@ export default function ProjectsSection() {
               y: 0,
               scale: 1,
               opacity: 1,
-              duration: 0.68,
-              stagger: 0.07,
-              delay: 0.18,
+              duration: 0.62,
+              stagger: 0.06,
+              delay: 0.16,
               ease: 'back.out(1.4)',
+              force3D: true,
               clearProps: 'transform,opacity',
             });
           }
@@ -797,10 +638,11 @@ export default function ProjectsSection() {
             gsap.to(stepItems, {
               y: 0,
               opacity: 1,
-              duration: 0.72,
-              stagger: 0.07,
-              delay: 0.22,
+              duration: 0.65,
+              stagger: 0.06,
+              delay: 0.18,
               ease: 'power3.out',
+              force3D: true,
               clearProps: 'transform,opacity',
             });
           }
@@ -848,7 +690,11 @@ export default function ProjectsSection() {
           const bar = barFillRefs.current[i];
           if (bar) {
             const local = Math.max(0, Math.min(1, (progress - i * step) / step));
-            bar.style.transform = `scaleX(${local})`;
+            const nextScale = `scaleX(${local.toFixed(3)})`;
+            if (bar.__lastScale !== nextScale) {
+              bar.__lastScale = nextScale;
+              bar.style.transform = nextScale;
+            }
           }
 
           const m = cardMetricsRef.current[i];
@@ -857,10 +703,10 @@ export default function ProjectsSection() {
             const centerOffset = m.left + m.width * 0.5 + tx - sw * 0.5;
             const rel = Math.max(-1, Math.min(1, centerOffset / sw));
             if (m.floatA) {
-              m.floatA.style.transform = `translate3d(${(rel * -16).toFixed(2)}px, 0, 0)`;
+              m.floatA.style.transform = `translate3d(${(rel * -16).toFixed(1)}px, 0, 0)`;
             }
             if (m.floatB) {
-              m.floatB.style.transform = `translate3d(${(rel * 20).toFixed(2)}px, 0, 0)`;
+              m.floatB.style.transform = `translate3d(${(rel * 20).toFixed(1)}px, 0, 0)`;
             }
           }
         }
@@ -875,7 +721,7 @@ export default function ProjectsSection() {
         trigger: section,
         start: 'top top',
         end: 'bottom bottom',
-        scrub: 0.75,
+        scrub: 0.3,
         invalidateOnRefresh: true,
         onRefresh: (self) => {
           dist = computeDimensions();
@@ -932,7 +778,7 @@ export default function ProjectsSection() {
     scrollTo(targetScroll, { offset: 0 });
   };
 
-  const handleViewLive = (project) => {
+  const handleViewLive = useCallback((project) => {
     if (project.liveUrl) {
       window.open(project.liveUrl, '_blank', 'noopener,noreferrer');
     } else if (project.repoUrl) {
@@ -940,7 +786,7 @@ export default function ProjectsSection() {
     } else {
       setSelectedProject(project);
     }
-  };
+  }, []);
 
   if (loading || error || projects.length === 0) {
     return (

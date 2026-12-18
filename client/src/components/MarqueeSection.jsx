@@ -94,8 +94,8 @@ export default function MarqueeSection() {
 
       const st = ScrollTrigger.create({
         trigger: section,
-        start: 'top bottom+=150',
-        end: 'bottom top-=150',
+        start: 'top 99%',
+        end: 'bottom top',
         onUpdate: (self) => {
           const vel = self.getVelocity();
           if (Number.isFinite(vel)) {

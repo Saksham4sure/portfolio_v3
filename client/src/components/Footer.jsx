@@ -157,7 +157,7 @@ export default function Footer() {
               trigger: footer,
               start: 'top 94%',
               end: 'top 62%',
-              scrub: 0.6,
+              scrub: 0.3,
               invalidateOnRefresh: true,
             },
           }
@@ -175,7 +175,7 @@ export default function Footer() {
               trigger: footer,
               start: 'top bottom',
               end: 'bottom bottom',
-              scrub: 0.65,
+              scrub: 0.3,
               invalidateOnRefresh: true,
             },
           }
@@ -242,14 +242,15 @@ export default function Footer() {
       if (navLinks.length) {
         topTl.fromTo(
           navLinks,
-          { yPercent: 115, rotate: 2, opacity: 0 },
+          { y: 24, rotate: 2, opacity: 0 },
           {
-            yPercent: 0,
+            y: 0,
             rotate: 0,
             opacity: 1,
-            duration: 0.72,
+            duration: 0.68,
             stagger: 0.05,
             ease: 'power4.out',
+            force3D: true,
             clearProps: 'transform,opacity',
           },
           0.14
@@ -259,14 +260,14 @@ export default function Footer() {
       if (emailCard) {
         topTl.fromTo(
           emailCard,
-          { y: 18, opacity: 0, clipPath: 'inset(0% 0% 100% 0%)' },
+          { y: 18, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            clipPath: 'inset(0% 0% 0% 0%)',
-            duration: 0.8,
+            duration: 0.72,
             ease: 'expo.out',
-            clearProps: 'transform,opacity,clipPath',
+            force3D: true,
+            clearProps: 'transform,opacity',
           },
           0.16
         );
@@ -301,7 +302,7 @@ export default function Footer() {
               trigger: ruleRef.current,
               start: 'top 95%',
               end: 'top 66%',
-              scrub: 0.55,
+              scrub: 0.3,
               invalidateOnRefresh: true,
             },
           }
@@ -464,7 +465,7 @@ export default function Footer() {
               data-footer-brand
               className="mt-6 inline-flex items-center gap-3 rounded-lg border border-[#3E3A38] bg-[#18191B]/90 px-3.5 py-2 font-mono text-[10px] tracking-[0.14em] text-[#ACA7A1] uppercase"
             >
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#DC6C57]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#DC6C57]" />
               <span>Kathmandu, NP &middot; {localTime}</span>
             </div>
           </div>

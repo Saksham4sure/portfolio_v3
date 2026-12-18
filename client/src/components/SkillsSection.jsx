@@ -322,8 +322,16 @@ export default function SkillsSection() {
       const absDeg = Math.abs(thetaDeg);
       const opacity = absDeg <= 56 ? 1 : clamp(1 - (absDeg - 56) / 24, 0, 1);
 
-      orbitEl.style.transform = `translate3d(calc(-50% + ${x.toFixed(2)}px), calc(-50% + ${y.toFixed(2)}px), 0) rotate(${thetaDeg.toFixed(2)}deg)`;
-      orbitEl.style.opacity = String(opacity);
+      const nextTransform = `translate3d(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px), 0) rotate(${thetaDeg.toFixed(2)}deg)`;
+      const nextOpacity = opacity.toFixed(3);
+      if (orbitEl.__lastTf !== nextTransform) {
+        orbitEl.__lastTf = nextTransform;
+        orbitEl.style.transform = nextTransform;
+      }
+      if (orbitEl.__lastOp !== nextOpacity) {
+        orbitEl.__lastOp = nextOpacity;
+        orbitEl.style.opacity = nextOpacity;
+      }
     }
   }, []);
 
@@ -392,7 +400,7 @@ export default function SkillsSection() {
         trigger: sectionRef.current,
         start: 'top 90%',
         end: 'bottom 18%',
-        scrub: 1.35,
+        scrub: 0.35,
         invalidateOnRefresh: true,
         onUpdate: (self) => updateArcPositions(self.progress),
         onRefresh: (self) => updateArcPositions(self.progress),
@@ -505,18 +513,14 @@ export default function SkillsSection() {
                   orbitRefs.current[idx] = el;
                 }}
                 style={{ zIndex: idx + 1 }}
-                className="absolute left-1/2 top-1/2 will-change-transform"
+                className="absolute left-1/2 top-1/2 will-change-[transform,opacity]"
               >
                 <div
                   ref={(el) => {
                     cardWrapRefs.current[idx] = el;
                   }}
-                  className={`will-change-transform transition-[filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isFocused
-                      ? 'brightness-105'
-                      : isDimmed
-                        ? 'brightness-[0.82]'
-                        : 'brightness-100'
+                  className={`will-change-transform transition-opacity duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    isDimmed ? 'opacity-75' : 'opacity-100'
                   }`}
                 >
                   <TechFrame
@@ -551,10 +555,10 @@ export default function SkillsSection() {
                           background: card.gradient,
                           color: card.textColor,
                         }}
-                        className={`relative aspect-[5/7] w-full overflow-hidden rounded-[14px] will-change-transform transition-shadow duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        className={`relative aspect-[5/7] w-full overflow-hidden rounded-[14px] will-change-transform transition-shadow duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                           isFocused
-                            ? 'shadow-[0_28px_70px_rgba(0,0,0,0.62)]'
-                            : 'shadow-[0_18px_42px_rgba(0,0,0,0.48)]'
+                            ? 'shadow-[0_18px_40px_rgba(0,0,0,0.56)]'
+                            : 'shadow-[0_10px_24px_rgba(0,0,0,0.42)]'
                         }`}
                       >
                         {/* Subtle woven card-stock texture */}

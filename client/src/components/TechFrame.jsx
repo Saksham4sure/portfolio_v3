@@ -158,7 +158,7 @@ export default function TechFrame({
     initSpecks(propsRef.current.specks);
 
     function measureTarget() {
-      if (destroyed) return;
+      if (destroyed || !canvasInitialized) return;
       const w = container.offsetWidth;
       const h = container.offsetHeight;
       if (w < 4 || h < 4) return;
@@ -167,7 +167,7 @@ export default function TechFrame({
       const innerEl = p.targetSelector ? container.querySelector(p.targetSelector) : null;
       const innerBox = innerEl ? getOffsetInContainer(innerEl, container) : { x: 0, y: 0, w, h };
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const cw = Math.ceil(w + PAD_X * 2);
       const ch = Math.ceil(h + PAD_Y * 2);
       canvas.width = Math.ceil(cw * dpr);
@@ -187,9 +187,15 @@ export default function TechFrame({
       };
     }
 
+    let canvasInitialized = false;
     let lastTime = performance.now();
 
     const ensureRunning = () => {
+      if (!canvasInitialized) {
+        canvasInitialized = true;
+        canvas.style.display = 'block';
+        measureTarget();
+      }
       if (!rafId && !destroyed) {
         lastTime = performance.now();
         rafId = requestAnimationFrame(drawFrame);
@@ -427,9 +433,10 @@ export default function TechFrame({
       ctx.restore();
     }
 
-    const ro = new ResizeObserver(() => measureTarget());
+    const ro = new ResizeObserver(() => {
+      if (canvasInitialized) measureTarget();
+    });
     ro.observe(container);
-    measureTarget();
 
     window.addEventListener('resize', onWindowResize);
     container.addEventListener('pointermove', onContainerPointerMove, { passive: true });
@@ -461,7 +468,7 @@ export default function TechFrame({
         ref={canvasRef}
         aria-hidden="true"
         className="pointer-events-none absolute block"
-        style={{ left: -PAD_X, top: -PAD_Y, letterSpacing: '0px' }}
+        style={{ left: -PAD_X, top: -PAD_Y, letterSpacing: '0px', display: 'none' }}
       />
     </div>
   );

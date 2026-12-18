@@ -79,48 +79,43 @@ export default function ContactSection() {
       if (!section) return;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-      const titleWords = section.querySelectorAll('[data-contact-word]');
+      const titleLines = section.querySelectorAll('[data-contact-line]');
       const leftItems = section.querySelectorAll('[data-contact-reveal]');
       const chips = section.querySelectorAll('[data-contact-chip]');
       const dossierCard = section.querySelector('[data-contact-dossier]');
-      const cardRule = section.querySelector('[data-contact-card-rule]');
-      const specItems = section.querySelectorAll('[data-contact-spec]');
-      const socialItems = section.querySelectorAll('[data-contact-social]');
-      const formFields = section.querySelectorAll('[data-contact-field]');
-      const formBaselines = section.querySelectorAll('[data-contact-baseline]');
-      const formReticles = section.querySelectorAll('[data-contact-reticle]');
+      const formBody = section.querySelector('[data-contact-form-body]');
 
       // 1. Scrubbed ambient spotlight parallax
       if (bgGlowRef.current) {
         gsap.fromTo(
           bgGlowRef.current,
-          { y: -28 },
+          { y: -24 },
           {
-            y: 28,
+            y: 24,
             ease: 'none',
             scrollTrigger: {
               trigger: section,
               start: 'top bottom',
               end: 'bottom top',
-              scrub: 0.65,
+              scrub: 0.3,
               invalidateOnRefresh: true,
             },
           }
         );
       }
 
-      // 2. Masked tilted word-by-word headline entrance
-      if (titleWords.length) {
+      // 2. Masked headline lines entrance (2 line blocks instead of many individual word spans)
+      if (titleLines.length) {
         gsap.fromTo(
-          titleWords,
-          { yPercent: 118, rotate: 2.5, opacity: 0 },
+          titleLines,
+          { y: 34, opacity: 0 },
           {
-            yPercent: 0,
-            rotate: 0,
+            y: 0,
             opacity: 1,
-            duration: 0.9,
-            stagger: 0.05,
+            duration: 0.8,
+            stagger: 0.08,
             ease: 'power4.out',
+            force3D: true,
             clearProps: 'transform,opacity',
             scrollTrigger: {
               trigger: section,
@@ -136,13 +131,14 @@ export default function ContactSection() {
       if (leftItems.length) {
         gsap.fromTo(
           leftItems,
-          { y: 24, opacity: 0 },
+          { y: 20, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.85,
-            stagger: 0.08,
+            duration: 0.72,
+            stagger: 0.07,
             ease: 'power3.out',
+            force3D: true,
             clearProps: 'transform,opacity',
             scrollTrigger: {
               trigger: section,
@@ -167,7 +163,7 @@ export default function ContactSection() {
               trigger: section,
               start: 'top 86%',
               end: 'top 40%',
-              scrub: 0.55,
+              scrub: 0.3,
               invalidateOnRefresh: true,
             },
           }
@@ -178,15 +174,15 @@ export default function ContactSection() {
       if (chips.length) {
         gsap.fromTo(
           chips,
-          { y: 16, scale: 0.92, opacity: 0 },
+          { y: 12, opacity: 0 },
           {
             y: 0,
-            scale: 1,
             opacity: 1,
-            duration: 0.65,
-            stagger: 0.055,
-            delay: 0.14,
-            ease: 'back.out(1.35)',
+            duration: 0.55,
+            stagger: 0.045,
+            delay: 0.1,
+            ease: 'power3.out',
+            force3D: true,
             clearProps: 'transform,opacity',
             scrollTrigger: {
               trigger: chips[0],
@@ -198,101 +194,53 @@ export default function ContactSection() {
         );
       }
 
-      // 6. Capabilities & Social dossier card micro-choreography
+      // 6. Capabilities & Social dossier card entrance
       if (dossierCard) {
-        const dossierTl = gsap.timeline({
-          scrollTrigger: {
-            trigger: dossierCard,
-            start: 'top 88%',
-            once: true,
-            invalidateOnRefresh: true,
-          },
-        });
-
-        dossierTl.fromTo(
+        gsap.fromTo(
           dossierCard,
-          { y: 30, opacity: 0 },
+          { y: 24, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.85,
+            duration: 0.75,
             ease: 'power3.out',
+            force3D: true,
             clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: dossierCard,
+              start: 'top 88%',
+              once: true,
+              invalidateOnRefresh: true,
+            },
           }
         );
-
-        if (cardRule) {
-          dossierTl.fromTo(
-            cardRule,
-            { scaleX: 0 },
-            {
-              scaleX: 1,
-              duration: 0.65,
-              ease: 'power3.inOut',
-              transformOrigin: '0% 50%',
-              clearProps: 'transform',
-            },
-            0.16
-          );
-        }
-
-        if (specItems.length) {
-          dossierTl.fromTo(
-            specItems,
-            { y: 12, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.6,
-              stagger: 0.07,
-              ease: 'power3.out',
-              clearProps: 'transform,opacity',
-            },
-            0.2
-          );
-        }
-
-        if (socialItems.length) {
-          dossierTl.fromTo(
-            socialItems,
-            { y: 10, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.52,
-              stagger: 0.05,
-              ease: 'power3.out',
-              clearProps: 'transform,opacity',
-            },
-            0.3
-          );
-        }
       }
 
-      // 7. Desktop counter-depth parallax wrapper around the form plate (never conflicts with formCardRef entrance)
+      // 7. Desktop counter-depth parallax wrapper around the form plate
       const mm = gsap.matchMedia();
       mm.add('(min-width: 1024px)', () => {
         if (!formParallaxRef.current) return;
         gsap.fromTo(
           formParallaxRef.current,
-          { y: 18 },
+          { y: 16 },
           {
-            y: -14,
+            y: -12,
             ease: 'none',
             scrollTrigger: {
               trigger: section,
               start: 'top bottom',
               end: 'bottom top',
-              scrub: 0.75,
+              scrub: 0.3,
               invalidateOnRefresh: true,
             },
           }
         );
       });
 
-      // 8. Form plate curtain entrance + corner reticles + drafted field baselines
+      // 8. Form plate entrance + inner body glide (avoids 30+ simultaneous input/baseline repaints)
       if (formCardRef.current) {
         const formTl = gsap.timeline({
+          defaults: { force3D: true },
           scrollTrigger: {
             trigger: formCardRef.current,
             start: 'top 86%',
@@ -303,68 +251,16 @@ export default function ContactSection() {
 
         formTl.fromTo(
           formCardRef.current,
-          {
-            y: 44,
-            scale: 0.975,
-            opacity: 0,
-            clipPath: 'inset(0% 0% 16% 0%)',
-          },
-          {
-            y: 0,
-            scale: 1,
-            opacity: 1,
-            clipPath: 'inset(0% 0% 0% 0%)',
-            duration: 0.95,
-            ease: 'expo.out',
-            clearProps: 'transform,opacity,clipPath',
-          }
+          { y: 32, scale: 0.985, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.78, ease: 'power3.out', clearProps: 'transform,opacity' }
         );
 
-        if (formReticles.length) {
+        if (formBody) {
           formTl.fromTo(
-            formReticles,
-            { scale: 0, opacity: 0 },
-            {
-              scale: 1,
-              opacity: 1,
-              duration: 0.45,
-              stagger: 0.05,
-              ease: 'back.out(2)',
-              clearProps: 'transform,opacity',
-            },
-            0.22
-          );
-        }
-
-        if (formFields.length) {
-          formTl.fromTo(
-            formFields,
-            { y: 20, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.7,
-              stagger: 0.065,
-              ease: 'power3.out',
-              clearProps: 'transform,opacity',
-            },
-            0.16
-          );
-        }
-
-        if (formBaselines.length) {
-          formTl.fromTo(
-            formBaselines,
-            { scaleX: 0 },
-            {
-              scaleX: 1,
-              duration: 0.7,
-              stagger: 0.07,
-              ease: 'power3.inOut',
-              transformOrigin: '0% 50%',
-              clearProps: 'transform',
-            },
-            0.22
+            formBody,
+            { y: 14, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out', clearProps: 'transform,opacity' },
+            0.12
           );
         }
       }
@@ -427,17 +323,10 @@ export default function ContactSection() {
             </p>
             <h2 className="font-display mt-1.5 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:mt-2 sm:text-3xl md:text-4xl">
               {CONTACT_HEADLINE_LINES.map((words, lIdx) => (
-                <span key={lIdx} className="flex flex-wrap gap-x-[0.26em]">
-                  {words.map((word) => (
-                    <span key={word} className="inline-block overflow-hidden">
-                      <span
-                        data-contact-word
-                        className="inline-block origin-bottom-left will-change-transform"
-                      >
-                        {word}
-                      </span>
-                    </span>
-                  ))}
+                <span key={lIdx} className="block overflow-hidden">
+                  <span data-contact-line className="inline-block will-change-transform">
+                    {words.join(' ')}
+                  </span>
                 </span>
               ))}
             </h2>
@@ -447,7 +336,7 @@ export default function ContactSection() {
             data-contact-reveal
             className="inline-flex items-center gap-2 font-mono text-[10.5px] tracking-[0.16em] text-[#ACA7A1] uppercase"
           >
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#DC6C57]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#DC6C57]" />
             <span>Open For Select Projects</span>
           </div>
         </div>
@@ -563,7 +452,7 @@ export default function ContactSection() {
               onSubmit={handleSubmit}
               onPointerMove={handleCardMove}
               onPointerLeave={handleCardLeave}
-              className="relative overflow-hidden rounded-2xl border border-[#3E3A38] bg-[#141517] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.45)] transition-colors duration-300 hover:border-[#DC6C57]/45 sm:p-8 lg:p-10"
+              className="relative overflow-hidden rounded-2xl border border-[#3E3A38] bg-[#141517] p-6 shadow-[0_14px_34px_rgba(0,0,0,0.38)] transition-colors duration-300 hover:border-[#DC6C57]/45 sm:p-8 lg:p-10"
             >
               {/* Architectural corner L-reticles */}
               <span
@@ -595,7 +484,7 @@ export default function ContactSection() {
                 className="pointer-events-none absolute left-0 top-0 z-0 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(220,108,87,0.14)_0%,rgba(242,239,233,0.03)_45%,transparent_72%)] transition-opacity duration-300 will-change-transform"
               />
 
-              <div className="relative z-10 space-y-6">
+              <div data-contact-form-body className="relative z-10 space-y-6">
                 <div className="grid gap-6 sm:grid-cols-2">
                   <div data-contact-field className="group relative">
                     <label

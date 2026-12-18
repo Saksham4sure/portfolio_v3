@@ -129,7 +129,7 @@ export default function AboutSection() {
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       const headerEls = headerRef.current?.querySelectorAll('[data-about-head]');
-      const wordEls = proseRef.current?.querySelectorAll('[data-about-word]');
+      const paraEls = proseRef.current?.querySelectorAll('[data-about-para]');
       const ctaEl = sectionRef.current?.querySelector('[data-about-cta]');
 
       if (prefersReducedMotion) return;
@@ -142,9 +142,10 @@ export default function AboutSection() {
           {
             y: 0,
             opacity: 1,
-            duration: 0.85,
-            stagger: 0.1,
+            duration: 0.78,
+            stagger: 0.08,
             ease: 'power3.out',
+            force3D: true,
             clearProps: 'transform,opacity',
             scrollTrigger: {
               trigger: sectionRef.current,
@@ -155,29 +156,23 @@ export default function AboutSection() {
         );
       }
 
-      // 2. ScrollTrigger-driven word-by-word reveal (strictly GPU opacity + y, no per-word blur)
-      if (wordEls?.length && proseRef.current) {
+      // 2. ScrollTrigger-driven paragraph illumination (3 block GPU layers instead of 96+ inline spans)
+      if (paraEls?.length && proseRef.current) {
         gsap.fromTo(
-          wordEls,
+          paraEls,
           {
-            opacity: 0.16,
-            y: 5,
+            opacity: 0.2,
           },
           {
             opacity: 1,
-            y: 0,
-            stagger: 0.035,
+            stagger: 0.16,
             ease: 'power2.out',
             scrollTrigger: {
               trigger: proseRef.current,
               start: 'top 82%',
-              end: 'bottom 78%',
-              scrub: 0.55,
-              onUpdate: () => {
-                if (pointerPosRef.current.inside) {
-                  wordMetricsRef.current = [];
-                }
-              },
+              end: 'bottom 76%',
+              scrub: 0.25,
+              invalidateOnRefresh: true,
             },
           }
         );
@@ -196,7 +191,8 @@ export default function AboutSection() {
               trigger: sectionRef.current,
               start: 'top bottom',
               end: 'bottom top',
-              scrub: 0.5,
+              scrub: 0.25,
+              invalidateOnRefresh: true,
             },
           }
         );
@@ -341,7 +337,7 @@ export default function AboutSection() {
                     key={para.id}
                     data-about-para
                     onPointerEnter={() => setHoveredPara(pIdx)}
-                    className={`relative z-10 text-xl leading-[1.55] font-normal tracking-[-0.01em] text-[#F2EFE9] transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-2xl sm:leading-[1.5] ${
+                    className={`relative z-10 text-xl leading-[1.55] font-normal tracking-[-0.01em] text-[#F2EFE9] will-change-[opacity] transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-2xl sm:leading-[1.5] ${
                       isDimmed ? 'opacity-40' : 'opacity-100'
                     }`}
                   >
@@ -352,19 +348,17 @@ export default function AboutSection() {
 
                       return (
                         <span key={`${pIdx}-${wIdx}`}>
-                          <span data-about-word className="inline-block">
-                            <span
-                              ref={(el) => {
-                                glyphRefs.current[idx] = el;
-                              }}
-                              className={`inline-block transition-colors duration-150 ease-out ${
-                                isSaksham
-                                  ? 'font-serif italic text-[1.08em] text-[#F2EFE9]'
-                                  : ''
-                              }`}
-                            >
-                              {word}
-                            </span>
+                          <span
+                            ref={(el) => {
+                              glyphRefs.current[idx] = el;
+                            }}
+                            className={`inline-block transition-colors duration-150 ease-out ${
+                              isSaksham
+                                ? 'font-serif italic text-[1.08em] text-[#F2EFE9]'
+                                : ''
+                            }`}
+                          >
+                            {word}
                           </span>
                           {wIdx < words.length - 1 ? ' ' : ''}
                         </span>
