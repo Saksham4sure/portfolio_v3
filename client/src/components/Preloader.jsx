@@ -395,6 +395,9 @@ export default function Preloader({ onSplitStart, onReveal, onComplete }) {
                 <img
                   ref={logoImgRef}
                   src={sakshamLogo}
+                  width={24}
+                  height={30}
+                  decoding="async"
                   alt=""
                   style={{ opacity: 0, transform: 'scale(0.35)' }}
                   className="h-[22px] w-auto select-none object-contain sm:h-[24px] will-change-[transform,opacity]"

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { getLocalPoint } from '../lib/cardTilt.js';
+import { getDragOwner, setSelectionOwner } from '../lib/selectionRegistry.js';
 
 const PAD_X = 40;
 const PAD_Y = 40;
@@ -203,18 +204,22 @@ export default function TechFrame({
       }
       if (pointer.hovered !== nextHovered) {
         pointer.hovered = nextHovered;
+        if (nextHovered) {
+          window.addEventListener('pointermove', onWindowPointerMove, { capture: true, passive: true });
+        } else {
+          window.removeEventListener('pointermove', onWindowPointerMove, true);
+        }
         propsRef.current.onHoverChange?.(nextHovered);
       }
+      setSelectionOwner(container, nextHovered);
       if (nextHovered) {
-        container.setAttribute('data-cursor', 'selection');
         ensureRunning();
-      } else {
-        container.removeAttribute('data-cursor');
-        if (selBox.alpha > 0.01) ensureRunning();
+      } else if (selBox.alpha > 0.01) {
+        ensureRunning();
       }
     };
 
-    const onPointerMove = (e) => {
+    const handlePointer = (e) => {
       if (e.pointerType && e.pointerType !== 'mouse') {
         if (pointer.hovered) setHoveredState(false);
         return;
@@ -225,13 +230,24 @@ export default function TechFrame({
         if (pointer.hovered) setHoveredState(false, e.clientX, e.clientY);
         return;
       }
-      if (document.querySelector('[data-tech-dragging="true"]')) {
+      if (getDragOwner()) {
         if (pointer.hovered) setHoveredState(false);
         return;
       }
       const p = propsRef.current;
       const ignored = Boolean(p.ignoreSelector && topEl.closest(p.ignoreSelector));
       setHoveredState(!ignored, e.clientX, e.clientY);
+    };
+
+    const onContainerPointerMove = (e) => handlePointer(e);
+    const onContainerPointerLeave = () => {
+      if (pointer.hovered) setHoveredState(false);
+    };
+    const onWindowPointerMove = (e) => {
+      const topEl = e.target instanceof Element ? e.target : null;
+      if (!topEl || (topEl !== container && !container.contains(topEl))) {
+        setHoveredState(false, e.clientX, e.clientY);
+      }
     };
 
     const onPointerLeaveWindow = () => setHoveredState(false);
@@ -416,7 +432,8 @@ export default function TechFrame({
     measureTarget();
 
     window.addEventListener('resize', onWindowResize);
-    window.addEventListener('pointermove', onPointerMove, { capture: true, passive: true });
+    container.addEventListener('pointermove', onContainerPointerMove, { passive: true });
+    container.addEventListener('pointerleave', onContainerPointerLeave, { passive: true });
     document.addEventListener('mouseout', onMouseOutWindow);
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('blur', onPointerLeaveWindow);
@@ -426,9 +443,11 @@ export default function TechFrame({
       cancelAnimationFrame(rafId);
       ro.disconnect();
       if (pointer.hovered) propsRef.current.onHoverChange?.(false);
-      container.removeAttribute('data-cursor');
+      setSelectionOwner(container, false);
       window.removeEventListener('resize', onWindowResize);
-      window.removeEventListener('pointermove', onPointerMove, true);
+      container.removeEventListener('pointermove', onContainerPointerMove);
+      container.removeEventListener('pointerleave', onContainerPointerLeave);
+      window.removeEventListener('pointermove', onWindowPointerMove, true);
       document.removeEventListener('mouseout', onMouseOutWindow);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('blur', onPointerLeaveWindow);

@@ -30,7 +30,10 @@ export async function getProjects(req, res) {
     filter.featured = true;
   }
 
-  const projects = await Project.find(filter).sort({ featured: -1, order: 1, createdAt: -1 });
+  const projects = await Project.find(filter)
+    .sort({ featured: -1, order: 1, createdAt: -1 })
+    .lean();
+  res.set('Cache-Control', 'no-cache');
   res.json({
     success: true,
     count: projects.length,
@@ -39,7 +42,7 @@ export async function getProjects(req, res) {
 }
 
 export async function getProjectBySlug(req, res) {
-  const project = await Project.findOne({ slug: req.params.slug });
+  const project = await Project.findOne({ slug: req.params.slug }).lean();
   if (!project) {
     throw new AppError('Project not found', 404);
   }

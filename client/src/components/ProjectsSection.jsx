@@ -8,6 +8,7 @@ import DirectionalFlipButton from './DirectionalFlipButton.jsx';
 import TechFrame from './TechFrame.jsx';
 
 const BAR_HEIGHTS = [32, 46, 38, 56, 48, 68, 84, 62, 74, 92];
+const HEADLINE_WORDS = ['A', 'RECORD', 'OF', 'THINGS', 'BUILT.'];
 
 function ProjectPreviewStage({ project, index }) {
   const stack = project.techStack || [];
@@ -25,7 +26,7 @@ function ProjectPreviewStage({ project, index }) {
       }}
     >
       {project.imageUrl ? (
-        <div className="relative flex w-full max-w-[440px] items-center justify-center">
+        <div data-stage-main className="relative flex w-full max-w-[440px] items-center justify-center">
           <div className="w-full overflow-hidden rounded-xl border border-white/[0.14] bg-[#1D1E22] shadow-[0_24px_54px_rgba(0,0,0,0.6)]">
             <div className="flex items-center justify-between border-b border-white/[0.08] px-3.5 py-2">
               <div className="flex items-center gap-1.5">
@@ -37,18 +38,25 @@ function ProjectPreviewStage({ project, index }) {
                 {primaryTech}
               </span>
             </div>
-            <img
-              src={project.imageUrl}
-              alt={project.title}
-              loading="lazy"
-              className="aspect-[16/10] w-full object-cover"
-            />
+            <div data-stage-shutter className="overflow-hidden">
+              <img
+                data-stage-img
+                src={project.imageUrl}
+                alt={project.title}
+                loading="lazy"
+                decoding="async"
+                className="aspect-[16/10] w-full object-cover will-change-transform"
+              />
+            </div>
           </div>
         </div>
       ) : (
         /* Static reference-inspired UI preview rendered in website palette */
         <div className="relative w-full max-w-[390px] select-none">
-          <div className="ml-auto w-[86%] rounded-xl border border-white/[0.14] bg-[#1B1C20]/95 p-3.5 shadow-[0_24px_56px_rgba(0,0,0,0.65)] sm:p-4">
+          <div
+            data-stage-main
+            className="ml-auto w-[86%] rounded-xl border border-white/[0.14] bg-[#1B1C20]/95 p-3.5 shadow-[0_24px_56px_rgba(0,0,0,0.65)] will-change-transform sm:p-4"
+          >
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
               <div className="flex items-center gap-2">
                 <span className="h-3.5 w-3.5 rounded bg-gradient-to-br from-[#DC6C57] to-[#E68875]" />
@@ -60,7 +68,10 @@ function ProjectPreviewStage({ project, index }) {
             </div>
 
             <div className="mt-3 grid grid-cols-3 gap-2">
-              <div className="rounded-lg border border-white/[0.08] bg-[#141517]/80 p-2">
+              <div
+                data-stage-kpi
+                className="rounded-lg border border-white/[0.08] bg-[#141517]/80 p-2"
+              >
                 <p className="font-mono text-[7.5px] tracking-wider text-[#8E8983] uppercase">
                   Stack
                 </p>
@@ -68,7 +79,10 @@ function ProjectPreviewStage({ project, index }) {
                   {countValue}
                 </p>
               </div>
-              <div className="rounded-lg border border-[#DC6C57]/45 bg-[#141517]/90 p-2">
+              <div
+                data-stage-kpi
+                className="rounded-lg border border-[#DC6C57]/45 bg-[#141517]/90 p-2"
+              >
                 <p className="font-mono text-[7.5px] tracking-wider text-[#DC6C57] uppercase">
                   Score
                 </p>
@@ -76,7 +90,10 @@ function ProjectPreviewStage({ project, index }) {
                   {metricValue}
                 </p>
               </div>
-              <div className="rounded-lg border border-white/[0.08] bg-[#141517]/80 p-2">
+              <div
+                data-stage-kpi
+                className="rounded-lg border border-white/[0.08] bg-[#141517]/80 p-2"
+              >
                 <p className="font-mono text-[7.5px] tracking-wider text-[#8E8983] uppercase">
                   Build
                 </p>
@@ -93,8 +110,9 @@ function ProjectPreviewStage({ project, index }) {
                   return (
                     <span
                       key={bIdx}
+                      data-stage-bar
                       style={{ height: `${h}%` }}
-                      className={`w-full rounded-t-[2px] ${
+                      className={`w-full origin-bottom rounded-t-[2px] will-change-transform ${
                         isHighlight
                           ? 'bg-[#DC6C57]'
                           : 'bg-gradient-to-t from-[#DC6C57]/25 to-[#DC6C57]/65'
@@ -106,7 +124,10 @@ function ProjectPreviewStage({ project, index }) {
             </div>
           </div>
 
-          <div className="absolute -left-2 top-4 w-[42%] rounded-xl border border-white/[0.15] bg-[#1F2024]/95 p-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.6)] sm:p-3">
+          <div
+            data-stage-float-a
+            className="absolute -left-2 top-4 w-[42%] rounded-xl border border-white/[0.15] bg-[#1F2024]/95 p-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.6)] will-change-transform sm:p-3"
+          >
             <p className="font-mono text-[7.5px] tracking-[0.14em] text-[#A6A19B] uppercase">
               Modules
             </p>
@@ -128,7 +149,10 @@ function ProjectPreviewStage({ project, index }) {
             </div>
           </div>
 
-          <div className="absolute bottom-1 right-1 rounded-xl border border-white/[0.16] bg-[#1F2024]/95 px-3 py-2 shadow-[0_18px_36px_rgba(0,0,0,0.6)]">
+          <div
+            data-stage-float-b
+            className="absolute bottom-1 right-1 rounded-xl border border-white/[0.16] bg-[#1F2024]/95 px-3 py-2 shadow-[0_18px_36px_rgba(0,0,0,0.6)] will-change-transform"
+          >
             <p className="font-mono text-[7px] tracking-[0.14em] text-[#A6A19B] uppercase">
               Pipeline
             </p>
@@ -151,6 +175,7 @@ function ProjectPreviewStage({ project, index }) {
 function ProjectCard({
   project,
   idx,
+  cardRef,
   isFocused,
   isDimmed,
   onHoverChange,
@@ -219,115 +244,356 @@ function ProjectCard({
     : project.techStack?.[0] || 'Case Study';
 
   return (
-    <div
-      ref={wrapRef}
-      className={`shrink-0 will-change-transform transition-[filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        isFocused ? 'brightness-105' : isDimmed ? 'brightness-[0.82]' : 'brightness-100'
-      }`}
-    >
-      <TechFrame
-        label={`PROJECT ${indexNum}`}
-        color="#F0EDE8"
-        specks={16}
-        ignoreSelector="a, button"
-        onHoverChange={(focused) => {
-          onHoverChange(idx, focused);
-          if (!focused) resetCard();
-        }}
-        className="w-[86vw] sm:w-[78vw] md:w-[min(880px,76vw)]"
+    <div ref={cardRef} data-proj-card className="shrink-0 will-change-[transform,opacity]">
+      <div
+        ref={wrapRef}
+        className={`will-change-transform transition-[filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isFocused ? 'brightness-105' : isDimmed ? 'brightness-[0.82]' : 'brightness-100'
+        }`}
       >
-        <article
-          ref={stageRef}
-          onPointerMove={handleCardMove}
-          onPointerLeave={resetCard}
-          className={`relative grid w-full overflow-hidden rounded-2xl border bg-[#191A1D] transition-[border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform md:min-h-[clamp(350px,46dvh,450px)] md:grid-cols-[1fr_1.22fr] ${
-            isFocused
-              ? 'border-[#F2EFE9]/55 shadow-[0_32px_80px_rgba(0,0,0,0.68)]'
-              : 'border-[#3E3A38] shadow-[0_20px_50px_rgba(0,0,0,0.45)]'
-          }`}
+        <TechFrame
+          label={`PROJECT ${indexNum}`}
+          color="#F0EDE8"
+          specks={16}
+          ignoreSelector="a, button"
+          onHoverChange={(focused) => {
+            onHoverChange(idx, focused);
+            if (!focused) resetCard();
+          }}
+          className="w-[86vw] sm:w-[78vw] md:w-[min(880px,76vw)]"
         >
-          {/* Specular cursor sheen across the card */}
-          <div
-            ref={sheenRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-20 opacity-0 mix-blend-screen"
-          />
-
-          {/* Left Content Column (subtle inner parallax matching SkillsSection) */}
-          <div
-            ref={innerRef}
-            className="relative z-10 flex flex-col justify-between p-5 will-change-transform sm:p-7 lg:p-8"
+          <article
+            ref={stageRef}
+            onPointerMove={handleCardMove}
+            onPointerLeave={resetCard}
+            className={`relative grid w-full overflow-hidden rounded-2xl border bg-[#191A1D] transition-[border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform md:min-h-[clamp(350px,46dvh,450px)] md:grid-cols-[1fr_1.22fr] ${
+              isFocused
+                ? 'border-[#F2EFE9]/55 shadow-[0_32px_80px_rgba(0,0,0,0.68)]'
+                : 'border-[#3E3A38] shadow-[0_20px_50px_rgba(0,0,0,0.45)]'
+            }`}
           >
-            <div>
-              <span className="block font-serif text-3xl leading-none font-normal text-[#F2EFE9]/20 italic transition-colors duration-300 sm:text-4xl">
-                {indexNum}
-              </span>
+            {/* Specular cursor sheen across the card */}
+            <div
+              ref={sheenRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-20 opacity-0 mix-blend-screen"
+            />
 
-              <p className="mt-3 font-mono text-[10px] font-normal tracking-[0.16em] text-[#DC6C57] uppercase">
-                {categoryLabel}
-              </p>
+            {/* Left Content Column (subtle inner parallax matching SkillsSection) */}
+            <div
+              ref={innerRef}
+              className="relative z-10 flex flex-col justify-between p-5 will-change-transform sm:p-7 lg:p-8"
+            >
+              <div>
+                <span className="block overflow-hidden">
+                  <span
+                    data-proj-num
+                    className="inline-block origin-bottom-left font-serif text-3xl leading-none font-normal text-[#F2EFE9]/20 italic transition-colors duration-300 will-change-transform sm:text-4xl"
+                  >
+                    {indexNum}
+                  </span>
+                </span>
 
-              <h3 className="font-display mt-1.5 text-xl font-bold tracking-tight text-[#F2EFE9] sm:text-2xl md:text-[1.75rem]">
-                {project.title}
-              </h3>
+                <p
+                  data-proj-meta
+                  className="mt-3 font-mono text-[10px] font-normal tracking-[0.16em] text-[#DC6C57] uppercase"
+                >
+                  {categoryLabel}
+                </p>
 
-              <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#B8B3AD] sm:text-[13.5px]">
-                {project.summary}
-              </p>
-            </div>
+                <h3
+                  data-proj-meta
+                  className="font-display mt-1.5 text-xl font-bold tracking-tight text-[#F2EFE9] sm:text-2xl md:text-[1.75rem]"
+                >
+                  {project.title}
+                </h3>
 
-            <div className="mt-5">
-              {project.techStack?.length > 0 && (
-                <div className="mb-4 flex flex-wrap gap-1.5">
-                  {project.techStack.slice(0, 4).map((tech) => (
-                    <span
-                      key={tech}
-                      className="rounded border border-[#3E3A38] bg-[#141517] px-2.5 py-0.5 font-mono text-[9.5px] font-normal text-[#B8B3AD]"
-                    >
-                      {tech}
-                    </span>
-                  ))}
+                <p
+                  data-proj-meta
+                  className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#B8B3AD] sm:text-[13.5px]"
+                >
+                  {project.summary}
+                </p>
+              </div>
+
+              <div className="mt-5">
+                {project.techStack?.length > 0 && (
+                  <div className="mb-4 flex flex-wrap gap-1.5">
+                    {project.techStack.slice(0, 4).map((tech) => (
+                      <span
+                        key={tech}
+                        data-proj-chip
+                        className="rounded border border-[#3E3A38] bg-[#141517] px-2.5 py-0.5 font-mono text-[9.5px] font-normal text-[#B8B3AD]"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div data-proj-actions className="flex flex-wrap items-center gap-2.5">
+                  <DirectionalFlipButton
+                    label="View Live"
+                    showArrow
+                    variant="dark"
+                    onClick={() => onViewLive(project)}
+                    ariaLabel={`View live project: ${project.title}`}
+                    className="h-[34px] px-3.5"
+                    textClassName="text-[11.5px] font-normal"
+                  />
+                  <DirectionalFlipButton
+                    label="Learn More"
+                    showArrow
+                    variant="light"
+                    onClick={() => onLearnMore(project)}
+                    ariaLabel={`Learn more about ${project.title}`}
+                    className="h-[34px] px-3.5"
+                    textClassName="text-[11.5px] font-medium"
+                  />
                 </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <DirectionalFlipButton
-                  label="View Live"
-                  showArrow
-                  variant="dark"
-                  onClick={() => onViewLive(project)}
-                  ariaLabel={`View live project: ${project.title}`}
-                  className="h-[34px] px-3.5"
-                  textClassName="text-[11.5px] font-normal"
-                />
-                <DirectionalFlipButton
-                  label="Learn More"
-                  showArrow
-                  variant="light"
-                  onClick={() => onLearnMore(project)}
-                  ariaLabel={`Learn more about ${project.title}`}
-                  className="h-[34px] px-3.5"
-                  textClassName="text-[11.5px] font-medium"
-                />
               </div>
             </div>
-          </div>
 
-          {/* Right Project Preview Stage (kept flat for crisp project imagery) */}
-          <ProjectPreviewStage project={project} index={idx} />
-        </article>
-      </TechFrame>
+            {/* Right Project Preview Stage (kept flat for crisp project imagery) */}
+            <ProjectPreviewStage project={project} index={idx} />
+          </article>
+        </TechFrame>
+      </div>
     </div>
   );
 }
 
+function setCardPreRevealState(cardEl) {
+  if (!cardEl) return;
+  const numEl = cardEl.querySelector('[data-proj-num]');
+  const metaEls = cardEl.querySelectorAll('[data-proj-meta]');
+  const chipEls = cardEl.querySelectorAll('[data-proj-chip]');
+  const actionsEl = cardEl.querySelector('[data-proj-actions]');
+  const stageMain = cardEl.querySelector('[data-stage-main]');
+  const stageShutter = cardEl.querySelector('[data-stage-shutter]');
+  const stageImg = cardEl.querySelector('[data-stage-img]');
+  const stageKpis = cardEl.querySelectorAll('[data-stage-kpi]');
+  const stageBars = cardEl.querySelectorAll('[data-stage-bar]');
+  const stageFloatA = cardEl.querySelector('[data-stage-float-a]');
+  const stageFloatB = cardEl.querySelector('[data-stage-float-b]');
+
+  gsap.set(cardEl, { y: 52, scale: 0.965, opacity: 0 });
+  if (numEl) gsap.set(numEl, { yPercent: 110, rotate: 3, opacity: 0 });
+  if (metaEls.length) gsap.set(metaEls, { y: 18, opacity: 0 });
+  if (chipEls.length) gsap.set(chipEls, { y: 10, scale: 0.92, opacity: 0 });
+  if (actionsEl) gsap.set(actionsEl, { y: 14, opacity: 0 });
+  if (stageMain) gsap.set(stageMain, { y: 26, scale: 0.95, opacity: 0 });
+  if (stageShutter) gsap.set(stageShutter, { clipPath: 'inset(0% 0% 100% 0%)' });
+  if (stageImg) gsap.set(stageImg, { scale: 1.12 });
+  if (stageKpis.length) gsap.set(stageKpis, { y: 10, opacity: 0 });
+  if (stageBars.length) gsap.set(stageBars, { scaleY: 0 });
+  if (stageFloatA) gsap.set(stageFloatA, { x: -20, y: 14, opacity: 0 });
+  if (stageFloatB) gsap.set(stageFloatB, { x: 20, y: 16, opacity: 0 });
+}
+
+function animateCardReveal(cardEl, delay = 0, onReadyForParallax) {
+  if (!cardEl) return null;
+  const numEl = cardEl.querySelector('[data-proj-num]');
+  const metaEls = cardEl.querySelectorAll('[data-proj-meta]');
+  const chipEls = cardEl.querySelectorAll('[data-proj-chip]');
+  const actionsEl = cardEl.querySelector('[data-proj-actions]');
+  const stageMain = cardEl.querySelector('[data-stage-main]');
+  const stageShutter = cardEl.querySelector('[data-stage-shutter]');
+  const stageImg = cardEl.querySelector('[data-stage-img]');
+  const stageKpis = cardEl.querySelectorAll('[data-stage-kpi]');
+  const stageBars = cardEl.querySelectorAll('[data-stage-bar]');
+  const stageFloatA = cardEl.querySelector('[data-stage-float-a]');
+  const stageFloatB = cardEl.querySelector('[data-stage-float-b]');
+
+  const tl = gsap.timeline({ delay });
+
+  tl.to(cardEl, {
+    y: 0,
+    scale: 1,
+    opacity: 1,
+    duration: 0.95,
+    ease: 'power4.out',
+    clearProps: 'transform,opacity',
+  });
+
+  if (numEl) {
+    tl.to(
+      numEl,
+      {
+        yPercent: 0,
+        rotate: 0,
+        opacity: 1,
+        duration: 0.85,
+        ease: 'power4.out',
+        clearProps: 'transform,opacity',
+      },
+      0.08
+    );
+  }
+
+  if (metaEls.length) {
+    tl.to(
+      metaEls,
+      {
+        y: 0,
+        opacity: 1,
+        duration: 0.72,
+        stagger: 0.06,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      },
+      0.12
+    );
+  }
+
+  if (chipEls.length) {
+    tl.to(
+      chipEls,
+      {
+        y: 0,
+        scale: 1,
+        opacity: 1,
+        duration: 0.55,
+        stagger: 0.04,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      },
+      0.24
+    );
+  }
+
+  if (actionsEl) {
+    tl.to(
+      actionsEl,
+      {
+        y: 0,
+        opacity: 1,
+        duration: 0.65,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      },
+      0.3
+    );
+  }
+
+  if (stageMain) {
+    tl.to(
+      stageMain,
+      {
+        y: 0,
+        scale: 1,
+        opacity: 1,
+        duration: 0.85,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      },
+      0.14
+    );
+  }
+
+  if (stageShutter) {
+    tl.to(
+      stageShutter,
+      {
+        clipPath: 'inset(0% 0% 0% 0%)',
+        duration: 0.95,
+        ease: 'expo.inOut',
+        clearProps: 'clipPath',
+      },
+      0.2
+    );
+  }
+
+  if (stageImg) {
+    tl.to(
+      stageImg,
+      {
+        scale: 1,
+        duration: 1.05,
+        ease: 'power3.out',
+        clearProps: 'transform',
+      },
+      0.2
+    );
+  }
+
+  if (stageKpis.length) {
+    tl.to(
+      stageKpis,
+      {
+        y: 0,
+        opacity: 1,
+        duration: 0.55,
+        stagger: 0.055,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      },
+      0.28
+    );
+  }
+
+  if (stageBars.length) {
+    tl.to(
+      stageBars,
+      {
+        scaleY: 1,
+        duration: 0.62,
+        stagger: 0.03,
+        ease: 'power3.out',
+        clearProps: 'transform',
+      },
+      0.34
+    );
+  }
+
+  if (stageFloatA) {
+    tl.to(
+      stageFloatA,
+      {
+        x: 0,
+        y: 0,
+        opacity: 1,
+        duration: 0.78,
+        ease: 'expo.out',
+        clearProps: 'transform,opacity',
+      },
+      0.32
+    );
+  }
+
+  if (stageFloatB) {
+    tl.to(
+      stageFloatB,
+      {
+        x: 0,
+        y: 0,
+        opacity: 1,
+        duration: 0.78,
+        ease: 'expo.out',
+        clearProps: 'transform,opacity',
+        onComplete: onReadyForParallax,
+      },
+      0.38
+    );
+  } else {
+    tl.call(() => onReadyForParallax?.());
+  }
+
+  return tl;
+}
+
 export default function ProjectsSection() {
   const sectionRef = useRef(null);
+  const bgGlowRef = useRef(null);
+  const headerRuleRef = useRef(null);
   const stageRef = useRef(null);
   const trackRef = useRef(null);
+  const cardRefs = useRef([]);
   const barFillRefs = useRef([]);
   const scrollDistRef = useRef(0);
   const scrollStartRef = useRef(0);
+  const cardMetricsRef = useRef([]);
+  const stageWidthRef = useRef(0);
 
   const { scrollTo } = useLenis();
   const [projects, setProjects] = useState([]);
@@ -375,32 +641,203 @@ export default function ProjectsSection() {
   useGSAP(
     () => {
       const section = sectionRef.current;
-      const stage = stageRef.current;
-      const track = trackRef.current;
-      if (!section || !stage || !track || loading || projects.length === 0) return undefined;
+      if (!section) return undefined;
 
       const prefersReducedMotion =
         typeof window !== 'undefined' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+      const headWords = section.querySelectorAll('[data-proj-word]');
+      const headItems = section.querySelectorAll('[data-proj-head]');
+      const ctrlItems = section.querySelectorAll('[data-proj-ctrl]');
+      const stepItems = section.querySelectorAll('[data-proj-step]');
+
+      const stage = stageRef.current;
+      const track = trackRef.current;
+
+      if (loading || error || projects.length === 0 || !stage || !track) {
+        if (prefersReducedMotion) return undefined;
+        if (headWords.length) {
+          gsap.fromTo(
+            headWords,
+            { yPercent: 115, rotate: 2.5, opacity: 0 },
+            {
+              yPercent: 0,
+              rotate: 0,
+              opacity: 1,
+              duration: 0.85,
+              stagger: 0.045,
+              ease: 'power4.out',
+              clearProps: 'transform,opacity',
+              scrollTrigger: { trigger: section, start: 'top 82%', once: true },
+            }
+          );
+        }
+        if (headItems.length) {
+          gsap.fromTo(
+            headItems,
+            { y: 18, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.75,
+              stagger: 0.08,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+              scrollTrigger: { trigger: section, start: 'top 82%', once: true },
+            }
+          );
+        }
+        return undefined;
+      }
+
       const computeDimensions = () => {
-        const dist = Math.max(0, track.scrollWidth - stage.clientWidth);
+        const sw = stage.clientWidth || window.innerWidth;
+        stageWidthRef.current = sw;
+        const dist = Math.max(0, track.scrollWidth - sw);
         scrollDistRef.current = dist;
         section.style.height = dist > 0 ? `calc(100dvh + ${dist}px)` : 'auto';
+        cardMetricsRef.current = projects.map((_, idx) => {
+          const el = cardRefs.current[idx];
+          return {
+            left: el ? el.offsetLeft : idx * sw,
+            width: el ? el.offsetWidth : sw * 0.76,
+            floatA: el?.querySelector('[data-stage-float-a]') || null,
+            floatB: el?.querySelector('[data-stage-float-b]') || null,
+          };
+        });
         return dist;
       };
 
       let dist = computeDimensions();
 
-      if (prefersReducedMotion || dist <= 0) {
+      if (prefersReducedMotion) {
         gsap.set(track, { x: 0 });
+        if (headerRuleRef.current) gsap.set(headerRuleRef.current, { scaleX: 1 });
         barFillRefs.current.forEach((bar) => {
           if (bar) bar.style.transform = 'scaleX(1)';
         });
         return undefined;
       }
 
-      const updateSegments = (progress) => {
+      // Pre-hide header, stepper, and cards before reveal
+      if (headWords.length) gsap.set(headWords, { yPercent: 118, rotate: 2.5, opacity: 0 });
+      if (headItems.length) gsap.set(headItems, { y: 18, opacity: 0 });
+      if (ctrlItems.length) gsap.set(ctrlItems, { y: 14, scale: 0.88, opacity: 0 });
+      if (stepItems.length) gsap.set(stepItems, { y: 16, opacity: 0 });
+      projects.forEach((_, idx) => setCardPreRevealState(cardRefs.current[idx]));
+
+      let headerRevealed = false;
+      const revealedCards = new Set();
+      const parallaxReadyCards = new Set();
+      const cardTimelines = [];
+
+      const revealCard = (idx, delay = 0) => {
+        if (revealedCards.has(idx)) return;
+        const cardEl = cardRefs.current[idx];
+        if (!cardEl) return;
+        revealedCards.add(idx);
+        const tl = animateCardReveal(cardEl, delay, () => {
+          parallaxReadyCards.add(idx);
+        });
+        if (tl) cardTimelines.push(tl);
+      };
+
+      const checkVisibleCards = (tx) => {
+        const sw = stageWidthRef.current || window.innerWidth;
+        let visibleCount = 0;
+        for (let i = 0; i < projects.length; i += 1) {
+          if (revealedCards.has(i)) continue;
+          const m = cardMetricsRef.current[i];
+          const leftInStage = (m ? m.left : i * sw) + tx;
+          if (leftInStage < sw * 0.92) {
+            revealCard(i, visibleCount * 0.12);
+            visibleCount += 1;
+          }
+        }
+      };
+
+      const revealHeaderAndVisibleCards = (tx = 0) => {
+        if (!headerRevealed) {
+          headerRevealed = true;
+          if (headItems.length) {
+            gsap.to(headItems, {
+              y: 0,
+              opacity: 1,
+              duration: 0.78,
+              stagger: 0.08,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+            });
+          }
+          if (headWords.length) {
+            gsap.to(headWords, {
+              yPercent: 0,
+              rotate: 0,
+              opacity: 1,
+              duration: 0.9,
+              stagger: 0.045,
+              ease: 'power4.out',
+              clearProps: 'transform,opacity',
+            });
+          }
+          if (ctrlItems.length) {
+            gsap.to(ctrlItems, {
+              y: 0,
+              scale: 1,
+              opacity: 1,
+              duration: 0.68,
+              stagger: 0.07,
+              delay: 0.18,
+              ease: 'back.out(1.4)',
+              clearProps: 'transform,opacity',
+            });
+          }
+          if (stepItems.length) {
+            gsap.to(stepItems, {
+              y: 0,
+              opacity: 1,
+              duration: 0.72,
+              stagger: 0.07,
+              delay: 0.22,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+            });
+          }
+        }
+        checkVisibleCards(tx);
+      };
+
+      // 1. Scrubbed architectural hairline draw across the header divider
+      if (headerRuleRef.current) {
+        gsap.fromTo(
+          headerRuleRef.current,
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            ease: 'none',
+            transformOrigin: '0% 50%',
+            scrollTrigger: {
+              trigger: section,
+              start: 'top 86%',
+              end: 'top 36%',
+              scrub: 0.55,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
+      }
+
+      // 2. Entry reveal trigger when Projects section enters viewport
+      const entryTrigger = ScrollTrigger.create({
+        trigger: section,
+        start: 'top 78%',
+        once: true,
+        invalidateOnRefresh: true,
+        onEnter: () => revealHeaderAndVisibleCards(-horizontalTrigger.progress * scrollDistRef.current),
+      });
+
+      const updateSegmentsAndParallax = (progress, tx) => {
         const count = projects.length;
         const step = 1 / count;
         const nextActive =
@@ -409,13 +846,32 @@ export default function ProjectsSection() {
 
         for (let i = 0; i < count; i += 1) {
           const bar = barFillRefs.current[i];
-          if (!bar) continue;
-          const local = Math.max(0, Math.min(1, (progress - i * step) / step));
-          bar.style.transform = `scaleX(${local})`;
+          if (bar) {
+            const local = Math.max(0, Math.min(1, (progress - i * step) / step));
+            bar.style.transform = `scaleX(${local})`;
+          }
+
+          const m = cardMetricsRef.current[i];
+          if (m && parallaxReadyCards.has(i) && (m.floatA || m.floatB)) {
+            const sw = stageWidthRef.current || 1;
+            const centerOffset = m.left + m.width * 0.5 + tx - sw * 0.5;
+            const rel = Math.max(-1, Math.min(1, centerOffset / sw));
+            if (m.floatA) {
+              m.floatA.style.transform = `translate3d(${(rel * -16).toFixed(2)}px, 0, 0)`;
+            }
+            if (m.floatB) {
+              m.floatB.style.transform = `translate3d(${(rel * 20).toFixed(2)}px, 0, 0)`;
+            }
+          }
+        }
+
+        if (bgGlowRef.current) {
+          bgGlowRef.current.style.transform = `translate3d(${(-progress * 90).toFixed(1)}px, 0, 0)`;
         }
       };
 
-      const st = ScrollTrigger.create({
+      // 3. Horizontal scroll choreography + per-card viewport triggers
+      const horizontalTrigger = ScrollTrigger.create({
         trigger: section,
         start: 'top top',
         end: 'bottom bottom',
@@ -424,17 +880,31 @@ export default function ProjectsSection() {
         onRefresh: (self) => {
           dist = computeDimensions();
           scrollStartRef.current = self.start;
+          const tx = -self.progress * scrollDistRef.current;
+          if (headerRevealed || self.progress > 0 || entryTrigger.progress > 0) {
+            revealHeaderAndVisibleCards(tx);
+          }
         },
         onUpdate: (self) => {
           scrollStartRef.current = self.start;
           const tx = -self.progress * scrollDistRef.current;
           track.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0)`;
-          updateSegments(self.progress);
+          if (self.progress > 0) {
+            revealHeaderAndVisibleCards(tx);
+          } else if (headerRevealed) {
+            checkVisibleCards(tx);
+          }
+          updateSegmentsAndParallax(self.progress, tx);
         },
       });
 
-      scrollStartRef.current = st.start;
-      updateSegments(st.progress || 0);
+      scrollStartRef.current = horizontalTrigger.start;
+      updateSegmentsAndParallax(horizontalTrigger.progress || 0, 0);
+
+      if (dist <= 0) {
+        updateSegmentsAndParallax(1, 0);
+      }
+
       requestAnimationFrame(() => ScrollTrigger.refresh());
 
       const onResize = () => {
@@ -445,12 +915,14 @@ export default function ProjectsSection() {
 
       return () => {
         window.removeEventListener('resize', onResize);
-        st.kill();
+        entryTrigger.kill();
+        horizontalTrigger.kill();
+        cardTimelines.forEach((tl) => tl.kill());
         section.style.height = '';
         track.style.transform = '';
       };
     },
-    { scope: sectionRef, dependencies: [loading, projects.length] }
+    { scope: sectionRef, dependencies: [loading, error, projects.length] }
   );
 
   const jumpToProject = (idx) => {
@@ -479,14 +951,26 @@ export default function ProjectsSection() {
       >
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase">
+            <p
+              data-proj-head
+              className="font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase"
+            >
               Selected Works
             </p>
-            <h2 className="font-display mt-1.5 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:mt-2 sm:text-3xl md:text-4xl">
-              A RECORD OF THINGS BUILT.
+            <h2 className="font-display mt-1.5 flex flex-wrap gap-x-[0.26em] text-2xl font-bold tracking-tight text-[#F2EFE9] sm:mt-2 sm:text-3xl md:text-4xl">
+              {HEADLINE_WORDS.map((word) => (
+                <span key={word} className="inline-block overflow-hidden">
+                  <span data-proj-word className="inline-block origin-bottom-left will-change-transform">
+                    {word}
+                  </span>
+                </span>
+              ))}
             </h2>
           </div>
-          <p className="font-mono text-[11px] font-normal tracking-[0.16em] text-[#ACA7A1] uppercase">
+          <p
+            data-proj-head
+            className="font-mono text-[11px] font-normal tracking-[0.16em] text-[#ACA7A1] uppercase"
+          >
             <span className="text-[#F2EFE9] tabular-nums">
               {String(projects.length).padStart(2, '0')}
             </span>{' '}
@@ -537,75 +1021,108 @@ export default function ProjectsSection() {
         className="relative border-t border-[#3E3A38] bg-[#141517]"
       >
         <div className="sticky top-0 flex h-[100dvh] min-h-[580px] w-full flex-col justify-between overflow-hidden px-6 pb-5 pt-[66px] sm:px-10 sm:pb-7 sm:pt-[76px] md:px-12 md:pt-[80px]">
+          {/* Atmospheric spotlight with subtle horizontal scroll parallax */}
+          <div
+            ref={bgGlowRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-x-28 inset-y-0 z-0 bg-[radial-gradient(circle_at_72%_32%,rgba(220,108,87,0.11),transparent_48%),radial-gradient(circle_at_24%_70%,rgba(242,239,233,0.035),transparent_52%)] will-change-transform"
+          />
+
           {/* Section Header */}
-          <div className="mx-auto flex w-full max-w-[1440px] flex-col justify-between gap-2 pb-1 sm:flex-row sm:items-end">
-            <div>
-              <p className="font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase">
-                Selected Works
-              </p>
-              <h2 className="font-display mt-1.5 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:mt-2 sm:text-3xl md:text-4xl">
-                A RECORD OF THINGS BUILT.
-              </h2>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="font-mono text-[11px] font-normal tracking-[0.16em] text-[#ACA7A1] uppercase">
-                <span className="text-[#F2EFE9] tabular-nums">
-                  {String(projects.length).padStart(2, '0')}
-                </span>{' '}
-                ARCHIVED PROJECTS
-              </p>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => jumpToProject(Math.max(0, activeIdx - 1))}
-                  disabled={activeIdx <= 0}
-                  aria-label="Previous project"
-                  className="flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-lg border border-[#3E3A38] bg-[#18191B] text-[#F2EFE9] transition-colors duration-200 hover:border-[#DC6C57] hover:text-[#DC6C57] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[#3E3A38] disabled:hover:text-[#F2EFE9]"
+          <div className="relative z-10 mx-auto w-full max-w-[1440px]">
+            <div className="flex flex-col justify-between gap-2 pb-1 sm:flex-row sm:items-end">
+              <div>
+                <p
+                  data-proj-head
+                  className="inline-flex items-center gap-2 font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase"
                 >
-                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-3.5 w-3.5">
-                    <path
-                      d="M10 3.5L5.5 8L10 12.5"
-                      stroke="currentColor"
-                      strokeWidth="1.4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => jumpToProject(Math.min(projects.length - 1, activeIdx + 1))}
-                  disabled={activeIdx >= projects.length - 1}
-                  aria-label="Next project"
-                  className="flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-lg border border-[#3E3A38] bg-[#18191B] text-[#F2EFE9] transition-colors duration-200 hover:border-[#DC6C57] hover:text-[#DC6C57] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[#3E3A38] disabled:hover:text-[#F2EFE9]"
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#DC6C57]" />
+                  <span>Selected Works</span>
+                </p>
+                <h2 className="font-display mt-1.5 flex flex-wrap gap-x-[0.26em] text-2xl font-bold tracking-tight text-[#F2EFE9] sm:mt-2 sm:text-3xl md:text-4xl">
+                  {HEADLINE_WORDS.map((word) => (
+                    <span key={word} className="inline-block overflow-hidden">
+                      <span data-proj-word className="inline-block origin-bottom-left will-change-transform">
+                        {word}
+                      </span>
+                    </span>
+                  ))}
+                </h2>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <p
+                  data-proj-head
+                  className="font-mono text-[11px] font-normal tracking-[0.16em] text-[#ACA7A1] uppercase"
                 >
-                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-3.5 w-3.5">
-                    <path
-                      d="M6 3.5L10.5 8L6 12.5"
-                      stroke="currentColor"
-                      strokeWidth="1.4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </button>
+                  <span className="text-[#F2EFE9] tabular-nums">
+                    {String(projects.length).padStart(2, '0')}
+                  </span>{' '}
+                  ARCHIVED PROJECTS
+                </p>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-proj-ctrl
+                    onClick={() => jumpToProject(Math.max(0, activeIdx - 1))}
+                    disabled={activeIdx <= 0}
+                    aria-label="Previous project"
+                    className="flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-lg border border-[#3E3A38] bg-[#18191B] text-[#F2EFE9] transition-colors duration-200 hover:border-[#DC6C57] hover:text-[#DC6C57] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[#3E3A38] disabled:hover:text-[#F2EFE9]"
+                  >
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-3.5 w-3.5">
+                      <path
+                        d="M10 3.5L5.5 8L10 12.5"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    data-proj-ctrl
+                    onClick={() => jumpToProject(Math.min(projects.length - 1, activeIdx + 1))}
+                    disabled={activeIdx >= projects.length - 1}
+                    aria-label="Next project"
+                    className="flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-lg border border-[#3E3A38] bg-[#18191B] text-[#F2EFE9] transition-colors duration-200 hover:border-[#DC6C57] hover:text-[#DC6C57] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[#3E3A38] disabled:hover:text-[#F2EFE9]"
+                  >
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-3.5 w-3.5">
+                      <path
+                        d="M6 3.5L10.5 8L6 12.5"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                </div>
               </div>
             </div>
+
+            <div
+              ref={headerRuleRef}
+              aria-hidden="true"
+              className="mt-3 h-px w-full bg-gradient-to-r from-[#3E3A38] via-[#DC6C57]/45 to-[#3E3A38]/40 sm:mt-4"
+            />
           </div>
 
           {/* Horizontal Scroll Track (no inner overflow-hidden so TechFrame border, specks & shadow never clip) */}
-          <div ref={stageRef} className="mx-auto flex w-full max-w-[1440px] flex-1 items-center">
+          <div ref={stageRef} className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 items-center">
             <div
               ref={trackRef}
-              className="flex w-max items-stretch gap-7 py-7 pr-[12vw] will-change-transform sm:gap-9"
+              className="flex w-max items-stretch gap-7 py-6 pr-[12vw] will-change-transform sm:gap-9 sm:py-7"
             >
               {projects.map((project, idx) => (
                 <ProjectCard
                   key={project._id || project.slug || idx}
                   project={project}
                   idx={idx}
+                  cardRef={(el) => {
+                    cardRefs.current[idx] = el;
+                  }}
                   isFocused={hoveredCardIdx === idx}
                   isDimmed={hoveredCardIdx !== null && hoveredCardIdx !== idx}
                   onHoverChange={handleCardHoverChange}
@@ -617,7 +1134,7 @@ export default function ProjectsSection() {
           </div>
 
           {/* Bottom Reference-Style Segmented Progress Stepper */}
-          <div className="mx-auto w-full max-w-[1440px] pt-2">
+          <div className="relative z-10 mx-auto w-full max-w-[1440px] pt-2">
             <div
               className="grid gap-3 sm:gap-4"
               style={{ gridTemplateColumns: `repeat(${projects.length}, minmax(0, 1fr))` }}
@@ -628,6 +1145,7 @@ export default function ProjectsSection() {
                   <button
                     key={project._id || idx}
                     type="button"
+                    data-proj-step
                     onClick={() => jumpToProject(idx)}
                     className="group cursor-pointer text-left focus-visible:outline-none"
                   >

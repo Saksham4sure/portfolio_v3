@@ -608,12 +608,14 @@ export default function Navbar({ ready = true }) {
   const handleSectionLink = (e, target) => {
     if (e) e.preventDefault();
     closeBox();
+    const jumpOpts =
+      target === '#skills' || target === '#projects' || target === 0 ? { offset: 0 } : undefined;
     if (location.pathname !== '/') {
       navigate('/');
-      setTimeout(() => scrollTo(target), 90);
+      setTimeout(() => scrollTo(target, jumpOpts), 90);
       return;
     }
-    setTimeout(() => scrollTo(target), 60);
+    setTimeout(() => scrollTo(target, jumpOpts), 60);
   };
 
   return (

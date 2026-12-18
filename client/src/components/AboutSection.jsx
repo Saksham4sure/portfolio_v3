@@ -29,6 +29,7 @@ export default function AboutSection() {
   const wordMetricsRef = useRef([]);
   const pointerRafRef = useRef(0);
   const pointerPosRef = useRef({ x: -9999, y: -9999, inside: false });
+  const activeWordsRef = useRef(new Set());
 
   const { scrollTo } = useLenis();
   const [hoveredPara, setHoveredPara] = useState(null);
@@ -60,25 +61,36 @@ export default function AboutSection() {
     }
 
     const metrics = wordMetricsRef.current;
+    const prevActive = activeWordsRef.current;
+    const nextActive = new Set();
+
+    if (!inside) {
+      prevActive.forEach((idx) => {
+        const el = glyphRefs.current[idx];
+        if (!el) return;
+        el.style.transform = '';
+        el.style.color = '';
+      });
+      activeWordsRef.current = nextActive;
+      return;
+    }
+
     for (let i = 0; i < glyphRefs.current.length; i += 1) {
       const el = glyphRefs.current[i];
       const m = metrics[i];
-      if (!el) continue;
-
-      if (!inside || !m) {
-        el.style.transform = 'translate3d(0px, 0px, 0px)';
-        el.style.color = '';
-        continue;
-      }
+      if (!el || !m) continue;
 
       const dx = m.cx - x;
       const dy = m.cy - y;
       const dist = Math.hypot(dx, dy);
 
       if (dist >= radius) {
-        el.style.transform = 'translate3d(0px, 0px, 0px)';
-        el.style.color = '';
+        if (prevActive.has(i)) {
+          el.style.transform = '';
+          el.style.color = '';
+        }
       } else {
+        nextActive.add(i);
         const strength = 1 - dist / radius;
         const smooth = strength * strength * (3 - 2 * strength);
         const liftY = (-3.2 * smooth).toFixed(2);
@@ -90,6 +102,7 @@ export default function AboutSection() {
         el.style.color = `rgb(${r}, ${g}, ${b})`;
       }
     }
+    activeWordsRef.current = nextActive;
   }, []);
 
   const schedulePointerUpdate = useCallback(() => {
@@ -290,6 +303,8 @@ export default function AboutSection() {
               >
                 <img
                   src={arcReactorImg}
+                  width={256}
+                  height={256}
                   alt=""
                   aria-hidden="true"
                   decoding="async"
@@ -342,7 +357,7 @@ export default function AboutSection() {
                               ref={(el) => {
                                 glyphRefs.current[idx] = el;
                               }}
-                              className={`inline-block transition-[transform,color] duration-200 ease-out ${
+                              className={`inline-block transition-colors duration-150 ease-out ${
                                 isSaksham
                                   ? 'font-serif italic text-[1.08em] text-[#F2EFE9]'
                                   : ''

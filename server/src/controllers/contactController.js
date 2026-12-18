@@ -19,7 +19,7 @@ export async function submitMessage(req, res) {
 }
 
 export async function getMessages(_req, res) {
-  const messages = await Message.find().sort({ createdAt: -1 });
+  const messages = await Message.find().sort({ createdAt: -1 }).lean();
   res.json({
     success: true,
     count: messages.length,

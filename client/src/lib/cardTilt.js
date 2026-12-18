@@ -8,7 +8,9 @@ export function getCumulativeTransform2D(el) {
   let scaleX = 1;
   let scaleY = 1;
   let node = el;
-  while (node && node !== document.documentElement) {
+  while (node && node !== document.body && node !== document.documentElement) {
+    const tag = node.tagName;
+    if (tag === 'SECTION' || tag === 'MAIN') break;
     const tf = getComputedStyle(node).transform;
     if (tf && tf !== 'none') {
       const m = new DOMMatrixReadOnly(tf);

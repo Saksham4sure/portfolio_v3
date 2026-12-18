@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import sakshamLogo from '../assets/saksham-logo.svg';
 import { useLenis } from '../context/LenisContext.jsx';
-import { gsap, useGSAP } from '../lib/gsap.js';
+import { gsap, ScrollTrigger, useGSAP } from '../lib/gsap.js';
 import DirectionalFlipButton from './DirectionalFlipButton.jsx';
 import { SOCIAL_LINKS } from './Navbar.jsx';
 import TechText from './TechText.jsx';
@@ -58,6 +58,8 @@ async function copyEmail(text) {
 
 export default function Footer() {
   const footerRef = useRef(null);
+  const topSweepRef = useRef(null);
+  const gridRef = useRef(null);
   const spotRef = useRef(null);
   const ruleRef = useRef(null);
   const pointerRafRef = useRef(0);
@@ -126,17 +128,72 @@ export default function Footer() {
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       const cols = footer.querySelectorAll('[data-footer-reveal]');
+      const logoMark = footer.querySelector('[data-footer-logo]');
+      const brandItems = footer.querySelectorAll('[data-footer-brand]');
+      const navLinks = footer.querySelectorAll('[data-footer-link]');
+      const emailCard = footer.querySelector('[data-footer-email]');
+      const socialLinks = footer.querySelectorAll('[data-footer-social]');
       const wordmarkWrap = footer.querySelector('[data-footer-wordmark]');
       const colophon = footer.querySelector('[data-footer-colophon]');
+      const colophonItems = footer.querySelectorAll('[data-footer-colophon-item]');
 
       if (prefersReducedMotion) {
         setWordmarkReady(true);
         if (ruleRef.current) gsap.set(ruleRef.current, { scaleX: 1 });
+        if (topSweepRef.current) gsap.set(topSweepRef.current, { scaleX: 1 });
         return;
       }
 
-      if (cols.length) {
+      // 1. Scrubbed top terracotta highlight sweep & architectural grid parallax
+      if (topSweepRef.current) {
         gsap.fromTo(
+          topSweepRef.current,
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            ease: 'none',
+            transformOrigin: '50% 50%',
+            scrollTrigger: {
+              trigger: footer,
+              start: 'top 94%',
+              end: 'top 62%',
+              scrub: 0.6,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
+      }
+
+      if (gridRef.current) {
+        gsap.fromTo(
+          gridRef.current,
+          { y: 24 },
+          {
+            y: -28,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: footer,
+              start: 'top bottom',
+              end: 'bottom bottom',
+              scrub: 0.65,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
+      }
+
+      // 2. Top 3-column architectural entrance choreography
+      const topTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: footer,
+          start: 'top 86%',
+          once: true,
+          invalidateOnRefresh: true,
+        },
+      });
+
+      if (cols.length) {
+        topTl.fromTo(
           cols,
           { y: 28, opacity: 0 },
           {
@@ -146,71 +203,170 @@ export default function Footer() {
             stagger: 0.08,
             ease: 'power3.out',
             clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: footer,
-              start: 'top 85%',
-              once: true,
-              onEnter: () => setWordmarkReady(true),
-            },
           }
         );
       }
 
+      if (logoMark) {
+        topTl.fromTo(
+          logoMark,
+          { rotate: -90, scale: 0.65, opacity: 0 },
+          {
+            rotate: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.85,
+            ease: 'back.out(1.4)',
+            clearProps: 'transform,opacity',
+          },
+          0.05
+        );
+      }
+
+      if (brandItems.length) {
+        topTl.fromTo(
+          brandItems,
+          { y: 16, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.72,
+            stagger: 0.07,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+          },
+          0.1
+        );
+      }
+
+      if (navLinks.length) {
+        topTl.fromTo(
+          navLinks,
+          { yPercent: 115, rotate: 2, opacity: 0 },
+          {
+            yPercent: 0,
+            rotate: 0,
+            opacity: 1,
+            duration: 0.72,
+            stagger: 0.05,
+            ease: 'power4.out',
+            clearProps: 'transform,opacity',
+          },
+          0.14
+        );
+      }
+
+      if (emailCard) {
+        topTl.fromTo(
+          emailCard,
+          { y: 18, opacity: 0, clipPath: 'inset(0% 0% 100% 0%)' },
+          {
+            y: 0,
+            opacity: 1,
+            clipPath: 'inset(0% 0% 0% 0%)',
+            duration: 0.8,
+            ease: 'expo.out',
+            clearProps: 'transform,opacity,clipPath',
+          },
+          0.16
+        );
+      }
+
+      if (socialLinks.length) {
+        topTl.fromTo(
+          socialLinks,
+          { y: 12, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.56,
+            stagger: 0.05,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+          },
+          0.26
+        );
+      }
+
+      // 3. Scrubbed hairline rule before the monumental wordmark
       if (ruleRef.current) {
         gsap.fromTo(
           ruleRef.current,
           { scaleX: 0 },
           {
             scaleX: 1,
-            duration: 1.0,
-            ease: 'expo.out',
+            ease: 'none',
             transformOrigin: '0% 50%',
             scrollTrigger: {
-              trigger: footer,
-              start: 'top 80%',
-              once: true,
+              trigger: ruleRef.current,
+              start: 'top 95%',
+              end: 'top 66%',
+              scrub: 0.55,
+              invalidateOnRefresh: true,
             },
           }
         );
       }
 
+      // 4. Monumental SAKSHAM wordmark fade + synchronized TechText blueprint reveal
+      // Note: keep wordmarkWrap transform-free so TechText's position:fixed canvas stays viewport-bound
       if (wordmarkWrap) {
         gsap.fromTo(
           wordmarkWrap,
-          { y: 28, opacity: 0 },
+          { opacity: 0 },
           {
-            y: 0,
             opacity: 1,
-            duration: 0.9,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
+            duration: 0.75,
+            ease: 'power2.out',
+            clearProps: 'opacity',
             scrollTrigger: {
               trigger: wordmarkWrap,
-              start: 'top 92%',
+              start: 'top 94%',
               once: true,
+              invalidateOnRefresh: true,
               onEnter: () => setWordmarkReady(true),
             },
           }
         );
       }
 
+      // 5. Colophon & Back-to-Top reveal (safe bottom-of-page threshold so it never stays hidden)
       if (colophon) {
-        gsap.fromTo(
-          colophon,
-          { y: 16, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.75,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: colophon,
-              start: 'top 96%',
-              once: true,
-            },
-          }
-        );
+        let colophonShown = false;
+        const showColophon = () => {
+          if (colophonShown) return;
+          colophonShown = true;
+          const targets = colophonItems.length ? colophonItems : colophon;
+          gsap.fromTo(
+            targets,
+            { y: 16, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.72,
+              stagger: 0.08,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+            }
+          );
+        };
+
+        if (colophonItems.length) {
+          gsap.set(colophonItems, { y: 16, opacity: 0 });
+        } else {
+          gsap.set(colophon, { y: 16, opacity: 0 });
+        }
+
+        ScrollTrigger.create({
+          trigger: colophon,
+          start: 'top 99%',
+          once: true,
+          invalidateOnRefresh: true,
+          onEnter: showColophon,
+          onRefresh: (self) => {
+            if (self.progress > 0) showColophon();
+          },
+        });
       }
     },
     { scope: footerRef }
@@ -246,24 +402,32 @@ export default function Footer() {
       onPointerLeave={handlePointerLeave}
       className="relative overflow-x-clip border-t border-[#3E3A38] bg-[#111214] px-6 pb-8 pt-16 text-[#F2EFE9] sm:px-10 sm:pt-20 md:px-12"
     >
-      {/* Subtle blueprint grid + grain texture */}
+      {/* Scrubbed top terracotta highlight sweep along border-t */}
       <div
+        ref={topSweepRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 opacity-[0.22]"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)',
-          backgroundSize: '48px 48px',
-        }}
+        className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[1.5px] bg-gradient-to-r from-transparent via-[#DC6C57]/80 to-transparent"
       />
 
-      {/* Pointer-tracking terracotta ambient glow */}
-      <div
-        ref={spotRef}
-        aria-hidden="true"
-        style={{ opacity: 0 }}
-        className="pointer-events-none absolute left-0 top-0 z-0 h-96 w-96 rounded-full bg-[radial-gradient(circle,rgba(220,108,87,0.16)_0%,rgba(220,108,87,0.05)_44%,transparent_72%)] transition-opacity duration-300 will-change-transform"
-      />
+      {/* Clipped background effects container so grid & spotlight never bleed past footer bottom */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        <div
+          ref={gridRef}
+          className="pointer-events-none absolute -inset-y-10 inset-x-0 opacity-[0.22] will-change-transform"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)',
+            backgroundSize: '48px 48px',
+          }}
+        />
+
+        {/* Pointer-tracking terracotta ambient glow */}
+        <div
+          ref={spotRef}
+          style={{ opacity: 0 }}
+          className="pointer-events-none absolute left-0 top-0 h-96 w-96 rounded-full bg-[radial-gradient(circle,rgba(220,108,87,0.16)_0%,rgba(220,108,87,0.05)_44%,transparent_72%)] transition-opacity duration-300 will-change-transform"
+        />
+      </div>
 
       <div className="relative z-10 mx-auto max-w-[1440px]">
         {/* Top 3-Column Editorial Grid */}
@@ -272,12 +436,16 @@ export default function Footer() {
           <div data-footer-reveal className="md:col-span-5">
             <div className="flex items-center gap-3">
               <img
+                data-footer-logo
                 src={sakshamLogo}
+                width={28}
+                height={35}
+                decoding="async"
                 alt=""
                 aria-hidden="true"
                 className="h-7 w-auto select-none"
               />
-              <div>
+              <div data-footer-brand>
                 <p className="font-mono text-[10px] tracking-[0.18em] text-[#DC6C57] uppercase">
                   Portfolio Edition 03
                 </p>
@@ -287,12 +455,15 @@ export default function Footer() {
               </div>
             </div>
 
-            <p className="mt-5 max-w-sm text-sm leading-relaxed text-[#B8B3AD]">
+            <p data-footer-brand className="mt-5 max-w-sm text-sm leading-relaxed text-[#B8B3AD]">
               Independent creative developer blending thoughtful visual architecture, fluid motion
               choreography, and resilient full-stack engineering.
             </p>
 
-            <div className="mt-6 inline-flex items-center gap-3 rounded-lg border border-[#3E3A38] bg-[#18191B]/90 px-3.5 py-2 font-mono text-[10px] tracking-[0.14em] text-[#ACA7A1] uppercase">
+            <div
+              data-footer-brand
+              className="mt-6 inline-flex items-center gap-3 rounded-lg border border-[#3E3A38] bg-[#18191B]/90 px-3.5 py-2 font-mono text-[10px] tracking-[0.14em] text-[#ACA7A1] uppercase"
+            >
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#DC6C57]" />
               <span>Kathmandu, NP &middot; {localTime}</span>
             </div>
@@ -305,9 +476,10 @@ export default function Footer() {
             </p>
             <ul className="mt-4 space-y-2.5">
               {FOOTER_LINKS.map((item) => (
-                <li key={item.target}>
+                <li key={item.target} className="overflow-hidden">
                   <button
                     type="button"
+                    data-footer-link
                     onClick={() => handleNavJump(item.target)}
                     className="cursor-pointer font-display text-sm font-medium text-[#F2EFE9] focus-visible:outline-none"
                   >
@@ -326,6 +498,7 @@ export default function Footer() {
 
             <button
               type="button"
+              data-footer-email
               onClick={handleCopyEmail}
               className="group mt-4 flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-[#3E3A38] bg-[#18191B] px-4 py-3 text-left transition-colors duration-200 hover:border-[#DC6C57]/75"
             >
@@ -342,6 +515,7 @@ export default function Footer() {
               {SOCIAL_LINKS.map((social) => (
                 <a
                   key={social.name}
+                  data-footer-social
                   href={social.href}
                   target="_blank"
                   rel="noreferrer"
@@ -361,10 +535,10 @@ export default function Footer() {
           className="mt-14 h-px w-full bg-gradient-to-r from-[#3E3A38] via-[#DC6C57]/45 to-[#3E3A38]"
         />
 
-        {/* Monumental Interactive TechText Wordmark */}
+        {/* Monumental Interactive TechText Wordmark (extra top space so label pill clears divider) */}
         <div
           data-footer-wordmark
-          className="relative py-6 has-[[data-tech-floating='true']]:z-40 sm:py-8"
+          className="relative pb-6 pt-12 has-[[data-tech-floating='true']]:z-40 sm:pb-8 sm:pt-14"
         >
           <TechText
             text="SAKSHAM"
@@ -402,20 +576,25 @@ export default function Footer() {
           data-footer-colophon
           className="flex flex-col items-start justify-between gap-4 border-t border-white/[0.08] pt-6 sm:flex-row sm:items-center"
         >
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[10px] tracking-[0.12em] text-[#8E8983] uppercase">
+          <div
+            data-footer-colophon-item
+            className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[10px] tracking-[0.12em] text-[#8E8983] uppercase"
+          >
             <span>SAKSHAM&reg; {new Date().getFullYear()} &mdash; All Rights Reserved.</span>
             <span className="hidden text-white/20 sm:inline">|</span>
             <span>27&deg; 43&apos; N &middot; 85&deg; 19&apos; E</span>
           </div>
 
-          <DirectionalFlipButton
-            label="Back to Top"
-            showArrow
-            onClick={() => scrollTo(0)}
-            ariaLabel="Back to top of page"
-            className="h-[32px] gap-2.5 px-3.5"
-            textClassName="text-[11px] font-normal"
-          />
+          <div data-footer-colophon-item>
+            <DirectionalFlipButton
+              label="Back to Top"
+              showArrow
+              onClick={() => scrollTo(0)}
+              ariaLabel="Back to top of page"
+              className="h-[32px] gap-2.5 px-3.5"
+              textClassName="text-[11px] font-normal"
+            />
+          </div>
         </div>
       </div>
     </footer>

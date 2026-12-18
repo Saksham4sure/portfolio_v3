@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import sakshamImg from '../assets/saksham.png';
+import sakshamJpg from '../assets/saksham.jpg';
+import sakshamWebp from '../assets/saksham.webp';
 import { useLenis } from '../context/LenisContext.jsx';
 import { applyCardTilt, resetCardTilt } from '../lib/cardTilt.js';
 import { gsap, useGSAP } from '../lib/gsap.js';
@@ -256,7 +257,7 @@ export default function Hero({ ready = true, bgReady = true }) {
       >
         <div className="editorial-grain pointer-events-none absolute inset-0 opacity-[0.035]" />
         <div
-          className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_73%_34%,rgba(220,108,87,0.32),transparent_48%),radial-gradient(circle_at_24%_42%,rgba(242,239,233,0.065),transparent_52%)] transition-all duration-700 ease-out ${
+          className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_73%_34%,rgba(220,108,87,0.32),transparent_48%),radial-gradient(circle_at_24%_42%,rgba(242,239,233,0.065),transparent_52%)] transition-[transform,opacity] duration-700 ease-out ${
             isImageFocused ? 'scale-105 opacity-100' : 'scale-100 opacity-85'
           }`}
         />
@@ -326,16 +327,23 @@ export default function Hero({ ready = true, bgReady = true }) {
                   ref={photoStageRef}
                   className="relative aspect-[4/5] w-full overflow-hidden border border-[#383432] bg-[#1E1F22] will-change-transform md:aspect-square"
                 >
-                  <img
-                    ref={photoImgRef}
-                    src={sakshamImg}
-                    alt="Saksham Shrestha portrait preview"
-                    className={`h-full w-full object-cover object-center will-change-transform transition-[filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                      isImageFocused
-                        ? 'grayscale-0 brightness-[1.08] contrast-[1.05]'
-                        : 'grayscale-[8%] brightness-[1.04] contrast-[1.03]'
-                    }`}
-                  />
+                  <picture className="block h-full w-full">
+                    <source srcSet={sakshamWebp} type="image/webp" />
+                    <img
+                      ref={photoImgRef}
+                      src={sakshamJpg}
+                      width={720}
+                      height={960}
+                      decoding="async"
+                      fetchPriority="high"
+                      alt="Saksham Shrestha portrait preview"
+                      className={`h-full w-full object-cover object-center will-change-transform transition-[filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isImageFocused
+                          ? 'grayscale-0 brightness-[1.08] contrast-[1.05]'
+                          : 'grayscale-[8%] brightness-[1.04] contrast-[1.03]'
+                      }`}
+                    />
+                  </picture>
                   {/* Smooth cursor-following specular sheen active only on hover */}
                   <div
                     ref={sheenRef}

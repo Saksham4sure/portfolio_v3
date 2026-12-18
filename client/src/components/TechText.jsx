@@ -1,4 +1,10 @@
 import { useEffect, useRef } from 'react';
+import {
+  getDragOwner,
+  hasAnySelection,
+  setDragOwner,
+  setSelectionOwner,
+} from '../lib/selectionRegistry.js';
 
 const DEFAULT_FONT =
   '"DM Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
@@ -99,9 +105,7 @@ function tickSweepGroup(group, now) {
     visibleMembers.push(m);
   }
 
-  const hasGlobalSelection = Boolean(
-    document.querySelector('[data-cursor="selection"], [data-tech-dragging="true"]')
-  );
+  const hasGlobalSelection = hasAnySelection() || Boolean(getDragOwner());
   const pointerSettled = now - group.lastActivityAt > 1400;
   const canRunIdle =
     allIntrosDone &&
@@ -589,17 +593,29 @@ export default function TechText({
   };
 
   useEffect(() => {
+    if (ready) {
+      containerRef.current?.__techTextWake?.();
+    }
+  }, [ready]);
+
+  useEffect(() => {
     const container = containerRef.current;
     const measureEl = measureRef.current;
     const canvas = canvasRef.current;
     if (!container || !measureEl || !canvas) return undefined;
 
-    if (!compCanvasRef.current) {
-      compCanvasRef.current = document.createElement('canvas');
-    }
-    const compCanvas = compCanvasRef.current;
     const ctx = canvas.getContext('2d');
-    const compCtx = compCanvas.getContext('2d');
+    const getCompCtx = () => {
+      if (!compCanvasRef.current) {
+        compCanvasRef.current = document.createElement('canvas');
+      }
+      const c = compCanvasRef.current;
+      if (c.width !== canvas.width || c.height !== canvas.height) {
+        c.width = canvas.width;
+        c.height = canvas.height;
+      }
+      return { compCanvas: c, compCtx: c.getContext('2d') };
+    };
 
     let rafId = 0;
     let destroyed = false;
@@ -799,8 +815,11 @@ export default function TechText({
       canvas.height = Math.ceil(ch * dpr);
       canvas.style.width = `${cw}px`;
       canvas.style.height = `${ch}px`;
-      compCanvas.width = canvas.width;
-      compCanvas.height = canvas.height;
+      if (compCanvasRef.current) {
+        compCanvasRef.current.width = canvas.width;
+        compCanvasRef.current.height = canvas.height;
+      }
+      cachedZIndex = getLayerZIndex(container);
 
       layout = {
         width: rect.width,
@@ -866,12 +885,12 @@ export default function TechText({
 
       // Check sibling TechText layers geometrically so pointer-events-none containers
       // never block underlying cards/links while still honoring stacked glyph overlap.
-      const selfZ = getLayerZIndex(container);
+      const selfZ = cachedZIndex;
       const allTech = document.querySelectorAll('[data-tech-text="true"]');
       for (let i = 0; i < allTech.length; i += 1) {
         const other = allTech[i];
         if (other === container) continue;
-        const otherZ = getLayerZIndex(other);
+        const otherZ = other.__techTextZ ?? getLayerZIndex(other);
         const isAbove =
           otherZ > selfZ ||
           (otherZ === selfZ &&
@@ -882,6 +901,9 @@ export default function TechText({
       }
       return false;
     }
+
+    let cachedZIndex = 0;
+    let lastOcclusion = { lx: -9999, y: -9999, scrollY: -9999, result: false };
 
     function hitTestGlyph(lx, ly, pad = 6) {
       let hitIdx = -1;
@@ -968,7 +990,7 @@ export default function TechText({
           pointer.y = ly;
           pointer.inside = true;
           pointer.lastMoveAt = now;
-          container.setAttribute('data-cursor', 'selection');
+          setSelectionOwner(container, true);
         }
         return;
       }
@@ -976,7 +998,7 @@ export default function TechText({
       pointer.x = lx;
       pointer.y = ly;
 
-      const activeDragEl = document.querySelector('[data-tech-dragging="true"]');
+      const activeDragEl = getDragOwner();
       if (
         !inRect ||
         (activeDragEl && activeDragEl !== container) ||
@@ -984,7 +1006,7 @@ export default function TechText({
       ) {
         pointer.inside = false;
         pointer.activeIdx = -1;
-        container.removeAttribute('data-cursor');
+        setSelectionOwner(container, false);
         return;
       }
 
@@ -993,11 +1015,7 @@ export default function TechText({
 
       const selected = findSelectedGlyph(lx, ly);
       pointer.activeIdx = selected;
-      if (selected !== -1) {
-        container.setAttribute('data-cursor', 'selection');
-      } else {
-        container.removeAttribute('data-cursor');
-      }
+      setSelectionOwner(container, selected !== -1);
     };
 
     const onPointerDown = (e) => {
@@ -1016,7 +1034,7 @@ export default function TechText({
       pointer.inside = true;
       pointer.activeIdx = hit;
       pointer.lastMoveAt = now;
-      container.setAttribute('data-cursor', 'selection');
+      setSelectionOwner(container, true);
 
       if (p.draggable) {
         const g = glyphs[hit];
@@ -1026,7 +1044,7 @@ export default function TechText({
         pointer.baseGlyphX = g.ox;
         pointer.baseGlyphY = g.oy;
         pointer.movedDist = 0;
-        container.setAttribute('data-tech-dragging', 'true');
+        setDragOwner(container, true);
       } else if (p.clickKick) {
         triggerClickKick(hit);
       }
@@ -1057,7 +1075,7 @@ export default function TechText({
       if (pointer.dragIdx === -1) return;
       const idx = pointer.dragIdx;
       pointer.dragIdx = -1;
-      container.removeAttribute('data-tech-dragging');
+      setDragOwner(container, false);
       if (pointer.movedDist < 5 && p.clickKick) {
         triggerClickKick(idx);
       }
@@ -1065,17 +1083,13 @@ export default function TechText({
         if (isBlockedByHigherLayer(e.clientX, e.clientY)) {
           pointer.inside = false;
           pointer.activeIdx = -1;
-          container.removeAttribute('data-cursor');
+          setSelectionOwner(container, false);
           return;
         }
         const { x: lx, y: ly } = toLocalCoords(e.clientX, e.clientY);
         const selected = findSelectedGlyph(lx, ly);
         pointer.activeIdx = selected;
-        if (selected !== -1) {
-          container.setAttribute('data-cursor', 'selection');
-        } else {
-          container.removeAttribute('data-cursor');
-        }
+        setSelectionOwner(container, selected !== -1);
       }
     };
 
@@ -1083,7 +1097,7 @@ export default function TechText({
       if (pointer.dragIdx === -1) {
         pointer.inside = false;
         pointer.activeIdx = -1;
-        container.removeAttribute('data-cursor');
+        setSelectionOwner(container, false);
       }
     };
 
@@ -1164,7 +1178,6 @@ export default function TechText({
           ctx.clearRect(0, 0, layout.cw, layout.ch);
           wasClearedOffscreen = true;
         }
-        rafId = requestAnimationFrame(drawFrame);
         return;
       }
       if (startTime === null) {
@@ -1191,6 +1204,8 @@ export default function TechText({
         } else {
           container.removeAttribute('data-tech-floating');
         }
+        cachedZIndex = getLayerZIndex(container);
+        container.__techTextZ = cachedZIndex;
       }
 
       const elapsedSec = (now - startTime) / 1000;
@@ -1412,6 +1427,7 @@ export default function TechText({
       };
 
       if (p.reveal === 'radial' && hasProbe && pointer.dragIdx === -1) {
+        const { compCanvas, compCtx } = getCompCtx();
         // Radial mask reveal: smooth circular transition from solid to dashed vector outline
         const innerR = p.reach * clamp(1 - p.softness, 0.05, 0.9);
         const outerR = Math.max(innerR + 4, p.reach);
@@ -1523,10 +1539,10 @@ export default function TechText({
       const activeGlyph = activeIdx !== -1 ? glyphs[activeIdx] : null;
       const showActiveUI = Boolean(activeGlyph && activeGlyph.ch.trim());
 
-      const activeCursorOwner = document.querySelector(
-        '[data-cursor="selection"], [data-tech-dragging="true"]'
+      const dragOwner = getDragOwner();
+      const anotherSelectionActive = Boolean(
+        hasAnySelection(container) || (dragOwner && dragOwner !== container)
       );
-      const anotherSelectionActive = Boolean(activeCursorOwner && activeCursorOwner !== container);
       const handedOffToOtherSweep = Boolean(
         selBox.source === 'sweep' &&
           p.sweep &&
@@ -1730,8 +1746,17 @@ export default function TechText({
           const lx = clamp(selBox.x, minX, maxX);
           const aboveY = selBox.y - pillH - 4;
           const isOccludedAt = (sy) => {
+            const scrollY = window.scrollY;
+            if (
+              Math.abs(lx - lastOcclusion.lx) < 2 &&
+              Math.abs(sy - lastOcclusion.y) < 2 &&
+              Math.abs(scrollY - lastOcclusion.scrollY) < 2
+            ) {
+              return lastOcclusion.result;
+            }
             const vy = containerRect.top + sy + pillH * 0.5;
             const samples = [lx + pillW * 0.25, lx + pillW * 0.75];
+            let hit = false;
             for (let si = 0; si < samples.length; si += 1) {
               const vx = containerRect.left + samples[si];
               const topEl = document.elementFromPoint(vx, vy);
@@ -1742,10 +1767,12 @@ export default function TechText({
                 !topEl.contains(container) &&
                 topEl.closest('button, a, header, [data-tech-text], [data-tech-frame], img, p, h1, h2, h3, figure')
               ) {
-                return true;
+                hit = true;
+                break;
               }
             }
-            return false;
+            lastOcclusion = { lx, y: sy, scrollY, result: hit };
+            return hit;
           };
           const belowY = Math.min(maxY, selBox.y + selBox.h + 4);
           const ly = aboveY >= minY && !isOccludedAt(aboveY) ? aboveY : belowY;
@@ -1780,10 +1807,10 @@ export default function TechText({
               } else if (pointer.dragIdx === -1) {
                 pointer.inside = false;
                 pointer.activeIdx = -1;
-                container.removeAttribute('data-cursor');
+                setSelectionOwner(container, false);
               }
             },
-            { rootMargin: '400px' }
+            { rootMargin: '300px' }
           )
         : null;
     io?.observe(container);
@@ -1795,6 +1822,8 @@ export default function TechText({
     }
     rebuildLayout();
 
+    container.__techTextZ = cachedZIndex;
+    container.__techTextWake = ensureRunning;
     container.__techTextHasHit = (clientX, clientY) => {
       if (!layout || !isInView) return false;
       const { x: lx, y: ly } = toLocalCoords(clientX, clientY);
@@ -1810,7 +1839,7 @@ export default function TechText({
     document.addEventListener('mouseout', onPointerLeaveWindow);
     window.addEventListener('blur', onPointerLeaveWindow);
 
-    ensureRunning();
+    if (propsRef.current.ready) ensureRunning();
 
     return () => {
       destroyed = true;
@@ -1819,8 +1848,10 @@ export default function TechText({
       io?.disconnect();
       unregisterSweepMember();
       delete container.__techTextHasHit;
-      container.removeAttribute('data-cursor');
-      container.removeAttribute('data-tech-dragging');
+      delete container.__techTextWake;
+      delete container.__techTextZ;
+      setSelectionOwner(container, false);
+      setDragOwner(container, false);
       container.removeAttribute('data-tech-floating');
       window.removeEventListener('resize', rebuildLayout);
       window.removeEventListener('pointermove', onPointerMove, true);

@@ -81,4 +81,6 @@ projectSchema.pre('validate', function () {
   }
 });
 
+projectSchema.index({ featured: -1, order: 1, createdAt: -1 });
+
 export const Project = mongoose.model('Project', projectSchema);

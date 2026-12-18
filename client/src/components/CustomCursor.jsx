@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from '../lib/gsap.js';
+import { hasAnySelection } from '../lib/selectionRegistry.js';
 
 const INTERACTIVE_SELECTOR =
   'a, button, input, textarea, select, label, [role="button"], [data-cursor="pointer"]';
@@ -130,10 +131,8 @@ export default function CustomCursor() {
     };
 
     const hasSelectionTarget = (e) =>
-      Boolean(
-        (e?.target instanceof Element && e.target.closest('[data-cursor="selection"]')) ||
-          document.querySelector('[data-cursor="selection"]')
-      );
+      hasAnySelection() ||
+      Boolean(e?.target instanceof Element && e.target.closest('[data-cursor="selection"]'));
 
     const onPointerMove = (e) => {
       if (e.pointerType && e.pointerType !== 'mouse') {
