@@ -1,3 +1,5 @@
+export const PRODUCTION_ORIGIN = 'https://www.sakshamstha.com.np';
+
 export const SITE_PROFILE = {
   name: 'Saksham Shrestha',
   brand: 'SAKSHAM®',
@@ -7,25 +9,20 @@ export const SITE_PROFILE = {
     'Portfolio of Saksham Shrestha, an independent creative full-stack developer in Kathmandu, Nepal building React, GSAP, Node.js, and MongoDB web experiences.',
   keywords: [
     'Saksham Shrestha',
-    'Saksham',
-    'SAKSHAM',
     'Creative Developer',
     'Full-Stack Developer',
+    'MERN Stack Developer',
     'Web Developer Nepal',
     'Kathmandu Developer',
     'React Developer',
     'GSAP',
-    'Lenis',
-    'Tailwind CSS',
     'Node.js',
-    'Express',
     'MongoDB',
     'Frontend Engineer',
-    'Portfolio',
   ],
   email: 'sakshamorig123@gmail.com',
   location: 'Kathmandu, Nepal',
-  ogImagePath: '/og-image.png',
+  ogImagePath: '/og-image.jpg',
   socials: [
     'https://github.com/Saksham4sure',
     'https://www.linkedin.com/in/sakshamjsdev/',
@@ -49,13 +46,29 @@ export const SITE_PROFILE = {
   ],
 };
 
-export function getSiteOrigin() {
-  const configured = (import.meta.env.VITE_SITE_URL || '').trim().replace(/\/+$/, '');
-  if (configured) return configured;
-  if (typeof window !== 'undefined' && window.location?.origin) {
-    return window.location.origin;
+function normalizeOrigin(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.origin;
+    }
+  } catch {
+    return '';
   }
   return '';
+}
+
+export function getSiteOrigin() {
+  const configured = normalizeOrigin(import.meta.env.VITE_SITE_URL);
+  if (configured) return configured;
+  if (typeof window !== 'undefined' && window.location?.hostname) {
+    const host = window.location.hostname.toLowerCase();
+    if (host === 'localhost' || host === '127.0.0.1') {
+      return window.location.origin;
+    }
+  }
+  return PRODUCTION_ORIGIN;
 }
 
 function upsertMeta(attrName, attrValue, content) {
@@ -92,11 +105,22 @@ function upsertJsonLd(schema) {
   script.textContent = JSON.stringify(schema);
 }
 
-function toAbsoluteUrl(raw, origin) {
-  if (!raw) return origin ? `${origin}${SITE_PROFILE.ogImagePath}` : SITE_PROFILE.ogImagePath;
-  if (/^https?:\/\//i.test(raw)) return raw;
-  const cleanPath = raw.startsWith('/') ? raw : `/${raw}`;
-  return origin ? `${origin}${cleanPath}` : cleanPath;
+export function toAbsoluteUrl(raw, origin = getSiteOrigin()) {
+  const base = normalizeOrigin(origin) || PRODUCTION_ORIGIN;
+  if (!raw || typeof raw !== 'string') {
+    return `${base}${SITE_PROFILE.ogImagePath}`;
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) return `${base}${SITE_PROFILE.ogImagePath}`;
+  try {
+    const parsed = new URL(trimmed, `${base}/`);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.href;
+    }
+  } catch {
+    // Fallback below
+  }
+  return `${base}${SITE_PROFILE.ogImagePath}`;
 }
 
 export function truncateDescription(text, maxLen = 160) {
@@ -106,8 +130,8 @@ export function truncateDescription(text, maxLen = 160) {
   return `${normalized.slice(0, maxLen - 1).trimEnd()}…`;
 }
 
-export function buildPersonSchema(origin) {
-  const base = origin || '';
+export function buildPersonSchema(origin = getSiteOrigin()) {
+  const base = normalizeOrigin(origin) || PRODUCTION_ORIGIN;
   return {
     '@type': 'Person',
     '@id': `${base}/#person`,
@@ -117,7 +141,7 @@ export function buildPersonSchema(origin) {
     jobTitle: 'Creative Full-Stack Developer',
     description: SITE_PROFILE.description,
     email: `mailto:${SITE_PROFILE.email}`,
-    image: toAbsoluteUrl(SITE_PROFILE.ogImagePath, origin),
+    image: toAbsoluteUrl(SITE_PROFILE.ogImagePath, base),
     address: {
       '@type': 'PostalAddress',
       addressLocality: 'Kathmandu',
@@ -132,10 +156,10 @@ export function buildPersonSchema(origin) {
   };
 }
 
-export function buildHomeSchema(origin, projects = []) {
-  const base = origin || '';
+export function buildHomeSchema(origin = getSiteOrigin(), projects = []) {
+  const base = normalizeOrigin(origin) || PRODUCTION_ORIGIN;
   const graph = [
-    buildPersonSchema(origin),
+    buildPersonSchema(base),
     {
       '@type': 'WebSite',
       '@id': `${base}/#website`,
@@ -156,13 +180,17 @@ export function buildHomeSchema(origin, projects = []) {
     },
   ];
 
-  if (Array.isArray(projects) && projects.length > 0) {
+  const publishedProjects = Array.isArray(projects)
+    ? projects.filter((p) => p?.slug && p.status !== 'draft')
+    : [];
+
+  if (publishedProjects.length > 0) {
     graph.push({
       '@type': 'ItemList',
       '@id': `${base}/#projects`,
       name: `Selected Projects by ${SITE_PROFILE.name}`,
-      numberOfItems: projects.length,
-      itemListElement: projects.map((project, idx) => ({
+      numberOfItems: publishedProjects.length,
+      itemListElement: publishedProjects.map((project, idx) => ({
         '@type': 'ListItem',
         position: idx + 1,
         url: `${base}/projects/${encodeURIComponent(project.slug)}`,
@@ -177,16 +205,24 @@ export function buildHomeSchema(origin, projects = []) {
   };
 }
 
-export function buildProjectSchema(origin, project) {
-  const base = origin || '';
+export function buildProjectSchema(origin = getSiteOrigin(), project) {
+  const base = normalizeOrigin(origin) || PRODUCTION_ORIGIN;
   const projectUrl = `${base}/projects/${encodeURIComponent(project.slug)}`;
-  const images = [project.imageUrl, ...(Array.isArray(project.gallery) ? project.gallery.map((g) => g?.imageUrl) : [])]
-    .filter(Boolean);
+  const validCover = project.imageUrl ? toAbsoluteUrl(project.imageUrl, base) : null;
+  const validGallery = Array.isArray(project.gallery)
+    ? project.gallery
+        .map((g) => (g?.imageUrl ? toAbsoluteUrl(g.imageUrl, base) : null))
+        .filter(Boolean)
+    : [];
+  const images = [validCover, ...validGallery].filter(Boolean);
+  const externalRefs = [project.liveUrl, project.repoUrl]
+    .filter((u) => typeof u === 'string' && /^https?:\/\//i.test(u.trim()))
+    .map((u) => u.trim());
 
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      buildPersonSchema(origin),
+      buildPersonSchema(base),
       {
         '@type': 'BreadcrumbList',
         '@id': `${projectUrl}#breadcrumb`,
@@ -200,12 +236,6 @@ export function buildProjectSchema(origin, project) {
           {
             '@type': 'ListItem',
             position: 2,
-            name: 'Projects',
-            item: `${base}/#projects`,
-          },
-          {
-            '@type': 'ListItem',
-            position: 3,
             name: project.title,
             item: projectUrl,
           },
@@ -217,7 +247,14 @@ export function buildProjectSchema(origin, project) {
         name: project.title,
         headline: project.title,
         url: projectUrl,
-        description: truncateDescription(project.summary || project.description, 320),
+        mainEntityOfPage: {
+          '@type': 'WebPage',
+          '@id': projectUrl,
+        },
+        description: truncateDescription(
+          project.seoDescription || project.summary || project.description,
+          320
+        ),
         author: { '@id': `${base}/#person` },
         creator: { '@id': `${base}/#person` },
         ...(project.category ? { genre: project.category } : {}),
@@ -227,7 +264,7 @@ export function buildProjectSchema(origin, project) {
         ...(Array.isArray(project.techStack) && project.techStack.length > 0
           ? { keywords: project.techStack.join(', ') }
           : {}),
-        ...(project.liveUrl ? { mainEntityOfPage: project.liveUrl } : {}),
+        ...(externalRefs.length > 0 ? { sameAs: externalRefs } : {}),
       },
     ],
   };
@@ -248,7 +285,7 @@ export function applyPageSeo({
   if (typeof document === 'undefined') return;
   const origin = getSiteOrigin();
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
-  const canonicalUrl = origin ? `${origin}${cleanPath}` : cleanPath;
+  const canonicalUrl = `${origin}${cleanPath}`;
   const absImage = toAbsoluteUrl(image, origin);
   const keywordString = Array.isArray(keywords) ? keywords.filter(Boolean).join(', ') : keywords;
 

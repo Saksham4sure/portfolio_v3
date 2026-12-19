@@ -20,10 +20,29 @@ function requireEnv(name, fallback) {
 const nodeEnv = process.env.NODE_ENV || 'development';
 const isProd = nodeEnv === 'production';
 
+function normalizeOrigin(raw, fallback) {
+  const candidate = String(raw || '').trim();
+  if (!candidate) return fallback;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.origin;
+    }
+  } catch {
+    // Ignore malformed origin and use fallback
+  }
+  return fallback;
+}
+
 const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
   .map((item) => item.trim().replace(/\/+$/, ''))
   .filter(Boolean);
+
+const canonicalSiteUrl = normalizeOrigin(
+  process.env.SITE_URL || process.env.FRONTEND_URL || allowedOrigins.find((o) => /^https:\/\//i.test(o)),
+  'https://www.sakshamstha.com.np'
+);
 
 const adminEmail = requireEnv('ADMIN_EMAIL').trim().toLowerCase();
 const adminPassword = process.env.ADMIN_PASSWORD || '';
@@ -81,6 +100,7 @@ export const env = {
   cookieSameSite,
   allowedOrigins,
   clientUrl: allowedOrigins[0] || 'http://localhost:5173',
+  siteUrl: canonicalSiteUrl,
   adminName: (process.env.ADMIN_NAME || 'Saksham Shrestha').trim(),
   adminEmail,
   adminPassword,

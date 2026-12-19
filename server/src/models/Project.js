@@ -157,6 +157,23 @@ const projectSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    status: {
+      type: String,
+      enum: ['published', 'draft'],
+      default: 'published',
+    },
+    seoTitle: {
+      type: String,
+      trim: true,
+      maxlength: [120, 'SEO title cannot exceed 120 characters'],
+      default: '',
+    },
+    seoDescription: {
+      type: String,
+      trim: true,
+      maxlength: [300, 'SEO description cannot exceed 300 characters'],
+      default: '',
+    },
     order: {
       type: Number,
       default: 0,
@@ -186,6 +203,7 @@ projectSchema.pre('validate', function () {
   }
 });
 
+projectSchema.index({ status: 1, featured: -1, order: 1, createdAt: -1 });
 projectSchema.index({ featured: -1, order: 1, createdAt: -1 });
 
 export const Project = mongoose.model('Project', projectSchema);

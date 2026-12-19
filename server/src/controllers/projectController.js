@@ -145,6 +145,19 @@ function normalizeProjectPayload(source = {}) {
   if (source.featured !== undefined) {
     payload.featured = Boolean(source.featured);
   }
+  if (source.status !== undefined) {
+    const cleanStatus = String(source.status || '').trim().toLowerCase();
+    if (!['published', 'draft'].includes(cleanStatus)) {
+      throw new AppError('Status must be published or draft', 400);
+    }
+    payload.status = cleanStatus;
+  }
+  if (source.seoTitle !== undefined) {
+    payload.seoTitle = normalizeStringField(source.seoTitle, 'SEO title', 120);
+  }
+  if (source.seoDescription !== undefined) {
+    payload.seoDescription = normalizeStringField(source.seoDescription, 'SEO description', 300);
+  }
   if (source.order !== undefined) {
     const num = Number(source.order);
     if (!Number.isFinite(num)) throw new AppError('Order must be a valid number', 400);
@@ -155,7 +168,7 @@ function normalizeProjectPayload(source = {}) {
 }
 
 export async function getProjects(req, res) {
-  const filter = {};
+  const filter = { status: { $ne: 'draft' } };
   if (req.query.featured === 'true') {
     filter.featured = true;
   }
@@ -163,7 +176,19 @@ export async function getProjects(req, res) {
   const projects = await Project.find(filter)
     .sort({ featured: -1, order: 1, createdAt: -1 })
     .lean();
-  res.set('Cache-Control', 'no-cache');
+  res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  res.json({
+    success: true,
+    count: projects.length,
+    projects,
+  });
+}
+
+export async function getAdminProjects(_req, res) {
+  const projects = await Project.find({})
+    .sort({ featured: -1, order: 1, createdAt: -1 })
+    .lean();
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.json({
     success: true,
     count: projects.length,
@@ -177,13 +202,13 @@ export async function getProjectBySlug(req, res) {
     throw new AppError('Invalid project slug', 400);
   }
 
-  const project = await Project.findOne({ slug }).lean();
+  const project = await Project.findOne({ slug, status: { $ne: 'draft' } }).lean();
   if (!project) {
     throw new AppError('Project not found', 404);
   }
 
   const ordered = await Project.find(
-    {},
+    { status: { $ne: 'draft' } },
     { title: 1, slug: 1, category: 1, summary: 1, imageUrl: 1, techStack: 1, featured: 1 }
   )
     .sort({ featured: -1, order: 1, createdAt: -1 })
@@ -198,7 +223,7 @@ export async function getProjectBySlug(req, res) {
     nextProject = ordered[(currentIdx + 1) % ordered.length];
   }
 
-  res.set('Cache-Control', 'no-cache');
+  res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
   res.json({
     success: true,
     project,

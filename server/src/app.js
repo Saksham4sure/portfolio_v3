@@ -82,11 +82,19 @@ app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 app.use(cookieParser());
 app.use(sanitizeRequest);
 
-app.use('/api', apiLimiter, apiRoutes);
+app.use(
+  '/api',
+  (_req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    next();
+  },
+  apiLimiter,
+  apiRoutes
+);
 
-app.get('/robots.txt', async (req, res, next) => {
+app.get('/robots.txt', async (_req, res, next) => {
   try {
-    const content = await buildRobotsTxt(req);
+    const content = await buildRobotsTxt();
     res.set('Cache-Control', 'public, max-age=3600');
     res.type('text/plain; charset=utf-8').send(content);
   } catch (err) {
@@ -94,10 +102,10 @@ app.get('/robots.txt', async (req, res, next) => {
   }
 });
 
-app.get('/sitemap.xml', async (req, res, next) => {
+app.get('/sitemap.xml', async (_req, res, next) => {
   try {
-    const xml = await buildSitemapXml(req);
-    res.set('Cache-Control', 'public, max-age=3600');
+    const xml = await buildSitemapXml();
+    res.set('Cache-Control', 'public, max-age=1800, stale-while-revalidate=3600');
     res.type('application/xml; charset=utf-8').send(xml);
   } catch (err) {
     next(err);

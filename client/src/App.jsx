@@ -9,6 +9,7 @@ import { LenisProvider } from './context/LenisContext.jsx';
 import HomePage from './pages/HomePage.jsx';
 
 const AdminPage = lazy(() => import('./pages/AdminPage.jsx'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'));
 const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage.jsx'));
 
 export default function App() {
@@ -45,7 +46,7 @@ export default function App() {
                 element={
                   <Suspense
                     fallback={
-                      <main className="mx-auto min-h-[75vh] max-w-[1440px] px-6 pb-20 pt-28 font-mono text-xs tracking-[0.14em] text-[#B8B3AD] uppercase sm:px-10 md:px-12">
+                      <main className="mx-auto min-h-[100dvh] max-w-[1440px] px-6 pb-20 pt-28 font-mono text-xs tracking-[0.14em] text-[#B8B3AD] uppercase sm:px-10 md:px-12">
                         Loading project...
                       </main>
                     }
@@ -60,7 +61,7 @@ export default function App() {
                   <AuthProvider>
                     <Suspense
                       fallback={
-                        <main className="mx-auto max-w-4xl px-6 pb-20 pt-28 font-mono text-xs tracking-[0.14em] text-[#B8B3AD] uppercase">
+                        <main className="mx-auto min-h-[100dvh] max-w-4xl px-6 pb-20 pt-28 font-mono text-xs tracking-[0.14em] text-[#B8B3AD] uppercase">
                           Loading workspace...
                         </main>
                       }
@@ -68,6 +69,20 @@ export default function App() {
                       <AdminPage />
                     </Suspense>
                   </AuthProvider>
+                }
+              />
+              <Route
+                path="*"
+                element={
+                  <Suspense
+                    fallback={
+                      <main className="mx-auto min-h-[100dvh] max-w-3xl px-6 pb-20 pt-28 font-mono text-xs tracking-[0.14em] text-[#B8B3AD] uppercase">
+                        Loading...
+                      </main>
+                    }
+                  >
+                    <NotFoundPage />
+                  </Suspense>
                 }
               />
             </Routes>

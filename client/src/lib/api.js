@@ -42,6 +42,7 @@ export const api = {
   projects: {
     list: (featuredOnly = false) =>
       request(`/projects${featuredOnly ? '?featured=true' : ''}`),
+    listAdmin: () => request('/projects/admin'),
     getBySlug: (slug) => request(`/projects/${encodeURIComponent(slug)}`),
     uploadImage: (file) => {
       const formData = new FormData();

@@ -269,8 +269,14 @@ export default function ProjectDetailPage() {
   useEffect(() => {
     const origin = getSiteOrigin();
     if (project?.title) {
+      const seoTitle = project.seoTitle
+        ? `${project.seoTitle} — ${SITE_PROFILE.name}`
+        : `${project.title} — ${SITE_PROFILE.name} | Project`;
       const seoDescription = truncateDescription(
-        project.summary || project.description || `${project.title} built by ${SITE_PROFILE.name}.`
+        project.seoDescription ||
+          project.summary ||
+          project.description ||
+          `${project.title} built by ${SITE_PROFILE.name}.`
       );
       const seoKeywords = [
         project.title,
@@ -282,7 +288,7 @@ export default function ProjectDetailPage() {
       ].filter(Boolean);
 
       applyPageSeo({
-        title: `${project.title} — ${SITE_PROFILE.name} | Project`,
+        title: seoTitle,
         ogTitle: `${project.title} — ${SITE_PROFILE.name}`,
         description: seoDescription,
         keywords: seoKeywords,
@@ -298,12 +304,14 @@ export default function ProjectDetailPage() {
         description: `The requested project could not be found in ${SITE_PROFILE.name}'s portfolio.`,
         path: `/projects/${encodeURIComponent(slug || '')}`,
         robots: 'noindex, nofollow',
+        schema: null,
       });
     } else {
       applyPageSeo({
         title: `Project Details — ${SITE_PROFILE.name}`,
         description: SITE_PROFILE.description,
         path: `/projects/${encodeURIComponent(slug || '')}`,
+        schema: null,
       });
     }
   }, [project, loading, error, slug]);
@@ -815,7 +823,7 @@ export default function ProjectDetailPage() {
 
   if (loading) {
     return (
-      <main className="mx-auto min-h-[75vh] max-w-[1440px] px-6 pb-24 pt-28 sm:px-10 md:px-12">
+      <main key="loading" className="mx-auto min-h-[100dvh] max-w-[1440px] px-6 pb-24 pt-28 sm:px-10 md:px-12">
         <div className="h-4 w-36 animate-pulse rounded bg-white/10" />
         <div className="mt-8 h-14 w-3/4 max-w-2xl animate-pulse rounded-lg bg-white/10" />
         <div className="mt-4 h-5 w-1/2 max-w-xl animate-pulse rounded bg-white/[0.06]" />
@@ -834,7 +842,7 @@ export default function ProjectDetailPage() {
 
   if (error || !project) {
     return (
-      <main className="mx-auto flex min-h-[72vh] max-w-3xl flex-col items-start justify-center px-6 pb-24 pt-28 sm:px-10">
+      <main key="error" className="mx-auto flex min-h-[100dvh] max-w-3xl flex-col items-start justify-center px-6 pb-24 pt-28 sm:px-10">
         <p className="font-mono text-[11px] tracking-[0.18em] text-[#DC6C57] uppercase">
           404 // Archive Entry Missing
         </p>
@@ -878,7 +886,7 @@ export default function ProjectDetailPage() {
   const techStack = Array.isArray(project.techStack) ? project.techStack.filter(Boolean) : [];
 
   return (
-    <main ref={pageRef} className="relative overflow-x-clip bg-[#141517] pb-20 pt-24 sm:pt-28">
+    <main key={project.slug} ref={pageRef} className="relative overflow-x-clip bg-[#141517] pb-20 pt-24 sm:pt-28">
       {/* Persistent Scrubbed Reading Progress Hairline */}
       <div
         aria-hidden="true"
@@ -1085,6 +1093,8 @@ export default function ProjectDetailPage() {
                   <img
                     ref={heroImgRef}
                     src={project.imageUrl}
+                    width={1600}
+                    height={900}
                     alt={`${project.title} — showcase by ${SITE_PROFILE.name}`}
                     decoding="async"
                     fetchPriority="high"
@@ -1309,6 +1319,8 @@ export default function ProjectDetailPage() {
                         <img
                           data-detail-gallery-img
                           src={item.imageUrl}
+                          width={1600}
+                          height={isWide ? 900 : 1000}
                           alt={
                             item.caption
                               ? `${project.title} — ${item.caption} by ${SITE_PROFILE.name}`
@@ -1419,6 +1431,10 @@ export default function ProjectDetailPage() {
                 <div className="hidden h-20 w-32 overflow-hidden rounded-lg border border-white/[0.12] bg-[#141517] sm:block">
                   <img
                     src={nextProject.imageUrl}
+                    width={128}
+                    height={80}
+                    loading="lazy"
+                    decoding="async"
                     alt=""
                     aria-hidden="true"
                     className={`h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${

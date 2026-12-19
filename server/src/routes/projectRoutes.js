@@ -4,6 +4,7 @@ import multer from 'multer';
 import {
   createProject,
   deleteProject,
+  getAdminProjects,
   getProjectBySlug,
   getProjects,
   updateProject,
@@ -44,6 +45,7 @@ const uploadLimiter = rateLimit({
 });
 
 router.get('/', getProjects);
+router.get('/admin', protect, requireAdmin, getAdminProjects);
 router.post('/upload-image', uploadLimiter, protect, requireAdmin, upload.single('image'), uploadProjectImage);
 router.get('/:slug', getProjectBySlug);
 router.post('/', protect, requireAdmin, createProject);

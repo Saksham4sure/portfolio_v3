@@ -4,27 +4,23 @@ import { Project } from '../models/Project.js';
 
 const SITE_NAME = 'Saksham Shrestha';
 const BRAND_NAME = 'SAKSHAM®';
+const DEFAULT_ORIGIN = 'https://www.sakshamstha.com.np';
 const DEFAULT_TITLE = 'Saksham Shrestha — Creative Full-Stack Developer | Portfolio';
 const DEFAULT_OG_TITLE = 'Saksham Shrestha — Creative Full-Stack Developer';
 const DEFAULT_DESCRIPTION =
   'Portfolio of Saksham Shrestha, an independent creative full-stack developer in Kathmandu, Nepal building React, GSAP, Node.js, and MongoDB web experiences.';
 const DEFAULT_KEYWORDS = [
   'Saksham Shrestha',
-  'Saksham',
-  'SAKSHAM',
   'Creative Developer',
   'Full-Stack Developer',
+  'MERN Stack Developer',
   'Web Developer Nepal',
   'Kathmandu Developer',
   'React Developer',
   'GSAP',
-  'Lenis',
-  'Tailwind CSS',
   'Node.js',
-  'Express',
   'MongoDB',
   'Frontend Engineer',
-  'Portfolio',
 ];
 const SOCIAL_URLS = [
   'https://github.com/Saksham4sure',
@@ -47,6 +43,7 @@ const SKILLS = [
   'Motion Choreography',
   'UI/UX Engineering',
 ];
+const SLUG_RE = /^[a-z0-9-]+$/;
 
 function escapeHtml(str) {
   return String(str || '')
@@ -76,13 +73,32 @@ function truncateText(text, maxLen = 160) {
   return `${clean.slice(0, maxLen - 1).trimEnd()}…`;
 }
 
-export function resolveRequestOrigin(req) {
-  const host = req.get('host');
-  if (host) {
-    const proto = req.protocol || 'https';
-    return `${proto}://${host}`.replace(/\/+$/, '');
+export function getCanonicalOrigin() {
+  const raw = env.siteUrl || DEFAULT_ORIGIN;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.origin;
+    }
+  } catch {
+    // Fallback to default origin
   }
-  return (env.clientUrl || '').replace(/\/+$/, '');
+  return DEFAULT_ORIGIN;
+}
+
+export function toAbsoluteUrl(raw, origin = getCanonicalOrigin()) {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed, `${origin}/`);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return null;
+    }
+    return parsed.href;
+  } catch {
+    return null;
+  }
 }
 
 function buildPersonNode(origin) {
@@ -95,7 +111,7 @@ function buildPersonNode(origin) {
     jobTitle: 'Creative Full-Stack Developer',
     description: DEFAULT_DESCRIPTION,
     email: 'mailto:sakshamorig123@gmail.com',
-    image: `${origin}/og-image.png`,
+    image: `${origin}/og-image.jpg`,
     address: {
       '@type': 'PostalAddress',
       addressLocality: 'Kathmandu',
@@ -151,7 +167,9 @@ function injectHeadMetadata(baseHtml, meta) {
   html = replaceOrInsertMeta(html, 'name', 'twitter:image', meta.image);
   html = replaceOrInsertMeta(html, 'name', 'twitter:image:alt', meta.imageAlt);
 
-  if (meta.schema) {
+  if (meta.schema === null) {
+    html = html.replace(/<script\s+id=["']seo-jsonld["'][^>]*>[\s\S]*?<\/script>/i, '');
+  } else if (meta.schema) {
     const jsonLdTag = `<script id="seo-jsonld" type="application/ld+json">${safeJsonLd(meta.schema)}</script>`;
     if (/<script\s+id=["']seo-jsonld["'][^>]*>[\s\S]*?<\/script>/i.test(html)) {
       html = html.replace(/<script\s+id=["']seo-jsonld["'][^>]*>[\s\S]*?<\/script>/i, jsonLdTag);
@@ -162,37 +180,54 @@ function injectHeadMetadata(baseHtml, meta) {
   return html;
 }
 
-export async function buildRobotsTxt(req) {
-  const origin = resolveRequestOrigin(req);
-  const sitemapLine = origin ? `Sitemap: ${origin}/sitemap.xml` : 'Sitemap: /sitemap.xml';
-  return `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n\n${sitemapLine}\n`;
+export async function buildRobotsTxt() {
+  const origin = getCanonicalOrigin();
+  const sitemapUrl = toAbsoluteUrl('/sitemap.xml', origin);
+  return `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n\nSitemap: ${sitemapUrl}\n`;
 }
 
-export async function buildSitemapXml(req) {
-  const origin = resolveRequestOrigin(req);
+export async function buildSitemapXml() {
+  const origin = getCanonicalOrigin();
   const today = new Date().toISOString().split('T')[0];
 
   let projects = [];
   if (mongoose.connection.readyState === 1) {
-    projects = await Project.find({}, { slug: 1, title: 1, imageUrl: 1, updatedAt: 1, createdAt: 1 })
-      .sort({ featured: -1, order: 1, createdAt: -1 })
-      .lean();
+    try {
+      projects = await Project.find(
+        { status: { $ne: 'draft' } },
+        { slug: 1, title: 1, imageUrl: 1, updatedAt: 1, createdAt: 1 }
+      )
+        .sort({ featured: -1, order: 1, createdAt: -1 })
+        .lean();
+    } catch {
+      projects = [];
+    }
   }
 
+  const seenUrls = new Set();
+  const homeUrl = toAbsoluteUrl('/', origin);
+  seenUrls.add(homeUrl);
+
   const urls = [
-    `  <url>\n    <loc>${escapeXml(`${origin}/`)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>`,
+    `  <url>\n    <loc>${escapeXml(homeUrl)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>`,
   ];
 
   for (const project of projects) {
-    if (!project?.slug) continue;
-    const loc = escapeXml(`${origin}/projects/${encodeURIComponent(project.slug)}`);
+    const slug = String(project?.slug || '').trim().toLowerCase();
+    if (!slug || !SLUG_RE.test(slug)) continue;
+
+    const projectUrl = toAbsoluteUrl(`/projects/${encodeURIComponent(slug)}`, origin);
+    if (!projectUrl || seenUrls.has(projectUrl)) continue;
+    seenUrls.add(projectUrl);
+
     const lastmodDate = project.updatedAt || project.createdAt;
     const lastmod = lastmodDate ? new Date(lastmodDate).toISOString().split('T')[0] : today;
-    const imageTag = project.imageUrl
-      ? `\n    <image:image>\n      <image:loc>${escapeXml(project.imageUrl)}</image:loc>\n      <image:title>${escapeXml(`${project.title} — ${SITE_NAME}`)}</image:title>\n    </image:image>`
+    const validImageUrl = toAbsoluteUrl(project.imageUrl, origin);
+    const imageTag = validImageUrl
+      ? `\n    <image:image>\n      <image:loc>${escapeXml(validImageUrl)}</image:loc>\n      <image:title>${escapeXml(`${project.title} — ${SITE_NAME}`)}</image:title>\n    </image:image>`
       : '';
     urls.push(
-      `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>${imageTag}\n  </url>`
+      `  <url>\n    <loc>${escapeXml(projectUrl)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>${imageTag}\n  </url>`
     );
   }
 
@@ -200,9 +235,9 @@ export async function buildSitemapXml(req) {
 }
 
 export async function renderSeoHtml(req, baseHtml) {
-  const origin = resolveRequestOrigin(req);
+  const origin = getCanonicalOrigin();
   const pathname = (req.path || '/').replace(/\/+$/, '') || '/';
-  const defaultImage = `${origin}/og-image.png`;
+  const defaultImage = `${origin}/og-image.jpg`;
   const robotsIndex = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 
   if (pathname === '/admin') {
@@ -217,14 +252,22 @@ export async function renderSeoHtml(req, baseHtml) {
         robots: 'noindex, nofollow, noarchive',
         image: defaultImage,
         imageAlt: `${SITE_NAME} — Portfolio`,
+        schema: null,
       }),
     };
   }
 
-  const projectMatch = pathname.match(/^\/projects\/([a-z0-9-]+)$/i);
-  if (projectMatch && mongoose.connection.readyState === 1) {
+  const projectMatch = pathname.match(/^\/projects\/([^/]+)$/i);
+  if (projectMatch) {
     const slug = projectMatch[1].toLowerCase();
-    const project = await Project.findOne({ slug }).lean();
+    let project = null;
+    if (SLUG_RE.test(slug) && mongoose.connection.readyState === 1) {
+      try {
+        project = await Project.findOne({ slug, status: { $ne: 'draft' } }).lean();
+      } catch {
+        project = null;
+      }
+    }
 
     if (!project) {
       return {
@@ -238,21 +281,32 @@ export async function renderSeoHtml(req, baseHtml) {
           robots: 'noindex, nofollow',
           image: defaultImage,
           imageAlt: `${SITE_NAME} — Portfolio`,
+          schema: null,
         }),
       };
     }
 
     const projectUrl = `${origin}/projects/${encodeURIComponent(project.slug)}`;
-    const images = [project.imageUrl, ...(Array.isArray(project.gallery) ? project.gallery.map((g) => g?.imageUrl) : [])]
-      .filter(Boolean);
+    const validCover = toAbsoluteUrl(project.imageUrl, origin);
+    const validGallery = Array.isArray(project.gallery)
+      ? project.gallery.map((g) => toAbsoluteUrl(g?.imageUrl, origin)).filter(Boolean)
+      : [];
+    const images = [validCover, ...validGallery].filter(Boolean);
+    const metaTitle = project.seoTitle
+      ? `${project.seoTitle} — ${SITE_NAME}`
+      : `${project.title} — ${SITE_NAME} | Project`;
+    const metaDescription = truncateText(
+      project.seoDescription || project.summary || project.description
+    );
+    const externalRefs = [toAbsoluteUrl(project.liveUrl, origin), toAbsoluteUrl(project.repoUrl, origin)].filter(Boolean);
 
     return {
       status: 200,
       html: injectHeadMetadata(baseHtml, {
-        title: `${project.title} — ${SITE_NAME} | Project`,
+        title: metaTitle,
         ogTitle: `${project.title} — ${SITE_NAME}`,
         ogType: 'article',
-        description: truncateText(project.summary || project.description),
+        description: metaDescription,
         keywords: [
           project.title,
           project.category,
@@ -265,7 +319,7 @@ export async function renderSeoHtml(req, baseHtml) {
           .join(', '),
         canonicalUrl: projectUrl,
         robots: robotsIndex,
-        image: project.imageUrl || defaultImage,
+        image: validCover || defaultImage,
         imageAlt: `${project.title} — Project showcase by ${SITE_NAME}`,
         schema: {
           '@context': 'https://schema.org',
@@ -276,8 +330,7 @@ export async function renderSeoHtml(req, baseHtml) {
               '@id': `${projectUrl}#breadcrumb`,
               itemListElement: [
                 { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
-                { '@type': 'ListItem', position: 2, name: 'Projects', item: `${origin}/#projects` },
-                { '@type': 'ListItem', position: 3, name: project.title, item: projectUrl },
+                { '@type': 'ListItem', position: 2, name: project.title, item: projectUrl },
               ],
             },
             {
@@ -286,7 +339,8 @@ export async function renderSeoHtml(req, baseHtml) {
               name: project.title,
               headline: project.title,
               url: projectUrl,
-              description: truncateText(project.summary || project.description, 320),
+              mainEntityOfPage: { '@type': 'WebPage', '@id': projectUrl },
+              description: truncateText(project.seoDescription || project.summary || project.description, 320),
               author: { '@id': `${origin}/#person` },
               creator: { '@id': `${origin}/#person` },
               ...(project.category ? { genre: project.category } : {}),
@@ -296,7 +350,7 @@ export async function renderSeoHtml(req, baseHtml) {
               ...(Array.isArray(project.techStack) && project.techStack.length > 0
                 ? { keywords: project.techStack.join(', ') }
                 : {}),
-              ...(project.liveUrl ? { mainEntityOfPage: project.liveUrl } : {}),
+              ...(externalRefs.length > 0 ? { sameAs: externalRefs } : {}),
             },
           ],
         },
@@ -304,11 +358,35 @@ export async function renderSeoHtml(req, baseHtml) {
     };
   }
 
+  if (pathname !== '/') {
+    return {
+      status: 404,
+      xRobotsTag: 'noindex, nofollow',
+      html: injectHeadMetadata(baseHtml, {
+        title: `Page Not Found — ${SITE_NAME}`,
+        ogTitle: `Page Not Found — ${SITE_NAME}`,
+        description: `The requested page could not be found on ${SITE_NAME}'s portfolio.`,
+        canonicalUrl: `${origin}${pathname}`,
+        robots: 'noindex, nofollow',
+        image: defaultImage,
+        imageAlt: `${SITE_NAME} — Portfolio`,
+        schema: null,
+      }),
+    };
+  }
+
   let projects = [];
   if (mongoose.connection.readyState === 1) {
-    projects = await Project.find({}, { slug: 1, title: 1 })
-      .sort({ featured: -1, order: 1, createdAt: -1 })
-      .lean();
+    try {
+      projects = await Project.find(
+        { status: { $ne: 'draft' } },
+        { slug: 1, title: 1 }
+      )
+        .sort({ featured: -1, order: 1, createdAt: -1 })
+        .lean();
+    } catch {
+      projects = [];
+    }
   }
 
   const homeGraph = [
@@ -339,12 +417,14 @@ export async function renderSeoHtml(req, baseHtml) {
       '@id': `${origin}/#projects`,
       name: `Selected Projects by ${SITE_NAME}`,
       numberOfItems: projects.length,
-      itemListElement: projects.map((p, idx) => ({
-        '@type': 'ListItem',
-        position: idx + 1,
-        url: `${origin}/projects/${encodeURIComponent(p.slug)}`,
-        name: p.title,
-      })),
+      itemListElement: projects
+        .filter((p) => p?.slug && SLUG_RE.test(String(p.slug).toLowerCase()))
+        .map((p, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          url: `${origin}/projects/${encodeURIComponent(String(p.slug).toLowerCase())}`,
+          name: p.title,
+        })),
     });
   }
 

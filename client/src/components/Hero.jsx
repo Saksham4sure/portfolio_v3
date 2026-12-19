@@ -520,6 +520,7 @@ export default function Hero({ ready = true, bgReady = true }) {
                 speed={1}
                 className="font-condensed w-fit text-[clamp(3.6rem,31vw,9rem)] leading-[0.82] uppercase md:text-[clamp(4.2rem,min(18.5vw,36dvh),18.8rem)]"
               />
+              <span className="sr-only"> Dimensions</span>
             </h1>
           </div>
 

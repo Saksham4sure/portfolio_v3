@@ -60,6 +60,8 @@ function ProjectPreviewStage({ project, index }) {
               <img
                 data-stage-img
                 src={project.imageUrl}
+                width={1280}
+                height={800}
                 alt={`${project.title} — project showcase by Saksham Shrestha`}
                 loading="lazy"
                 decoding="async"

@@ -1,4 +1,22 @@
 {
+  "functions": {
+    "api/render.js": {
+      "includeFiles": "dist/index.html"
+    }
+  },
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "sakshamstha.com.np"
+        }
+      ],
+      "destination": "https://www.sakshamstha.com.np/:path*",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/admin",
@@ -13,7 +31,7 @@
       ]
     },
     {
-      "source": "/(og-image\\.png|icon-192\\.png|icon-512\\.png|apple-touch-icon\\.png|saksham-logo\\.svg)",
+      "source": "/(og-image\\.jpg|icon-192\\.png|icon-512\\.png|apple-touch-icon\\.png|saksham-logo\\.svg)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }
       ]
@@ -28,8 +46,24 @@
   ],
   "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/",
+      "destination": "/api/render?route=/"
+    },
+    {
+      "source": "/projects/:slug",
+      "destination": "/api/render?route=/projects/:slug"
+    },
+    {
+      "source": "/admin",
+      "destination": "/api/render?route=/admin"
+    },
+    {
+      "source": "/((?!assets/|api/|index\\.html$|robots\\.txt$|sitemap\\.xml$|site\\.webmanifest$|og-image\\.jpg$|icon-192\\.png$|icon-512\\.png$|apple-touch-icon\\.png$|saksham-logo\\.svg$).*)",
+      "destination": "/api/render?route=/$1"
     }
   ]
 }

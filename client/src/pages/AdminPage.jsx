@@ -22,6 +22,9 @@ const EMPTY_PROJECT = {
   gallery: [],
   liveUrl: '',
   repoUrl: '',
+  status: 'published',
+  seoTitle: '',
+  seoDescription: '',
   order: 0,
   featured: false,
 };
@@ -107,7 +110,7 @@ export default function AdminPage() {
     setPanelError('');
     try {
       const [projRes, msgRes] = await Promise.all([
-        api.projects.list(),
+        api.projects.listAdmin().catch(() => api.projects.list()),
         api.contact.list(),
       ]);
       setProjects(projRes.projects || []);
@@ -329,6 +332,9 @@ export default function AdminPage() {
         : [],
       liveUrl: project.liveUrl || '',
       repoUrl: project.repoUrl || '',
+      status: project.status === 'draft' ? 'draft' : 'published',
+      seoTitle: project.seoTitle || '',
+      seoDescription: project.seoDescription || '',
       order: Number.isFinite(project.order) ? project.order : 0,
       featured: Boolean(project.featured),
     });
@@ -825,6 +831,42 @@ export default function AdminPage() {
                 </div>
               </div>
 
+              <div className="grid gap-3 border-t border-white/[0.08] pt-4 sm:grid-cols-2">
+                <div>
+                  <label className={LABEL_CLASS}>SEO Title Override (optional)</label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={projectForm.seoTitle}
+                    onChange={(e) => setProjectForm((p) => ({ ...p, seoTitle: e.target.value }))}
+                    placeholder="Custom search engine title (defaults to project title)"
+                    className={`mt-1.5 ${INPUT_CLASS}`}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>Visibility Status</label>
+                  <select
+                    value={projectForm.status}
+                    onChange={(e) => setProjectForm((p) => ({ ...p, status: e.target.value }))}
+                    className={`mt-1.5 ${INPUT_CLASS}`}
+                  >
+                    <option value="published">Published (Public &amp; Sitemap)</option>
+                    <option value="draft">Draft (Hidden from Public &amp; Google)</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className={LABEL_CLASS}>SEO Meta Description (optional, max 160 chars recommended)</label>
+                  <input
+                    type="text"
+                    maxLength={300}
+                    value={projectForm.seoDescription}
+                    onChange={(e) => setProjectForm((p) => ({ ...p, seoDescription: e.target.value }))}
+                    placeholder="Custom Google search snippet description (defaults to summary)"
+                    className={`mt-1.5 ${INPUT_CLASS}`}
+                  />
+                </div>
+              </div>
+
               <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-4">
                 <label className="flex cursor-pointer items-center gap-2 text-xs text-[#F2EFE9]">
                   <input
@@ -874,6 +916,11 @@ export default function AdminPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="truncate text-sm font-medium text-[#F2EFE9]">{project.title}</p>
+                      {project.status === 'draft' && (
+                        <span className="rounded border border-amber-500/50 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[8.5px] tracking-[0.12em] text-amber-300 uppercase">
+                          Draft
+                        </span>
+                      )}
                       {project.featured && (
                         <span className="rounded border border-[#DC6C57]/50 px-1.5 py-0.5 font-mono text-[8.5px] tracking-[0.12em] text-[#DC6C57] uppercase">
                           Featured
