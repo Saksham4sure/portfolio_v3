@@ -226,8 +226,8 @@ export default function Footer() {
         defaults: { force3D: true },
         scrollTrigger: {
           trigger: footer,
-          start: 'top 88%',
-          end: 'max',
+          start: 'top 90%',
+          end: '+=9999',
           toggleActions: 'play none none reverse',
           invalidateOnRefresh: true,
         },
@@ -271,8 +271,8 @@ export default function Footer() {
             transformOrigin: '0% 50%',
             scrollTrigger: {
               trigger: ruleRef.current,
-              start: 'top 95%',
-              end: 'top 66%',
+              start: 'top 96%',
+              end: 'top 80%',
               scrub: 0.3,
               invalidateOnRefresh: true,
             },
@@ -289,12 +289,18 @@ export default function Footer() {
           ease: 'power2.out',
           scrollTrigger: {
             trigger: wordmarkWrap,
-            start: 'top 94%',
-            end: 'max',
+            start: 'top 98%',
+            end: '+=9999',
             toggleActions: 'play none none reverse',
             invalidateOnRefresh: true,
             onEnter: () => setWordmarkReady(true),
             onLeaveBack: () => setWordmarkReady(false),
+            onRefresh: (self) => {
+              if (self.isActive || self.progress > 0) {
+                setWordmarkReady(true);
+                self.animation?.play();
+              }
+            },
           },
         });
       }
@@ -305,10 +311,15 @@ export default function Footer() {
           defaults: { force3D: true },
           scrollTrigger: {
             trigger: colophon,
-            start: 'top 99%',
-            end: 'max',
+            start: 'top bottom-=4px',
+            end: '+=9999',
             toggleActions: 'play none none reverse',
             invalidateOnRefresh: true,
+            onRefresh: (self) => {
+              if (self.isActive || self.progress > 0) {
+                self.animation?.play();
+              }
+            },
           },
         });
         if (colophonLeft) {
@@ -427,7 +438,7 @@ export default function Footer() {
       ref={footerRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="relative overflow-x-clip border-t border-[#3E3A38] bg-[#111214] px-6 pb-8 pt-16 text-[#F2EFE9] sm:px-10 sm:pt-20 md:px-12"
+      className="relative overflow-x-clip border-b border-t border-b-white/[0.06] border-t-[#3E3A38] bg-[#111214] px-6 pb-8 pt-16 text-[#F2EFE9] sm:px-10 sm:pt-20 md:px-12"
     >
       {/* Scrubbed top terracotta highlight sweep along border-t */}
       <div

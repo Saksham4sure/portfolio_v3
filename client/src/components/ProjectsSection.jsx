@@ -569,6 +569,7 @@ export default function ProjectsSection() {
             },
           });
         }
+        requestAnimationFrame(() => ScrollTrigger.refresh());
         return undefined;
       }
 

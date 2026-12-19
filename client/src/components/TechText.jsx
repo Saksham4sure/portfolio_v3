@@ -631,6 +631,7 @@ export default function TechText({
       inside: false,
       activeIdx: -1,
       dragIdx: -1,
+      pointerId: null,
       dragStartX: 0,
       dragStartY: 0,
       baseGlyphX: 0,
@@ -851,19 +852,24 @@ export default function TechText({
 
       const vw = Math.max(
         1,
-        Math.ceil(window.innerWidth || document.documentElement.clientWidth || rect.width)
+        Math.ceil(document.documentElement.clientWidth || window.innerWidth || rect.width)
       );
       const vh = Math.max(
         1,
         Math.ceil(window.innerHeight || document.documentElement.clientHeight || rect.height)
       );
+      // Clamp horizontal local canvas padding within the viewport so mobile layout never expands on toggle
+      const padLeft = clamp(Math.floor(rect.left), 0, LOCAL_PAD_X);
+      const padRight = clamp(Math.floor(vw - rect.right), 0, LOCAL_PAD_X);
 
       layout = {
         width: rect.width,
         height: rect.height,
         vw,
         vh,
-        cw: Math.ceil(rect.width + LOCAL_PAD_X * 2),
+        padLeft,
+        padRight,
+        cw: Math.ceil(rect.width + padLeft + padRight),
         ch: Math.ceil(rect.height + LOCAL_PAD_Y * 2),
         dpr,
         fontStr,
@@ -892,25 +898,25 @@ export default function TechText({
       const pxW = Math.max(1, Math.ceil(targetW * layout.dpr));
       const pxH = Math.max(1, Math.ceil(targetH * layout.dpr));
 
+      if (canvas.width !== pxW || canvas.height !== pxH) {
+        canvas.width = pxW;
+        canvas.height = pxH;
+        if (compCanvasRef.current) {
+          compCanvasRef.current.width = pxW;
+          compCanvasRef.current.height = pxH;
+        }
+      }
+
+      canvas.style.width = `${targetW}px`;
+      canvas.style.height = `${targetH}px`;
       if (fixedMode) {
         canvas.style.position = 'fixed';
         canvas.style.left = '0px';
         canvas.style.top = '0px';
       } else {
-        canvas.style.position = 'absolute';
-        canvas.style.left = `${-LOCAL_PAD_X}px`;
+        canvas.style.left = `${-layout.padLeft}px`;
         canvas.style.top = `${-LOCAL_PAD_Y}px`;
-      }
-
-      if (canvas.width !== pxW || canvas.height !== pxH) {
-        canvas.width = pxW;
-        canvas.height = pxH;
-        canvas.style.width = `${targetW}px`;
-        canvas.style.height = `${targetH}px`;
-        if (compCanvasRef.current) {
-          compCanvasRef.current.width = pxW;
-          compCanvasRef.current.height = pxH;
-        }
+        canvas.style.position = 'absolute';
       }
     }
 
@@ -1001,8 +1007,8 @@ export default function TechText({
       return hitIdx;
     }
 
-    function findSelectedGlyph(lx, ly) {
-      const direct = hitTestGlyph(lx, ly, 6);
+    function findSelectedGlyph(lx, ly, pad = 6) {
+      const direct = hitTestGlyph(lx, ly, pad);
       if (direct !== -1) return direct;
 
       // Bridge inter-letter gaps smoothly so moving horizontally across a word
@@ -1021,7 +1027,8 @@ export default function TechText({
         bandTop = Math.min(bandTop, gy0);
         bandBottom = Math.max(bandBottom, gy0 + g.box.h);
       }
-      if (lx < bandLeft - 4 || lx > bandRight + 4 || ly < bandTop - 6 || ly > bandBottom + 6) {
+      const xPad = Math.max(4, pad - 2);
+      if (lx < bandLeft - xPad || lx > bandRight + xPad || ly < bandTop - pad || ly > bandBottom + pad) {
         return -1;
       }
 
@@ -1050,6 +1057,7 @@ export default function TechText({
       const { x: lx, y: ly, inRect } = toLocalCoords(e.clientX, e.clientY);
 
       if (pointer.dragIdx !== -1 && p.draggable) {
+        if (pointer.pointerId !== null && e.pointerId !== pointer.pointerId) return;
         const g = glyphs[pointer.dragIdx];
         if (g) {
           const dx = lx - pointer.dragStartX;
@@ -1064,9 +1072,12 @@ export default function TechText({
           pointer.inside = true;
           pointer.lastMoveAt = now;
           setSelectionOwner(container, true);
+          ensureRunning();
         }
         return;
       }
+
+      if (e.pointerType && e.pointerType !== 'mouse') return;
 
       pointer.x = lx;
       pointer.y = ly;
@@ -1086,7 +1097,7 @@ export default function TechText({
       pointer.inside = true;
       pointer.lastMoveAt = now;
 
-      const selected = findSelectedGlyph(lx, ly);
+      const selected = findSelectedGlyph(lx, ly, 6);
       pointer.activeIdx = selected;
       setSelectionOwner(container, selected !== -1);
     };
@@ -1094,12 +1105,17 @@ export default function TechText({
     const onPointerDown = (e) => {
       const p = propsRef.current;
       if (!layout || e.button > 0) return;
+      if (pointer.dragIdx !== -1 && pointer.pointerId !== null && e.pointerId !== pointer.pointerId) {
+        return;
+      }
       const now = performance.now();
       markSweepGroupActivity(idleGroup, now);
       if (isBlockedByHigherLayer(e.clientX, e.clientY)) return;
 
+      const isTouch = Boolean(e.pointerType && e.pointerType !== 'mouse');
+      const hitPad = isTouch ? 12 : 6;
       const { x: lx, y: ly } = toLocalCoords(e.clientX, e.clientY);
-      const hit = findSelectedGlyph(lx, ly);
+      const hit = findSelectedGlyph(lx, ly, hitPad);
       if (hit === -1) return;
 
       pointer.x = lx;
@@ -1108,10 +1124,12 @@ export default function TechText({
       pointer.activeIdx = hit;
       pointer.lastMoveAt = now;
       setSelectionOwner(container, true);
+      ensureRunning();
 
       if (p.draggable) {
         const g = glyphs[hit];
         pointer.dragIdx = hit;
+        pointer.pointerId = e.pointerId ?? null;
         pointer.dragStartX = lx;
         pointer.dragStartY = ly;
         pointer.baseGlyphX = g.ox;
@@ -1140,17 +1158,36 @@ export default function TechText({
 
     const onPointerUp = (e) => {
       const p = propsRef.current;
+      if (pointer.dragIdx !== -1 && pointer.pointerId !== null && e?.pointerId !== undefined && e.pointerId !== pointer.pointerId) {
+        return;
+      }
       if (layout) {
         const now = performance.now();
         pointer.lastMoveAt = now;
         markSweepGroupActivity(idleGroup, now);
       }
-      if (pointer.dragIdx === -1) return;
+      const isTouch = Boolean(e?.pointerType && e.pointerType !== 'mouse');
+      if (pointer.dragIdx === -1) {
+        if (isTouch) {
+          pointer.inside = false;
+          pointer.activeIdx = -1;
+          setSelectionOwner(container, false);
+        }
+        return;
+      }
       const idx = pointer.dragIdx;
       pointer.dragIdx = -1;
+      pointer.pointerId = null;
       setDragOwner(container, false);
-      if (pointer.movedDist < 5 && p.clickKick) {
+      const clickThreshold = isTouch ? 8 : 5;
+      if (e?.type !== 'pointercancel' && pointer.movedDist < clickThreshold && p.clickKick) {
         triggerClickKick(idx);
+      }
+      if (isTouch) {
+        pointer.inside = false;
+        pointer.activeIdx = -1;
+        setSelectionOwner(container, false);
+        return;
       }
       if (layout && e && Number.isFinite(e.clientX)) {
         if (isBlockedByHigherLayer(e.clientX, e.clientY)) {
@@ -1160,9 +1197,32 @@ export default function TechText({
           return;
         }
         const { x: lx, y: ly } = toLocalCoords(e.clientX, e.clientY);
-        const selected = findSelectedGlyph(lx, ly);
+        const selected = findSelectedGlyph(lx, ly, 6);
         pointer.activeIdx = selected;
         setSelectionOwner(container, selected !== -1);
+      }
+    };
+
+    const onTouchStart = (e) => {
+      const p = propsRef.current;
+      if (!layout || !isInView || !p.draggable) return;
+      if (e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      if (!touch) return;
+      if (pointer.dragIdx !== -1) {
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+      if (isBlockedByHigherLayer(touch.clientX, touch.clientY)) return;
+      const { x: lx, y: ly } = toLocalCoords(touch.clientX, touch.clientY);
+      if (findSelectedGlyph(lx, ly, 12) !== -1 && e.cancelable) {
+        e.preventDefault();
+      }
+    };
+
+    const onTouchMove = (e) => {
+      if (pointer.dragIdx !== -1 && propsRef.current.draggable && e.cancelable) {
+        e.preventDefault();
       }
     };
 
@@ -1255,17 +1315,21 @@ export default function TechText({
       }
 
       let hasMotion = pointer.dragIdx !== -1;
-      let needsFixedCanvas = pointer.dragIdx !== -1;
-      if (!hasMotion) {
-        for (let i = 0; i < glyphs.length; i += 1) {
-          const g = glyphs[i];
-          if (Math.abs(g.ox) > 1 || Math.abs(g.oy) > 1) {
-            hasMotion = true;
-            if (Math.abs(g.ox) > LOCAL_PAD_X - 36 || Math.abs(g.oy) > LOCAL_PAD_Y - 28) {
-              needsFixedCanvas = true;
-            }
+      let needsFixedCanvas = false;
+      const leftLimit = Math.max(6, layout.padLeft - 24);
+      const rightLimit = Math.max(6, layout.padRight - 24);
+      const vertLimit = LOCAL_PAD_Y - 28;
+      for (let i = 0; i < glyphs.length; i += 1) {
+        const g = glyphs[i];
+        if (Math.abs(g.ox) > 1 || Math.abs(g.oy) > 1) {
+          hasMotion = true;
+          if (g.ox < -leftLimit || g.ox > rightLimit || Math.abs(g.oy) > vertLimit) {
+            needsFixedCanvas = true;
           }
         }
+      }
+      if (pointer.dragIdx !== -1 && (pointer.movedDist > 8 || needsFixedCanvas)) {
+        needsFixedCanvas = true;
       }
       if (hasMotion !== isFloating) {
         isFloating = hasMotion;
@@ -1303,7 +1367,7 @@ export default function TechText({
       lastDrawAt = now;
 
       const containerRect = isFixedCanvas ? container.getBoundingClientRect() : null;
-      const originX = containerRect ? containerRect.left : LOCAL_PAD_X;
+      const originX = containerRect ? containerRect.left : layout.padLeft;
       const originY = containerRect ? containerRect.top : LOCAL_PAD_Y;
 
       const elapsedSec = (now - startTime) / 1000;
@@ -1860,12 +1924,12 @@ export default function TechText({
           const tw = ctx.measureText(labelText).width;
           const pillW = tw + 10;
           const pillH = 16;
-          const minX = isFixedCanvas ? -containerRect.left + 8 : -LOCAL_PAD_X + 6;
+          const minX = isFixedCanvas ? -containerRect.left + 8 : -layout.padLeft + 6;
           const maxX = Math.max(
             minX,
             isFixedCanvas
               ? layout.vw - containerRect.left - pillW - 8
-              : layout.width + LOCAL_PAD_X - pillW - 6
+              : layout.width + layout.padRight - pillW - 6
           );
           const minY = isFixedCanvas ? -containerRect.top + 8 : -LOCAL_PAD_Y + 6;
           const maxY = Math.max(
@@ -1957,12 +2021,15 @@ export default function TechText({
     };
 
     const moveCaptureOpts = { capture: true, passive: true };
+    const touchPassiveFalseOpts = { passive: false };
     window.addEventListener('resize', rebuildLayout);
     window.addEventListener('scroll', onWindowScroll, { passive: true });
     window.addEventListener('pointermove', onPointerMove, moveCaptureOpts);
     window.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
+    window.addEventListener('touchstart', onTouchStart, touchPassiveFalseOpts);
+    window.addEventListener('touchmove', onTouchMove, touchPassiveFalseOpts);
     document.addEventListener('mouseout', onPointerLeaveWindow);
     window.addEventListener('blur', onPointerLeaveWindow);
 
@@ -1986,6 +2053,8 @@ export default function TechText({
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
       document.removeEventListener('mouseout', onPointerLeaveWindow);
       window.removeEventListener('blur', onPointerLeaveWindow);
     };
@@ -2000,7 +2069,6 @@ export default function TechText({
       data-tech-text="true"
       className={`pointer-events-none relative select-none ${alignClass} ${className}`}
       style={{
-        touchAction: 'pan-y',
         ...style,
         ...(fontFamily ? { fontFamily } : {}),
         ...(typeof fontSize === 'number' ? { fontSize: `${fontSize}px` } : {}),

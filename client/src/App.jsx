@@ -19,7 +19,7 @@ export default function App() {
 
   return (
     <LenisProvider>
-      <div className="flex min-h-screen flex-col bg-[#141517] text-[#F2EFE9]">
+      <div className="relative flex min-h-screen flex-col bg-[#0b0c0e] text-[#F2EFE9]">
         {!preloaderDone && (
           <Preloader
             onSplitStart={() => setBgReady(true)}
@@ -32,28 +32,33 @@ export default function App() {
         )}
         <CustomCursor />
         <Navbar ready={heroReady} />
-        <div className="flex-1">
-          <Routes>
-            <Route path="/" element={<HomePage ready={heroReady} bgReady={bgReady} />} />
-            <Route
-              path="/admin"
-              element={
-                <AuthProvider>
-                  <Suspense
-                    fallback={
-                      <main className="mx-auto max-w-4xl px-6 pb-20 pt-28 font-mono text-xs tracking-[0.14em] text-[#B8B3AD] uppercase">
-                        Loading workspace...
-                      </main>
-                    }
-                  >
-                    <AdminPage />
-                  </Suspense>
-                </AuthProvider>
-              }
-            />
-          </Routes>
+        <div
+          data-scroll-rubber-content="true"
+          className="flex min-h-screen flex-1 flex-col bg-[#141517]"
+        >
+          <div className="flex-1">
+            <Routes>
+              <Route path="/" element={<HomePage ready={heroReady} bgReady={bgReady} />} />
+              <Route
+                path="/admin"
+                element={
+                  <AuthProvider>
+                    <Suspense
+                      fallback={
+                        <main className="mx-auto max-w-4xl px-6 pb-20 pt-28 font-mono text-xs tracking-[0.14em] text-[#B8B3AD] uppercase">
+                          Loading workspace...
+                        </main>
+                      }
+                    >
+                      <AdminPage />
+                    </Suspense>
+                  </AuthProvider>
+                }
+              />
+            </Routes>
+          </div>
+          <Footer />
         </div>
-        <Footer />
       </div>
     </LenisProvider>
   );
