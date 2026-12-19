@@ -206,6 +206,7 @@ export default function ProjectDetailPage() {
   const [loading, setLoading] = useState(!initialOptimistic);
   const [error, setError] = useState('');
   const [lightboxIdx, setLightboxIdx] = useState(null);
+  const [hoveredTechIdx, setHoveredTechIdx] = useState(null);
   const [nextHovered, setNextHovered] = useState(false);
 
   // Immediately reset scroll position on slug change so each project opens at top
@@ -216,6 +217,7 @@ export default function ProjectDetailPage() {
     }
     window.scrollTo(0, 0);
     setLightboxIdx(null);
+    setHoveredTechIdx(null);
     setNextHovered(false);
   }, [slug, getLenis]);
 
@@ -438,7 +440,7 @@ export default function ProjectDetailPage() {
       if (specCells.length) gsap.set(specCells, { y: 16, opacity: 0 });
       if (mediaCurtain) gsap.set(mediaCurtain, { clipPath: 'inset(100% 0% 0% 0%)', opacity: 1 });
       if (mediaScanBar) gsap.set(mediaScanBar, { yPercent: 100, opacity: 0.9 });
-      if (heroImgRef.current) gsap.set(heroImgRef.current, { scale: 1.16 });
+      if (heroImgRef.current) gsap.set(heroImgRef.current, { scale: 1.12 });
       if (fallbackMain) gsap.set(fallbackMain, { y: 28, scale: 0.96, opacity: 0 });
       if (fallbackFloat) gsap.set(fallbackFloat, { x: -24, opacity: 0 });
       if (detailBars.length) gsap.set(detailBars, { scaleY: 0, transformOrigin: '50% 100%' });
@@ -556,7 +558,7 @@ export default function ProjectDetailPage() {
         heroTl.to(
           heroImgRef.current,
           {
-            scale: 1.04,
+            scale: 1.05,
             duration: 1.35,
             ease: 'power3.out',
           },
@@ -577,13 +579,13 @@ export default function ProjectDetailPage() {
         );
       }
 
-      // 4. Scrubbed parallax inside Hero Image Frame
+      // 4. Scrubbed parallax inside Hero Image Frame (bleed exceeds +/-2% shift so edges never expose)
       if (heroImgRef.current && heroStageRef.current) {
         gsap.fromTo(
           heroImgRef.current,
-          { yPercent: -4 },
+          { yPercent: -2 },
           {
-            yPercent: 5,
+            yPercent: 2,
             ease: 'none',
             scrollTrigger: {
               trigger: heroStageRef.current,
@@ -716,7 +718,7 @@ export default function ProjectDetailPage() {
         });
       }
 
-      // 9. Gallery curtain reveals & scrub parallax
+      // 9. Gallery curtain reveals (settles at scale 1 so UI frames never crop edges or leave padding)
       galleryFrames.forEach((frame, idx) => {
         gsap.set(frame, { clipPath: 'inset(14% 0% 14% 0%)', opacity: 0.4 });
         gsap.to(frame, {
@@ -734,22 +736,18 @@ export default function ProjectDetailPage() {
 
         const img = galleryImgs[idx];
         if (img) {
-          gsap.fromTo(
-            img,
-            { scale: 1.14, yPercent: -4 },
-            {
-              scale: 1.02,
-              yPercent: 4,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: frame,
-                start: 'top bottom',
-                end: 'bottom top',
-                scrub: 0.4,
-                invalidateOnRefresh: true,
-              },
-            }
-          );
+          gsap.set(img, { scale: 1.05 });
+          gsap.to(img, {
+            scale: 1,
+            duration: 1.05,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: frame,
+              start: 'top 86%',
+              toggleActions: 'play none none reverse',
+              invalidateOnRefresh: true,
+            },
+          });
         }
       });
 
@@ -893,30 +891,13 @@ export default function ProjectDetailPage() {
             </span>
             <WaveFlipText text="Selected Works" flipClassName="text-[#DC6C57]" />
           </button>
-
-          <div
-            data-detail-top
-            className="flex items-center gap-2.5 rounded-lg border border-[#3E3A38] bg-[#18191B]/90 px-3 py-1.5 font-mono text-[10px] tracking-[0.16em] text-[#A6A19B] uppercase"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#DC6C57]" />
-            <span>{project.featured ? 'Featured Case Study' : 'Archive Dossier'}</span>
-          </div>
         </div>
 
         {/* Masked Split-Word Kinetic Headline */}
         <div className="mt-10 sm:mt-14">
-          <p
-            data-detail-top
-            className="inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.18em] text-[#DC6C57] uppercase"
-          >
-            <span>{categoryLabel}</span>
-            <span className="text-[#3E3A38]">/</span>
-            <span className="text-[#A6A19B]">{displayYear}</span>
-          </p>
-
           <h1
             aria-label={project.title}
-            className="font-display mt-3 flex flex-wrap gap-x-[0.25em] text-4xl leading-[0.98] font-extrabold tracking-tight text-[#F2EFE9] sm:text-5xl md:text-6xl lg:text-[4.4rem]"
+            className="font-display flex flex-wrap gap-x-[0.25em] text-4xl leading-[0.98] font-extrabold tracking-tight text-[#F2EFE9] sm:text-5xl md:text-6xl lg:text-[4.4rem]"
           >
             {titleWords.map((word, idx) => (
               <span key={`${word}-${idx}`} className="contents">
@@ -1089,10 +1070,7 @@ export default function ProjectDetailPage() {
             <div className="md:col-span-4">
               <div className="space-y-8 md:sticky md:top-28">
                 <div>
-                  <p className="font-mono text-[10.5px] tracking-[0.18em] text-[#DC6C57] uppercase">
-                    Case Study Dossier
-                  </p>
-                  <h2 className="font-display mt-2 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:text-3xl">
+                  <h2 className="font-display text-2xl font-bold tracking-tight text-[#F2EFE9] sm:text-3xl">
                     Story &amp; Craft
                   </h2>
                   <p className="mt-2 max-w-xs text-xs leading-relaxed text-[#A6A19B]">
@@ -1159,10 +1137,7 @@ export default function ProjectDetailPage() {
             {/* Key Highlights */}
             {highlights.length > 0 && (
               <div className={techStack.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'}>
-                <p className="font-mono text-[10.5px] tracking-[0.18em] text-[#DC6C57] uppercase">
-                  Engineering Highlights
-                </p>
-                <h2 className="font-display mt-2 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:text-3xl">
+                <h2 className="font-display text-2xl font-bold tracking-tight text-[#F2EFE9] sm:text-3xl">
                   Key Outcomes &amp; Deliverables
                 </h2>
 
@@ -1196,39 +1171,62 @@ export default function ProjectDetailPage() {
               </div>
             )}
 
-            {/* Tech Stack Matrix */}
+            {/* Built With Tech Stack */}
             {techStack.length > 0 && (
               <div className={highlights.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'}>
-                <p className="font-mono text-[10.5px] tracking-[0.18em] text-[#DC6C57] uppercase">
-                  System Stack
-                </p>
-                <h2 className="font-display mt-2 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:text-3xl">
+                <h2 className="font-display text-2xl font-bold tracking-tight text-[#F2EFE9] sm:text-3xl">
                   Built With
                 </h2>
 
-                <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
-                  {techStack.map((tech, idx) => (
-                    <div
-                      key={tech}
-                      data-detail-tech
-                      className="group relative overflow-hidden rounded-xl border border-[#3E3A38] bg-[#191A1D] p-4 transition-[border-color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-[#DC6C57]/75"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute left-0 top-0 h-1.5 w-1.5 border-l border-t border-[#F2EFE9]/35 transition-colors group-hover:border-[#DC6C57]"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute bottom-0 right-0 h-1.5 w-1.5 border-b border-r border-[#F2EFE9]/35 transition-colors group-hover:border-[#DC6C57]"
-                      />
-                      <p className="font-mono text-[9px] tracking-[0.16em] text-[#8E8983] uppercase">
-                        [{String(idx + 1).padStart(2, '0')}]
-                      </p>
-                      <p className="mt-1.5 truncate font-display text-sm font-semibold text-[#F2EFE9]">
-                        {tech}
-                      </p>
-                    </div>
-                  ))}
+                <div
+                  className={`mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 ${
+                    highlights.length > 0 ? 'lg:grid-cols-2' : 'lg:grid-cols-4'
+                  }`}
+                >
+                  {techStack.map((tech, idx) => {
+                    const isFocused = hoveredTechIdx === idx;
+                    return (
+                      <div
+                        key={tech}
+                        data-detail-tech
+                        className={`relative ${isFocused ? 'z-20' : 'z-0'}`}
+                      >
+                        <TechFrame
+                          label={tech.toUpperCase()}
+                          color="#F0EDE8"
+                          specks={14}
+                          targetSelector="[data-tech-card]"
+                          onHoverChange={(focused) =>
+                            setHoveredTechIdx((prev) =>
+                              focused ? idx : prev === idx ? null : prev
+                            )
+                          }
+                        >
+                          <div
+                            data-tech-card
+                            className={`relative overflow-hidden rounded-xl border bg-[#191A1D] p-4 transition-colors duration-300 ${
+                              isFocused ? 'border-[#F2EFE9]/55' : 'border-[#3E3A38]'
+                            }`}
+                          >
+                            <p
+                              className={`font-mono text-[9px] tracking-[0.16em] uppercase transition-colors duration-300 ${
+                                isFocused ? 'text-[#DC6C57]' : 'text-[#8E8983]'
+                              }`}
+                            >
+                              [{String(idx + 1).padStart(2, '0')}]
+                            </p>
+                            <div className="mt-1.5 overflow-x-clip py-0.5 font-display text-sm font-semibold text-[#F2EFE9]">
+                              <WaveFlipText
+                                text={tech}
+                                active={isFocused}
+                                flipClassName="text-[#DC6C57]"
+                              />
+                            </div>
+                          </div>
+                        </TechFrame>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -1240,14 +1238,9 @@ export default function ProjectDetailPage() {
       {gallery.length > 0 && (
         <section className="relative z-10 mx-auto mt-20 max-w-[1440px] border-t border-white/[0.08] px-6 pt-16 sm:mt-24 sm:px-10 sm:pt-20 md:px-12">
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-            <div>
-              <p className="font-mono text-[10.5px] tracking-[0.18em] text-[#DC6C57] uppercase">
-                Visual Archive
-              </p>
-              <h2 className="font-display mt-2 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:text-3xl">
-                Interface &amp; System Frames
-              </h2>
-            </div>
+            <h2 className="font-display text-2xl font-bold tracking-tight text-[#F2EFE9] sm:text-3xl">
+              Interface &amp; System Frames
+            </h2>
             <p className="font-mono text-[10.5px] tracking-[0.16em] text-[#A6A19B] uppercase">
               Click any frame to inspect
             </p>
@@ -1269,8 +1262,8 @@ export default function ProjectDetailPage() {
                     >
                       <div
                         data-detail-gallery-curtain
-                        className={`relative overflow-hidden bg-[#111214] ${
-                          isWide ? 'aspect-[16/9] max-h-[560px]' : 'aspect-[16/10]'
+                        className={`relative w-full overflow-hidden bg-[#111214] ${
+                          isWide ? 'aspect-[16/9]' : 'aspect-[16/10]'
                         }`}
                       >
                         <img
@@ -1279,16 +1272,29 @@ export default function ProjectDetailPage() {
                           alt={item.caption || `${project.title} frame ${idx + 1}`}
                           loading="lazy"
                           decoding="async"
-                          className="h-full w-full object-cover will-change-transform"
+                          className="block h-full w-full object-cover will-change-transform"
                         />
                       </div>
 
-                      <div className="flex items-center justify-between gap-4 border-t border-white/[0.08] px-4 py-3 sm:px-5">
+                      <div className="flex w-full items-center justify-between gap-4 border-t border-white/[0.08] px-4 py-3 sm:px-5">
                         <span className="truncate font-mono text-[10.5px] tracking-[0.1em] text-[#B8B3AD]">
                           {item.caption || `Frame ${String(idx + 1).padStart(2, '0')}`}
                         </span>
-                        <span className="shrink-0 font-mono text-[9.5px] tracking-[0.16em] text-[#DC6C57] uppercase opacity-80 transition-opacity group-hover:opacity-100">
-                          Expand &nearr;
+                        <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[9.5px] tracking-[0.16em] text-[#DC6C57] uppercase opacity-80 transition-opacity group-hover:opacity-100">
+                          <span>Expand</span>
+                          <svg
+                            viewBox="0 0 12 12"
+                            fill="none"
+                            aria-hidden="true"
+                            className="h-2.5 w-2.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                          >
+                            <path
+                              d="M2.5 9.5L9.5 2.5M9.5 2.5H4M9.5 2.5V8"
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                              strokeLinecap="square"
+                            />
+                          </svg>
                         </span>
                       </div>
                     </button>
@@ -1300,7 +1306,7 @@ export default function ProjectDetailPage() {
         </section>
       )}
 
-      {/* ACT VI: Next / Previous Case Study Portal */}
+      {/* ACT VI: Next / Previous Project Portal */}
       <section
         data-detail-next
         className="relative z-10 mx-auto mt-24 max-w-[1440px] border-t border-[#3E3A38] px-6 pt-14 sm:mt-28 sm:px-10 sm:pt-16 md:px-12"
@@ -1348,7 +1354,7 @@ export default function ProjectDetailPage() {
 
             <div className="min-w-0 flex-1">
               <p className="font-mono text-[10px] tracking-[0.18em] text-[#A6A19B] uppercase">
-                Next Case Study &middot; {nextProject.category || (nextProject.featured ? 'Featured' : 'Archive')}
+                Next Project &middot; {nextProject.category || (nextProject.featured ? 'Featured' : 'Work')}
               </p>
               <h3 className="font-display mt-2 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:text-4xl">
                 <WaveFlipText

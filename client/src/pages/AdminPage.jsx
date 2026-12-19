@@ -878,9 +878,17 @@ export default function AdminPage() {
                     <div className="flex items-center gap-3">
                       <Link
                         to={`/projects/${project.slug}`}
-                        className="text-[#DC6C57] transition-colors hover:text-[#F2EFE9]"
+                        className="inline-flex items-center gap-1 text-[#DC6C57] transition-colors hover:text-[#F2EFE9]"
                       >
-                        Detail &nearr;
+                        <span>Detail</span>
+                        <svg viewBox="0 0 12 12" fill="none" aria-hidden="true" className="h-2.5 w-2.5">
+                          <path
+                            d="M2.5 9.5L9.5 2.5M9.5 2.5H4M9.5 2.5V8"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="square"
+                          />
+                        </svg>
                       </Link>
                       <button
                         type="button"
