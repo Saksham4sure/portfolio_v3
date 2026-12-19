@@ -32,6 +32,29 @@ const LABEL_CLASS = 'block font-mono text-[10px] tracking-[0.12em] text-[#A6A19B
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+const DETAIL_SCHEMA_FIELDS = [
+  'category',
+  'role',
+  'client',
+  'year',
+  'challenge',
+  'solution',
+  'highlights',
+  'gallery',
+];
+
+function getDroppedDetailFields(payload, saved) {
+  return DETAIL_SCHEMA_FIELDS.filter((field) => {
+    if (!saved || !Object.hasOwn(saved, field)) return true;
+    const expected = payload[field];
+    const actual = saved[field];
+    if (typeof expected === 'string' && expected.trim() && !actual) return true;
+    if (Array.isArray(expected) && expected.length > 0 && (!Array.isArray(actual) || actual.length === 0)) {
+      return true;
+    }
+    return false;
+  });
+}
 
 function previewSlug(value) {
   return String(value || '')
@@ -228,18 +251,37 @@ export default function AdminPage() {
             caption: (item.caption || '').trim(),
           })),
       };
+      const res = editingId
+        ? await api.projects.update(editingId, payload)
+        : await api.projects.create(payload);
+      const saved = res.project;
+
       if (editingId) {
-        const res = await api.projects.update(editingId, payload);
         setProjects((prev) =>
-          prev.map((item) => (item._id === editingId ? res.project : item))
+          prev.map((item) => (item._id === editingId ? saved : item))
         );
-        setEditingId(null);
-        setPanelNotice(`Updated "${res.project.title}" and its detail page.`);
       } else {
-        const res = await api.projects.create(payload);
-        setProjects((prev) => [res.project, ...prev]);
-        setPanelNotice(`Created "${res.project.title}" — ready at /projects/${res.project.slug}.`);
+        setProjects((prev) => [saved, ...prev]);
       }
+
+      const droppedFields = getDroppedDetailFields(payload, saved);
+      if (droppedFields.length > 0) {
+        // Keep form state intact and switch to edit mode so retrying updates instead of duplicating.
+        if (!editingId && saved?._id) {
+          setEditingId(saved._id);
+        }
+        setPanelError(
+          `Saved base project "${saved?.title || payload.title}", but the backend did not persist: ${droppedFields.join(', ')}. Restart or redeploy the backend server with the latest schema and save again.`
+        );
+        return;
+      }
+
+      setPanelNotice(
+        editingId
+          ? `Updated "${saved.title}" and its detail page.`
+          : `Created "${saved.title}" — ready at /projects/${saved.slug}.`
+      );
+      setEditingId(null);
       setProjectForm(EMPTY_PROJECT);
     } catch (err) {
       handleApiError(err, 'Failed to save project');

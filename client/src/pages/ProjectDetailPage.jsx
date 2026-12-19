@@ -29,6 +29,13 @@ function splitParagraphs(text) {
     .filter(Boolean);
 }
 
+function getFullOptimisticProject(state, slug) {
+  const candidate = state?.project;
+  if (!candidate || candidate.slug !== slug) return null;
+  // Prev/Next links carry slim summary records without detail-only fields; wait for full fetch for those.
+  return Object.hasOwn(candidate, 'createdAt') ? candidate : null;
+}
+
 function FallbackShowcaseStage({ project }) {
   const stack = project.techStack || [];
   const primaryTech = stack[0] || 'Architecture';
@@ -191,10 +198,7 @@ export default function ProjectDetailPage() {
   const heroImgRef = useRef(null);
   const reticleRef = useRef(null);
 
-  const initialOptimistic =
-    location.state?.project && location.state.project.slug === slug
-      ? location.state.project
-      : null;
+  const initialOptimistic = getFullOptimisticProject(location.state, slug);
 
   const [project, setProject] = useState(initialOptimistic);
   const [prevProject, setPrevProject] = useState(null);
@@ -217,10 +221,7 @@ export default function ProjectDetailPage() {
 
   useEffect(() => {
     let active = true;
-    const optimistic =
-      location.state?.project && location.state.project.slug === slug
-        ? location.state.project
-        : null;
+    const optimistic = getFullOptimisticProject(location.state, slug);
 
     if (optimistic) {
       setProject(optimistic);
