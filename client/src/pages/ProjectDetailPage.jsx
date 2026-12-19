@@ -8,6 +8,13 @@ import { useLenis } from '../context/LenisContext.jsx';
 import { api } from '../lib/api.js';
 import { applyCardTilt } from '../lib/cardTilt.js';
 import { gsap, ScrollTrigger, useGSAP } from '../lib/gsap.js';
+import {
+  SITE_PROFILE,
+  applyPageSeo,
+  buildProjectSchema,
+  getSiteOrigin,
+  truncateDescription,
+} from '../lib/seo.js';
 
 const FALLBACK_BAR_HEIGHTS = [34, 48, 40, 62, 52, 74, 88, 66, 78, 94];
 
@@ -260,15 +267,46 @@ export default function ProjectDetailPage() {
   }, [slug, location.state]);
 
   useEffect(() => {
+    const origin = getSiteOrigin();
     if (project?.title) {
-      document.title = `${project.title} — SAKSHAM®`;
+      const seoDescription = truncateDescription(
+        project.summary || project.description || `${project.title} built by ${SITE_PROFILE.name}.`
+      );
+      const seoKeywords = [
+        project.title,
+        project.category,
+        ...(Array.isArray(project.techStack) ? project.techStack : []),
+        SITE_PROFILE.name,
+        'Full-Stack Developer',
+        'Portfolio',
+      ].filter(Boolean);
+
+      applyPageSeo({
+        title: `${project.title} — ${SITE_PROFILE.name} | Project`,
+        ogTitle: `${project.title} — ${SITE_PROFILE.name}`,
+        description: seoDescription,
+        keywords: seoKeywords,
+        path: `/projects/${encodeURIComponent(project.slug || slug)}`,
+        type: 'article',
+        image: project.imageUrl || SITE_PROFILE.ogImagePath,
+        imageAlt: `${project.title} — Project showcase by ${SITE_PROFILE.name}`,
+        schema: buildProjectSchema(origin, project),
+      });
+    } else if (!loading && error) {
+      applyPageSeo({
+        title: `Project Not Found — ${SITE_PROFILE.name}`,
+        description: `The requested project could not be found in ${SITE_PROFILE.name}'s portfolio.`,
+        path: `/projects/${encodeURIComponent(slug || '')}`,
+        robots: 'noindex, nofollow',
+      });
     } else {
-      document.title = 'Project Details — SAKSHAM®';
+      applyPageSeo({
+        title: `Project Details — ${SITE_PROFILE.name}`,
+        description: SITE_PROFILE.description,
+        path: `/projects/${encodeURIComponent(slug || '')}`,
+      });
     }
-    return () => {
-      document.title = 'SAKSHAM® — Creating Digital Experiences';
-    };
-  }, [project?.title]);
+  }, [project, loading, error, slug]);
 
   const gallery = useMemo(
     () => (Array.isArray(project?.gallery) ? project.gallery.filter((g) => g?.imageUrl) : []),
@@ -872,11 +910,11 @@ export default function ProjectDetailPage() {
       {/* ACT I: Editorial Hero */}
       <section className="relative z-10 mx-auto max-w-[1440px] px-6 sm:px-10 md:px-12">
         {/* Top Navigation Breadcrumb Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <button
-            type="button"
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center justify-between gap-4">
+          <Link
+            to="/"
+            state={{ scrollTo: '#projects' }}
             data-detail-top
-            onClick={handleBackToProjects}
             className="group inline-flex cursor-pointer items-center gap-2.5 py-1 font-mono text-[11px] tracking-[0.16em] text-[#B8B3AD] uppercase transition-colors hover:text-[#F2EFE9]"
           >
             <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[#3E3A38] bg-[#18191B] text-[#F2EFE9] transition-colors group-hover:border-[#DC6C57] group-hover:text-[#DC6C57]">
@@ -890,8 +928,8 @@ export default function ProjectDetailPage() {
               </svg>
             </span>
             <WaveFlipText text="Selected Works" flipClassName="text-[#DC6C57]" />
-          </button>
-        </div>
+          </Link>
+        </nav>
 
         {/* Masked Split-Word Kinetic Headline */}
         <div className="mt-10 sm:mt-14">
@@ -928,7 +966,7 @@ export default function ProjectDetailPage() {
                   label="View Live"
                   showArrow
                   variant="light"
-                  onClick={() => window.open(liveHref, '_blank', 'noopener,noreferrer')}
+                  href={liveHref}
                   ariaLabel={`Open live site for ${project.title}`}
                   className="h-[38px] px-4"
                   textClassName="text-xs font-medium"
@@ -939,7 +977,7 @@ export default function ProjectDetailPage() {
                   label="Source Code"
                   showArrow
                   variant="dark"
-                  onClick={() => window.open(repoHref, '_blank', 'noopener,noreferrer')}
+                  href={repoHref}
                   ariaLabel={`Open source repository for ${project.title}`}
                   className="h-[38px] px-4"
                   textClassName="text-xs font-normal"
@@ -1047,7 +1085,9 @@ export default function ProjectDetailPage() {
                   <img
                     ref={heroImgRef}
                     src={project.imageUrl}
-                    alt={project.title}
+                    alt={`${project.title} — showcase by ${SITE_PROFILE.name}`}
+                    decoding="async"
+                    fetchPriority="high"
                     className="h-full w-full object-cover will-change-transform"
                   />
                 </div>
@@ -1269,7 +1309,11 @@ export default function ProjectDetailPage() {
                         <img
                           data-detail-gallery-img
                           src={item.imageUrl}
-                          alt={item.caption || `${project.title} frame ${idx + 1}`}
+                          alt={
+                            item.caption
+                              ? `${project.title} — ${item.caption} by ${SITE_PROFILE.name}`
+                              : `${project.title} interface frame ${idx + 1} by ${SITE_PROFILE.name}`
+                          }
                           loading="lazy"
                           decoding="async"
                           className="block h-full w-full object-cover will-change-transform"

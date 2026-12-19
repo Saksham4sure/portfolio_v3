@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../lib/api.js';
+import { SITE_PROFILE, applyPageSeo } from '../lib/seo.js';
 
 const EMPTY_PROJECT = {
   title: '',
@@ -79,6 +80,16 @@ export default function AdminPage() {
   const [savingProject, setSavingProject] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
+
+  useEffect(() => {
+    applyPageSeo({
+      title: `Admin Workspace — ${SITE_PROFILE.name}`,
+      description: `Private admin workspace for ${SITE_PROFILE.name}.`,
+      path: '/admin',
+      robots: 'noindex, nofollow, noarchive',
+      schema: null,
+    });
+  }, []);
 
   const handleApiError = useCallback(
     (err, fallback) => {

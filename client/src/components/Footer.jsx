@@ -640,7 +640,8 @@ export default function Footer() {
                   data-footer-social
                   href={social.href}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="me noopener noreferrer"
+                  aria-label={`Saksham Shrestha on ${social.name}`}
                   className="gsap-pre-hide font-display text-xs font-medium text-[#E5E1DC]"
                 >
                   <WaveFlipText text={social.name} flipClassName="text-[#DC6C57]" />

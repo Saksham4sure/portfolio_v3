@@ -392,7 +392,7 @@ export default function Hero({ ready = true, bgReady = true }) {
                       height={960}
                       decoding="async"
                       fetchPriority="high"
-                      alt="Saksham Shrestha portrait preview"
+                      alt="Saksham Shrestha — Independent Creative Full-Stack Developer in Kathmandu, Nepal"
                       className={`h-full w-full object-cover object-center will-change-transform transition-[filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         isImageFocused
                           ? 'grayscale-0 brightness-[1.08] contrast-[1.05]'
@@ -487,7 +487,10 @@ export default function Hero({ ready = true, bgReady = true }) {
           <div
             className={`pointer-events-none order-2 relative z-10 mt-2 has-[[data-tech-floating='true']]:z-40 md:mt-2 ${headlineDimClass}`}
           >
-            <h1 aria-label="EXPLORING CREATIVE DIMENSIONS" className="pointer-events-none m-0 font-normal">
+            <h1 aria-label="Saksham Shrestha — Creative Full-Stack Developer: Exploring Creative Dimensions" className="pointer-events-none m-0 font-normal">
+              <span className="sr-only">
+                Saksham Shrestha — Independent Creative Full-Stack Developer: Exploring{' '}
+              </span>
               <TechText
                 text="CREATIVE"
                 fontSize="auto"
@@ -592,7 +595,8 @@ export default function Hero({ ready = true, bgReady = true }) {
                 <a
                   href="https://github.com/Saksham4sure"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="me noopener noreferrer"
+                  aria-label="Saksham Shrestha on GitHub"
                 >
                   <WaveFlipText text="GitHub" flipClassName="text-[#DC6C57]" />
                 </a>
@@ -602,7 +606,8 @@ export default function Hero({ ready = true, bgReady = true }) {
                 <a
                   href="https://www.instagram.com/aintwiz/"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="me noopener noreferrer"
+                  aria-label="Saksham Shrestha on Instagram"
                 >
                   <WaveFlipText text="Instagram" flipClassName="text-[#DC6C57]" />
                 </a>

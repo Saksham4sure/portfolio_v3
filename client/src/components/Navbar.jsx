@@ -805,8 +805,8 @@ export default function Navbar({ ready = true }) {
                             key={social.name}
                             href={social.href}
                             target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={social.name}
+                            rel="me noopener noreferrer"
+                            aria-label={`Saksham Shrestha on ${social.name}`}
                             title={social.name}
                             className="group relative flex h-9 items-center justify-center overflow-hidden border border-[#3E3A38] bg-[#18191B] text-[#F0EDE8] transition-colors duration-250 hover:border-[#DC6C57]"
                           >

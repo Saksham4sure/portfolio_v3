@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { animateCursorFill } from '../lib/cursorFill.js';
 import WaveFlipText from './WaveFlipText.jsx';
 
@@ -17,11 +18,18 @@ function ArrowUpRight({ className = '' }) {
 }
 
 /**
- * Kinetic rounded button with cursor-entry directional fill and 3D wave-flip text.
+ * Kinetic rounded action element with cursor-entry directional fill and 3D wave-flip text.
+ * Renders a React Router Link when `to` is provided, an external anchor when `href` is
+ * provided, or a native button otherwise.
  */
 export default function DirectionalFlipButton({
   label,
   onClick,
+  to,
+  state,
+  href,
+  target = '_blank',
+  rel = 'noopener noreferrer',
   type = 'button',
   disabled = false,
   leadingDot = false,
@@ -62,24 +70,14 @@ export default function DirectionalFlipButton({
   };
 
   const isLight = variant === 'light';
+  const sharedClassName = `group isolate relative inline-flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57]/75 disabled:cursor-not-allowed disabled:opacity-60 ${
+    isLight
+      ? `bg-[#F2EFE9] text-[#141517] ${active ? 'border-[#DC6C57]' : 'border-[#F2EFE9] hover:border-[#DC6C57]/80'}`
+      : `bg-[#18191B] text-[#F0EDE8] ${active ? 'border-[#F2EFE9]' : 'border-[#3E3A38] hover:border-[#B8B3AD]/75'}`
+  } ${className}`;
 
-  return (
-    <button
-      ref={btnRef}
-      type={type}
-      disabled={disabled}
-      onClick={onClick}
-      onMouseEnter={handleEnter}
-      onMouseLeave={handleLeave}
-      onFocus={() => handleEnter(null)}
-      onBlur={() => handleLeave(null)}
-      aria-label={ariaLabel || label}
-      className={`group isolate relative inline-flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57]/75 disabled:cursor-not-allowed disabled:opacity-60 ${
-        isLight
-          ? `bg-[#F2EFE9] text-[#141517] ${active ? 'border-[#DC6C57]' : 'border-[#F2EFE9] hover:border-[#DC6C57]/80'}`
-          : `bg-[#18191B] text-[#F0EDE8] ${active ? 'border-[#F2EFE9]' : 'border-[#3E3A38] hover:border-[#B8B3AD]/75'}`
-      } ${className}`}
-    >
+  const innerContent = (
+    <>
       {/* Cursor-origin directional fill */}
       <span
         ref={fillRef}
@@ -130,6 +128,39 @@ export default function DirectionalFlipButton({
           />
         </span>
       )}
+    </>
+  );
+
+  const commonProps = {
+    ref: btnRef,
+    onClick,
+    onMouseEnter: handleEnter,
+    onMouseLeave: handleLeave,
+    onFocus: () => handleEnter(null),
+    onBlur: () => handleLeave(null),
+    'aria-label': ariaLabel || label,
+    className: sharedClassName,
+  };
+
+  if (to) {
+    return (
+      <Link to={to} state={state} {...commonProps}>
+        {innerContent}
+      </Link>
+    );
+  }
+
+  if (href) {
+    return (
+      <a href={href} target={target} rel={rel} {...commonProps}>
+        {innerContent}
+      </a>
+    );
+  }
+
+  return (
+    <button type={type} disabled={disabled} {...commonProps}>
+      {innerContent}
     </button>
   );
 }

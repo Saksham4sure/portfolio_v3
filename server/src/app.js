@@ -11,6 +11,7 @@ import { env } from './config/env.js';
 import { AppError, errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { sanitizeRequest } from './middleware/sanitize.js';
 import apiRoutes from './routes/index.js';
+import { buildRobotsTxt, buildSitemapXml, renderSeoHtml } from './utils/seo.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -83,7 +84,29 @@ app.use(sanitizeRequest);
 
 app.use('/api', apiLimiter, apiRoutes);
 
+app.get('/robots.txt', async (req, res, next) => {
+  try {
+    const content = await buildRobotsTxt(req);
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.type('text/plain; charset=utf-8').send(content);
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/sitemap.xml', async (req, res, next) => {
+  try {
+    const xml = await buildSitemapXml(req);
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.type('application/xml; charset=utf-8').send(xml);
+  } catch (err) {
+    next(err);
+  }
+});
+
 if (env.isProd && env.serveClient && fs.existsSync(clientIndexPath)) {
+  const cachedIndexHtml = fs.readFileSync(clientIndexPath, 'utf8');
+
   app.use(
     '/assets',
     express.static(path.join(clientDistDir, 'assets'), {
@@ -97,13 +120,21 @@ if (env.isProd && env.serveClient && fs.existsSync(clientIndexPath)) {
       maxAge: '1h',
     })
   );
-  app.use((req, res, next) => {
+  app.use(async (req, res, next) => {
     if (req.method !== 'GET' || req.path.startsWith('/api')) {
       next();
       return;
     }
-    res.set('Cache-Control', 'no-cache');
-    res.sendFile(clientIndexPath);
+    try {
+      const { status, html, xRobotsTag } = await renderSeoHtml(req, cachedIndexHtml);
+      res.set('Cache-Control', 'no-cache');
+      if (xRobotsTag) {
+        res.set('X-Robots-Tag', xRobotsTag);
+      }
+      res.status(status).type('text/html; charset=utf-8').send(html);
+    } catch (err) {
+      next(err);
+    }
   });
 }
 

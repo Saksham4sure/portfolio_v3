@@ -60,7 +60,7 @@ function ProjectPreviewStage({ project, index }) {
               <img
                 data-stage-img
                 src={project.imageUrl}
-                alt={project.title}
+                alt={`${project.title} — project showcase by Saksham Shrestha`}
                 loading="lazy"
                 decoding="async"
                 className="aspect-[16/10] w-full object-cover will-change-transform"
@@ -263,7 +263,10 @@ const ProjectCard = memo(function ProjectCard({
   const indexNum = String(idx + 1).padStart(2, '0');
   const categoryLabel =
     project.category ||
-    (project.featured ? 'Featured Work' : project.techStack?.[0] || 'Case Study');
+    (project.featured ? 'Featured Work' : project.techStack?.[0] || 'Project');
+  const targetSlug = project.slug || toSlugFallback(project.title);
+  const detailPath = targetSlug ? `/projects/${encodeURIComponent(targetSlug)}` : null;
+  const externalHref = safeExternalUrl(project.liveUrl) || safeExternalUrl(project.repoUrl);
 
   return (
     <div ref={cardRef} data-proj-card className="gsap-pre-hide shrink-0">
@@ -328,7 +331,17 @@ const ProjectCard = memo(function ProjectCard({
                     data-proj-meta
                     className="font-display mt-1.5 text-xl font-bold tracking-tight text-[#F2EFE9] sm:text-2xl md:text-[1.75rem]"
                   >
-                    {project.title}
+                    {detailPath ? (
+                      <Link
+                        to={detailPath}
+                        state={{ project }}
+                        className="transition-colors duration-200 hover:text-[#DC6C57] focus-visible:outline-none"
+                      >
+                        {project.title}
+                      </Link>
+                    ) : (
+                      project.title
+                    )}
                   </h3>
 
                   <p
@@ -373,7 +386,10 @@ const ProjectCard = memo(function ProjectCard({
                     label="View Live"
                     showArrow
                     variant="dark"
-                    onClick={() => onViewLive(project)}
+                    href={externalHref || undefined}
+                    to={!externalHref ? detailPath || undefined : undefined}
+                    state={!externalHref ? { project } : undefined}
+                    onClick={!externalHref && !detailPath ? () => onViewLive(project) : undefined}
                     ariaLabel={`View live project: ${project.title}`}
                     className="h-[34px] px-3.5"
                     textClassName="text-[11.5px] font-normal"
@@ -382,7 +398,9 @@ const ProjectCard = memo(function ProjectCard({
                     label="Details"
                     showArrow
                     variant="light"
-                    onClick={() => onViewDetails(project)}
+                    to={detailPath || undefined}
+                    state={detailPath ? { project } : undefined}
+                    onClick={!detailPath ? () => onViewDetails(project) : undefined}
                     ariaLabel={`View details for ${project.title}`}
                     className="h-[34px] px-3.5"
                     textClassName="text-[11.5px] font-medium"
@@ -462,7 +480,7 @@ function animateCardReveal(cardEl, delay = 0, onReadyForParallax) {
   return tl;
 }
 
-export default function ProjectsSection() {
+export default function ProjectsSection({ onProjectsLoaded }) {
   const sectionRef = useRef(null);
   const bgGlowRef = useRef(null);
   const headerRuleRef = useRef(null);
@@ -495,7 +513,10 @@ export default function ProjectsSection() {
     api.projects
       .list()
       .then((data) => {
-        if (active) setProjects(data.projects || []);
+        if (!active) return;
+        const list = data.projects || [];
+        setProjects(list);
+        onProjectsLoaded?.(list);
       })
       .catch((err) => {
         if (active) setError(err.message || 'Unable to load projects');
@@ -507,7 +528,7 @@ export default function ProjectsSection() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [onProjectsLoaded]);
 
   useGSAP(
     () => {

@@ -46,7 +46,7 @@ export default function App() {
                   <Suspense
                     fallback={
                       <main className="mx-auto min-h-[75vh] max-w-[1440px] px-6 pb-20 pt-28 font-mono text-xs tracking-[0.14em] text-[#B8B3AD] uppercase sm:px-10 md:px-12">
-                        Loading case study...
+                        Loading project...
                       </main>
                     }
                   >
