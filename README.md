@@ -10,7 +10,6 @@ I'm constantly experimenting with motion, emerging technologies, and new ways of
 
 ## What I Work On
 
-- **UI / UX Design & Interaction:** Clean, thoughtful digital experiences shaped by clarity, aesthetic balance, and motion choreography (`Figma`, `GSAP`, `Lenis`)
 - **Frontend Engineering:** High-FPS interactive interfaces (`React`, `Vite`, `Tailwind CSS`, `TypeScript`, `JavaScript`)
 - **Backend & Full-Stack Systems:** Scalable APIs, authentication, databases, and cloud media architecture (`Node.js`, `Express`, `MongoDB`, `Mongoose`, `PostgreSQL`, `Redis`, `Cloudinary`, `Python`, `Java`)
 - **Open For:** Websites, Web Apps, E-commerce Stores, and Full-Stack Products

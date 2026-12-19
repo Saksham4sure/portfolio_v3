@@ -1,14 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../lib/api.js';
 
 const EMPTY_PROJECT = {
   title: '',
+  slug: '',
+  category: '',
+  role: '',
+  client: '',
+  year: '',
   summary: '',
   description: '',
+  challenge: '',
+  solution: '',
+  highlights: '',
   techStack: '',
   imageUrl: '',
   imagePublicId: '',
+  gallery: [],
   liveUrl: '',
   repoUrl: '',
   order: 0,
@@ -18,8 +28,18 @@ const EMPTY_PROJECT = {
 const INPUT_CLASS =
   'w-full rounded-lg border border-[#3E3A38] bg-[#141517] px-3.5 py-2.5 text-sm text-[#F2EFE9] placeholder:text-[#8E8983] outline-none transition-colors focus:border-[#DC6C57]';
 
+const LABEL_CLASS = 'block font-mono text-[10px] tracking-[0.12em] text-[#A6A19B] uppercase';
+
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+
+function previewSlug(value) {
+  return String(value || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
 
 export default function AdminPage() {
   const { user, loading, login, logout, refreshAuth } = useAuth();
@@ -32,14 +52,17 @@ export default function AdminPage() {
   const [projectForm, setProjectForm] = useState(EMPTY_PROJECT);
   const [editingId, setEditingId] = useState(null);
   const [panelError, setPanelError] = useState('');
+  const [panelNotice, setPanelNotice] = useState('');
   const [savingProject, setSavingProject] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
 
   const handleApiError = useCallback(
     (err, fallback) => {
       if (err?.status === 401) {
         refreshAuth();
       }
+      setPanelNotice('');
       setPanelError(err?.message || fallback);
     },
     [refreshAuth]
@@ -78,19 +101,22 @@ export default function AdminPage() {
     }
   };
 
-  const handleImageUpload = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-
+  const validateImageFile = (file) => {
     if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
       setPanelError('Only PNG, JPEG, WebP, or AVIF images are allowed.');
-      return;
+      return false;
     }
     if (file.size > MAX_UPLOAD_BYTES) {
       setPanelError('Image exceeds the 5 MB upload limit.');
-      return;
+      return false;
     }
+    return true;
+  };
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !validateImageFile(file)) return;
 
     setUploadingImage(true);
     setPanelError('');
@@ -108,18 +134,99 @@ export default function AdminPage() {
     }
   };
 
+  const handleGalleryUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !validateImageFile(file)) return;
+    if (projectForm.gallery.length >= 6) {
+      setPanelError('Gallery cannot exceed 6 images.');
+      return;
+    }
+
+    setUploadingGallery(true);
+    setPanelError('');
+    try {
+      const uploaded = await api.projects.uploadImage(file);
+      setProjectForm((prev) => ({
+        ...prev,
+        gallery: [
+          ...prev.gallery,
+          {
+            imageUrl: uploaded.imageUrl,
+            imagePublicId: uploaded.imagePublicId || '',
+            caption: '',
+          },
+        ].slice(0, 6),
+      }));
+    } catch (err) {
+      handleApiError(err, 'Cloudinary gallery upload failed');
+    } finally {
+      setUploadingGallery(false);
+    }
+  };
+
+  const handleAddGalleryUrlRow = () => {
+    if (projectForm.gallery.length >= 6) {
+      setPanelError('Gallery cannot exceed 6 images.');
+      return;
+    }
+    setProjectForm((prev) => ({
+      ...prev,
+      gallery: [...prev.gallery, { imageUrl: '', imagePublicId: '', caption: '' }],
+    }));
+  };
+
+  const handleGalleryChange = (idx, field, value) => {
+    setProjectForm((prev) => ({
+      ...prev,
+      gallery: prev.gallery.map((item, i) => {
+        if (i !== idx) return item;
+        if (field === 'imageUrl') {
+          return {
+            ...item,
+            imageUrl: value,
+            imagePublicId: value ? item.imagePublicId : '',
+          };
+        }
+        return { ...item, [field]: value };
+      }),
+    }));
+  };
+
+  const handleRemoveGalleryItem = (idx) => {
+    setProjectForm((prev) => ({
+      ...prev,
+      gallery: prev.gallery.filter((_, i) => i !== idx),
+    }));
+  };
+
   const handleSaveProject = async (e) => {
     e.preventDefault();
     setSavingProject(true);
     setPanelError('');
+    setPanelNotice('');
     try {
       const payload = {
         ...projectForm,
         order: Number(projectForm.order) || 0,
+        highlights: projectForm.highlights
+          .split(/\r?\n/)
+          .map((item) => item.trim())
+          .filter(Boolean)
+          .slice(0, 8),
         techStack: projectForm.techStack
           .split(',')
           .map((item) => item.trim())
-          .filter(Boolean),
+          .filter(Boolean)
+          .slice(0, 12),
+        gallery: projectForm.gallery
+          .filter((item) => item?.imageUrl?.trim())
+          .slice(0, 6)
+          .map((item) => ({
+            imageUrl: item.imageUrl.trim(),
+            imagePublicId: item.imagePublicId || '',
+            caption: (item.caption || '').trim(),
+          })),
       };
       if (editingId) {
         const res = await api.projects.update(editingId, payload);
@@ -127,9 +234,11 @@ export default function AdminPage() {
           prev.map((item) => (item._id === editingId ? res.project : item))
         );
         setEditingId(null);
+        setPanelNotice(`Updated "${res.project.title}" and its detail page.`);
       } else {
         const res = await api.projects.create(payload);
         setProjects((prev) => [res.project, ...prev]);
+        setPanelNotice(`Created "${res.project.title}" — ready at /projects/${res.project.slug}.`);
       }
       setProjectForm(EMPTY_PROJECT);
     } catch (err) {
@@ -142,27 +251,46 @@ export default function AdminPage() {
   const handleStartEdit = (project) => {
     setEditingId(project._id);
     setPanelError('');
+    setPanelNotice('');
     setProjectForm({
       title: project.title || '',
+      slug: project.slug || '',
+      category: project.category || '',
+      role: project.role || '',
+      client: project.client || '',
+      year: project.year || '',
       summary: project.summary || '',
       description: project.description || '',
+      challenge: project.challenge || '',
+      solution: project.solution || '',
+      highlights: Array.isArray(project.highlights) ? project.highlights.join('\n') : '',
       techStack: Array.isArray(project.techStack) ? project.techStack.join(', ') : '',
       imageUrl: project.imageUrl || '',
       imagePublicId: project.imagePublicId || '',
+      gallery: Array.isArray(project.gallery)
+        ? project.gallery.map((g) => ({
+            imageUrl: g?.imageUrl || '',
+            imagePublicId: g?.imagePublicId || '',
+            caption: g?.caption || '',
+          }))
+        : [],
       liveUrl: project.liveUrl || '',
       repoUrl: project.repoUrl || '',
       order: Number.isFinite(project.order) ? project.order : 0,
       featured: Boolean(project.featured),
     });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleCancelEdit = () => {
     setEditingId(null);
     setProjectForm(EMPTY_PROJECT);
+    setPanelNotice('');
   };
 
   const handleDeleteProject = async (id) => {
     setPanelError('');
+    setPanelNotice('');
     try {
       await api.projects.remove(id);
       setProjects((prev) => prev.filter((item) => item._id !== id));
@@ -263,6 +391,8 @@ export default function AdminPage() {
     );
   }
 
+  const computedSlug = previewSlug(projectForm.slug || projectForm.title);
+
   return (
     <main className="mx-auto max-w-[1440px] px-6 pb-20 pt-28 sm:px-10 md:px-12">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#3E3A38] pb-6">
@@ -291,17 +421,22 @@ export default function AdminPage() {
           {panelError}
         </p>
       )}
+      {panelNotice && (
+        <p className="mt-6 rounded-lg border border-[#DC6C57]/40 bg-[#DC6C57]/10 px-4 py-3 text-xs text-[#F2EFE9]">
+          {panelNotice}
+        </p>
+      )}
 
       {user.role !== 'admin' ? (
         <p className="mt-8 rounded-xl border border-[#3E3A38] bg-[#191A1D] p-6 text-sm text-[#B8B3AD]">
           Signed in with standard user role. Admin role is required to manage projects and inbox.
         </p>
       ) : (
-        <div className="mt-10 grid gap-10 lg:grid-cols-2">
-          <section className="space-y-6">
+        <div className="mt-10 grid gap-10 lg:grid-cols-12">
+          <section className="space-y-6 lg:col-span-7">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-lg font-bold text-[#F2EFE9]">
-                {editingId ? 'Edit Project' : 'Add Project'}
+                {editingId ? 'Edit Project & Case Study' : 'Add Project & Case Study'}
               </h2>
               {editingId && (
                 <button
@@ -316,47 +451,73 @@ export default function AdminPage() {
 
             <form
               onSubmit={handleSaveProject}
-              className="space-y-4 rounded-2xl border border-[#3E3A38] bg-[#191A1D] p-6"
+              className="space-y-5 rounded-2xl border border-[#3E3A38] bg-[#191A1D] p-6"
             >
-              <input
-                type="text"
-                required
-                value={projectForm.title}
-                onChange={(e) => setProjectForm((p) => ({ ...p, title: e.target.value }))}
-                placeholder="Project Title"
-                className={INPUT_CLASS}
-              />
-              <textarea
-                rows={2}
-                required
-                value={projectForm.summary}
-                onChange={(e) => setProjectForm((p) => ({ ...p, summary: e.target.value }))}
-                placeholder="Short summary (shown on project card)"
-                className={INPUT_CLASS}
-              />
-              <textarea
-                rows={3}
-                value={projectForm.description}
-                onChange={(e) => setProjectForm((p) => ({ ...p, description: e.target.value }))}
-                placeholder="Detailed description (shown in Learn More modal, optional)"
-                className={INPUT_CLASS}
-              />
-              <input
-                type="text"
-                value={projectForm.techStack}
-                onChange={(e) => setProjectForm((p) => ({ ...p, techStack: e.target.value }))}
-                placeholder="Tech stack (comma-separated, e.g. React, GSAP, Node.js)"
-                className={INPUT_CLASS}
-              />
+              {/* Core Card Fields */}
+              <div className="space-y-3.5">
+                <p className="font-mono text-[10px] tracking-[0.16em] text-[#DC6C57] uppercase">
+                  01 // Card &amp; Core Info
+                </p>
 
-              {/* Cloudinary Image Upload + HTTPS URL */}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className={LABEL_CLASS}>Title *</label>
+                    <input
+                      type="text"
+                      required
+                      value={projectForm.title}
+                      onChange={(e) => setProjectForm((p) => ({ ...p, title: e.target.value }))}
+                      placeholder="Project Title"
+                      className={`mt-1.5 ${INPUT_CLASS}`}
+                    />
+                  </div>
+                  <div>
+                    <label className={LABEL_CLASS}>
+                      Slug {computedSlug ? `(/projects/${computedSlug})` : '(auto)'}
+                    </label>
+                    <input
+                      type="text"
+                      value={projectForm.slug}
+                      onChange={(e) => setProjectForm((p) => ({ ...p, slug: e.target.value }))}
+                      placeholder="custom-url-slug (optional)"
+                      className={`mt-1.5 ${INPUT_CLASS}`}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className={LABEL_CLASS}>Card Summary *</label>
+                  <textarea
+                    rows={2}
+                    required
+                    maxLength={280}
+                    value={projectForm.summary}
+                    onChange={(e) => setProjectForm((p) => ({ ...p, summary: e.target.value }))}
+                    placeholder="Short summary (shown on project card & detail hero)"
+                    className={`mt-1.5 ${INPUT_CLASS}`}
+                  />
+                </div>
+
+                <div>
+                  <label className={LABEL_CLASS}>Tech Stack (comma-separated, max 12)</label>
+                  <input
+                    type="text"
+                    value={projectForm.techStack}
+                    onChange={(e) => setProjectForm((p) => ({ ...p, techStack: e.target.value }))}
+                    placeholder="React, GSAP, Node.js, MongoDB"
+                    className={`mt-1.5 ${INPUT_CLASS}`}
+                  />
+                </div>
+              </div>
+
+              {/* Cover Media */}
               <div className="space-y-2.5 rounded-xl border border-[#3E3A38] bg-[#141517] p-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono text-[10px] tracking-[0.14em] text-[#B8B3AD] uppercase">
-                    Project Preview Media (Cloudinary &middot; Max 5 MB)
+                    Cover Preview Media (Cloudinary &middot; Max 5 MB)
                   </span>
                   <label className="cursor-pointer rounded-md border border-[#DC6C57]/60 bg-[#DC6C57]/15 px-3 py-1 font-mono text-[10px] tracking-[0.12em] text-[#F2EFE9] uppercase transition-colors hover:bg-[#DC6C57]/25">
-                    {uploadingImage ? 'Uploading...' : 'Upload to Cloudinary'}
+                    {uploadingImage ? 'Uploading...' : 'Upload Cover'}
                     <input
                       type="file"
                       accept="image/png,image/jpeg,image/webp,image/avif"
@@ -407,23 +568,211 @@ export default function AdminPage() {
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <input
-                  type="url"
-                  value={projectForm.liveUrl}
-                  onChange={(e) => setProjectForm((p) => ({ ...p, liveUrl: e.target.value }))}
-                  placeholder="Live URL (optional)"
-                  className={INPUT_CLASS}
-                />
-                <input
-                  type="url"
-                  value={projectForm.repoUrl}
-                  onChange={(e) => setProjectForm((p) => ({ ...p, repoUrl: e.target.value }))}
-                  placeholder="Source Code URL (optional)"
-                  className={INPUT_CLASS}
-                />
+                <div>
+                  <label className={LABEL_CLASS}>Live URL</label>
+                  <input
+                    type="url"
+                    value={projectForm.liveUrl}
+                    onChange={(e) => setProjectForm((p) => ({ ...p, liveUrl: e.target.value }))}
+                    placeholder="https://example.com (optional)"
+                    className={`mt-1.5 ${INPUT_CLASS}`}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>Source Code URL</label>
+                  <input
+                    type="url"
+                    value={projectForm.repoUrl}
+                    onChange={(e) => setProjectForm((p) => ({ ...p, repoUrl: e.target.value }))}
+                    placeholder="https://github.com/... (optional)"
+                    className={`mt-1.5 ${INPUT_CLASS}`}
+                  />
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-4">
+              {/* Detail Page Case Study Fields */}
+              <div className="space-y-4 border-t border-white/[0.08] pt-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-mono text-[10px] tracking-[0.16em] text-[#DC6C57] uppercase">
+                    02 // Project Detail Page Content
+                  </p>
+                  <span className="font-mono text-[9.5px] text-[#8E8983]">
+                    Shown when clicking &ldquo;Details&rdquo;
+                  </span>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <div>
+                    <label className={LABEL_CLASS}>Category</label>
+                    <input
+                      type="text"
+                      value={projectForm.category}
+                      onChange={(e) => setProjectForm((p) => ({ ...p, category: e.target.value }))}
+                      placeholder="Web Platform"
+                      className={`mt-1.5 ${INPUT_CLASS}`}
+                    />
+                  </div>
+                  <div>
+                    <label className={LABEL_CLASS}>Role</label>
+                    <input
+                      type="text"
+                      value={projectForm.role}
+                      onChange={(e) => setProjectForm((p) => ({ ...p, role: e.target.value }))}
+                      placeholder="Full-Stack Dev"
+                      className={`mt-1.5 ${INPUT_CLASS}`}
+                    />
+                  </div>
+                  <div>
+                    <label className={LABEL_CLASS}>Client</label>
+                    <input
+                      type="text"
+                      value={projectForm.client}
+                      onChange={(e) => setProjectForm((p) => ({ ...p, client: e.target.value }))}
+                      placeholder="Independent"
+                      className={`mt-1.5 ${INPUT_CLASS}`}
+                    />
+                  </div>
+                  <div>
+                    <label className={LABEL_CLASS}>Year</label>
+                    <input
+                      type="text"
+                      value={projectForm.year}
+                      onChange={(e) => setProjectForm((p) => ({ ...p, year: e.target.value }))}
+                      placeholder="2026"
+                      className={`mt-1.5 ${INPUT_CLASS}`}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className={LABEL_CLASS}>
+                    Overview Narrative (separate paragraphs with a blank line for scroll reveal)
+                  </label>
+                  <textarea
+                    rows={5}
+                    value={projectForm.description}
+                    onChange={(e) => setProjectForm((p) => ({ ...p, description: e.target.value }))}
+                    placeholder="Write the project story, goals, and product vision. Separate paragraphs with Enter for word-by-word scroll illumination..."
+                    className={`mt-1.5 ${INPUT_CLASS}`}
+                  />
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className={LABEL_CLASS}>The Challenge (optional)</label>
+                    <textarea
+                      rows={3}
+                      value={projectForm.challenge}
+                      onChange={(e) => setProjectForm((p) => ({ ...p, challenge: e.target.value }))}
+                      placeholder="Key constraints or technical problems solved..."
+                      className={`mt-1.5 ${INPUT_CLASS}`}
+                    />
+                  </div>
+                  <div>
+                    <label className={LABEL_CLASS}>Architecture &amp; Solution (optional)</label>
+                    <textarea
+                      rows={3}
+                      value={projectForm.solution}
+                      onChange={(e) => setProjectForm((p) => ({ ...p, solution: e.target.value }))}
+                      placeholder="How the architecture and motion were engineered..."
+                      className={`mt-1.5 ${INPUT_CLASS}`}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className={LABEL_CLASS}>
+                    Key Highlights &amp; Outcomes (one per line, max 8)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={projectForm.highlights}
+                    onChange={(e) => setProjectForm((p) => ({ ...p, highlights: e.target.value }))}
+                    placeholder={'60fps GSAP scroll choreography\nSub-100ms API caching\nCloudinary asset lifecycle cleanup'}
+                    className={`mt-1.5 ${INPUT_CLASS}`}
+                  />
+                </div>
+
+                {/* Detail Page Gallery Media */}
+                <div className="space-y-3 rounded-xl border border-[#3E3A38] bg-[#141517] p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] tracking-[0.14em] text-[#B8B3AD] uppercase">
+                      Detail Gallery Frames ({projectForm.gallery.length}/6)
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="cursor-pointer rounded-md border border-[#DC6C57]/60 bg-[#DC6C57]/15 px-3 py-1 font-mono text-[10px] tracking-[0.12em] text-[#F2EFE9] uppercase transition-colors hover:bg-[#DC6C57]/25">
+                        {uploadingGallery ? 'Uploading...' : 'Upload Frame'}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/avif"
+                          disabled={uploadingGallery || projectForm.gallery.length >= 6}
+                          onChange={handleGalleryUpload}
+                          className="sr-only"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        disabled={projectForm.gallery.length >= 6}
+                        onClick={handleAddGalleryUrlRow}
+                        className="cursor-pointer rounded-md border border-[#3E3A38] bg-[#191A1D] px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-[#B8B3AD] uppercase hover:border-[#F2EFE9] hover:text-[#F2EFE9] disabled:opacity-40"
+                      >
+                        + Add URL
+                      </button>
+                    </div>
+                  </div>
+
+                  {projectForm.gallery.length > 0 && (
+                    <div className="space-y-2.5">
+                      {projectForm.gallery.map((item, idx) => (
+                        <div
+                          key={idx}
+                          className="flex flex-col gap-2 rounded-lg border border-white/[0.08] bg-[#191A1D] p-2.5 sm:flex-row sm:items-center"
+                        >
+                          {item.imageUrl ? (
+                            <img
+                              src={item.imageUrl}
+                              alt={`Gallery ${idx + 1}`}
+                              className="h-12 w-16 shrink-0 rounded object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-12 w-16 shrink-0 items-center justify-center rounded border border-dashed border-[#3E3A38] font-mono text-[9px] text-[#8E8983]">
+                              #{idx + 1}
+                            </div>
+                          )}
+
+                          <div className="grid flex-1 gap-2 sm:grid-cols-2">
+                            <input
+                              type="url"
+                              value={item.imageUrl}
+                              onChange={(e) => handleGalleryChange(idx, 'imageUrl', e.target.value)}
+                              placeholder="https://res.cloudinary.com/..."
+                              className={INPUT_CLASS}
+                            />
+                            <input
+                              type="text"
+                              maxLength={160}
+                              value={item.caption}
+                              onChange={(e) => handleGalleryChange(idx, 'caption', e.target.value)}
+                              placeholder="Frame caption (optional)"
+                              className={INPUT_CLASS}
+                            />
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveGalleryItem(idx)}
+                            className="shrink-0 cursor-pointer self-end font-mono text-[10px] tracking-[0.12em] text-rose-400 uppercase hover:text-rose-300 sm:self-center"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-4">
                 <label className="flex cursor-pointer items-center gap-2 text-xs text-[#F2EFE9]">
                   <input
                     type="checkbox"
@@ -447,7 +796,7 @@ export default function AdminPage() {
 
               <button
                 type="submit"
-                disabled={savingProject || uploadingImage}
+                disabled={savingProject || uploadingImage || uploadingGallery}
                 className="cursor-pointer rounded-lg bg-[#DC6C57] px-5 py-2.5 font-mono text-[11px] font-medium tracking-[0.14em] text-[#141517] uppercase transition-opacity hover:opacity-90 disabled:opacity-60"
               >
                 {savingProject
@@ -457,18 +806,20 @@ export default function AdminPage() {
                     : 'Create Project'}
               </button>
             </form>
+          </section>
 
+          <section className="space-y-10 lg:col-span-5">
             <div className="space-y-3">
-              <h3 className="font-mono text-xs tracking-[0.14em] text-[#A6A19B] uppercase">
+              <h2 className="font-display text-lg font-bold text-[#F2EFE9]">
                 Archived Projects ({projects.length})
-              </h3>
+              </h2>
               {projects.map((project) => (
                 <div
                   key={project._id}
                   className="flex items-start justify-between gap-4 rounded-xl border border-[#3E3A38] bg-[#191A1D] p-4"
                 >
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <p className="truncate text-sm font-medium text-[#F2EFE9]">{project.title}</p>
                       {project.featured && (
                         <span className="rounded border border-[#DC6C57]/50 px-1.5 py-0.5 font-mono text-[8.5px] tracking-[0.12em] text-[#DC6C57] uppercase">
@@ -476,79 +827,90 @@ export default function AdminPage() {
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-xs text-[#B8B3AD]">{project.summary}</p>
+                    <p className="mt-1 line-clamp-2 text-xs text-[#B8B3AD]">{project.summary}</p>
+                    <p className="mt-1.5 font-mono text-[9.5px] text-[#8E8983]">
+                      /projects/{project.slug}
+                    </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-3 font-mono text-[10.5px] uppercase">
-                    <button
-                      type="button"
-                      onClick={() => handleStartEdit(project)}
-                      className="cursor-pointer text-[#F2EFE9] transition-colors hover:text-[#DC6C57]"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteProject(project._id)}
-                      className="cursor-pointer text-rose-400 transition-colors hover:text-rose-300"
-                    >
-                      Delete
-                    </button>
+                  <div className="flex shrink-0 flex-col items-end gap-2 font-mono text-[10.5px] uppercase">
+                    <div className="flex items-center gap-3">
+                      <Link
+                        to={`/projects/${project.slug}`}
+                        className="text-[#DC6C57] transition-colors hover:text-[#F2EFE9]"
+                      >
+                        Detail &nearr;
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleStartEdit(project)}
+                        className="cursor-pointer text-[#F2EFE9] transition-colors hover:text-[#DC6C57]"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteProject(project._id)}
+                        className="cursor-pointer text-rose-400 transition-colors hover:text-rose-300"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
-          </section>
 
-          <section className="space-y-4">
-            <h2 className="font-display text-lg font-bold text-[#F2EFE9]">
-              Contact Inbox ({messages.length})
-            </h2>
-            {messages.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[#3E3A38] p-6 text-xs text-[#A6A19B]">
-                No inquiries submitted yet.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {messages.map((msg) => (
-                  <article
-                    key={msg._id}
-                    className={`rounded-xl border p-4 ${
-                      msg.isRead
-                        ? 'border-[#3E3A38] bg-[#191A1D]'
-                        : 'border-[#DC6C57]/55 bg-[#1D1E22]'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-medium text-[#F2EFE9]">
-                          {msg.subject || 'Portfolio Inquiry'}
-                        </p>
-                        <p className="text-xs text-[#A6A19B]">
-                          {msg.name} &lt;{msg.email}&gt;
-                        </p>
+            <div className="space-y-4">
+              <h2 className="font-display text-lg font-bold text-[#F2EFE9]">
+                Contact Inbox ({messages.length})
+              </h2>
+              {messages.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-[#3E3A38] p-6 text-xs text-[#A6A19B]">
+                  No inquiries submitted yet.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {messages.map((msg) => (
+                    <article
+                      key={msg._id}
+                      className={`rounded-xl border p-4 ${
+                        msg.isRead
+                          ? 'border-[#3E3A38] bg-[#191A1D]'
+                          : 'border-[#DC6C57]/55 bg-[#1D1E22]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-medium text-[#F2EFE9]">
+                            {msg.subject || 'Portfolio Inquiry'}
+                          </p>
+                          <p className="text-xs text-[#A6A19B]">
+                            {msg.name} &lt;{msg.email}&gt;
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3 font-mono text-[10.5px] uppercase">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleRead(msg)}
+                            className="cursor-pointer text-[#F2EFE9] underline decoration-[#DC6C57] underline-offset-4 hover:text-[#DC6C57]"
+                          >
+                            {msg.isRead ? 'Mark Unread' : 'Mark Read'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteMessage(msg._id)}
+                            className="cursor-pointer text-rose-400 hover:text-rose-300"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-3 font-mono text-[10.5px] uppercase">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleRead(msg)}
-                          className="cursor-pointer text-[#F2EFE9] underline decoration-[#DC6C57] underline-offset-4 hover:text-[#DC6C57]"
-                        >
-                          {msg.isRead ? 'Mark Unread' : 'Mark Read'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteMessage(msg._id)}
-                          className="cursor-pointer text-rose-400 hover:text-rose-300"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-                    <p className="mt-3 text-xs leading-relaxed text-[#B8B3AD]">{msg.message}</p>
-                  </article>
-                ))}
-              </div>
-            )}
+                      <p className="mt-3 text-xs leading-relaxed text-[#B8B3AD]">{msg.message}</p>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
           </section>
         </div>
       )}

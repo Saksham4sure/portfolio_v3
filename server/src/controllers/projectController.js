@@ -1,30 +1,109 @@
 import { AppError } from '../middleware/errorHandler.js';
 import { sanitizeUrlField } from '../middleware/sanitize.js';
-import { Project } from '../models/Project.js';
+import { Project, toSlug } from '../models/Project.js';
 import {
   deleteCloudinaryAsset,
   isOwnedCloudinaryId,
   uploadProjectImageBuffer,
 } from '../utils/cloudinary.js';
 
+function normalizeStringField(value, label, maxLen) {
+  if (typeof value !== 'string') throw new AppError(`${label} must be text`, 400);
+  return value.trim().slice(0, maxLen);
+}
+
+function normalizeHighlights(raw) {
+  const list = Array.isArray(raw)
+    ? raw
+    : typeof raw === 'string'
+      ? raw.split(/\r?\n/)
+      : [];
+  return list
+    .filter((item) => typeof item === 'string')
+    .map((item) => item.trim().slice(0, 160))
+    .filter(Boolean)
+    .slice(0, 8);
+}
+
+function normalizeGallery(raw) {
+  if (!Array.isArray(raw)) {
+    throw new AppError('Gallery must be a list of media items', 400);
+  }
+  const items = [];
+  for (const entry of raw.slice(0, 6)) {
+    if (!entry || typeof entry !== 'object') continue;
+    const imageUrl = sanitizeUrlField(entry.imageUrl ?? '', 'Gallery image URL');
+    if (!imageUrl) continue;
+
+    let imagePublicId = '';
+    if (entry.imagePublicId !== undefined && entry.imagePublicId !== null) {
+      if (typeof entry.imagePublicId !== 'string') {
+        throw new AppError('Invalid gallery image asset ID', 400);
+      }
+      const cleanId = entry.imagePublicId.trim();
+      if (cleanId && !isOwnedCloudinaryId(cleanId)) {
+        throw new AppError('Gallery image asset ID must belong to the configured Cloudinary folder', 400);
+      }
+      imagePublicId = cleanId;
+    }
+
+    const caption =
+      entry.caption !== undefined && entry.caption !== null
+        ? normalizeStringField(entry.caption, 'Gallery caption', 160)
+        : '';
+
+    items.push({ imageUrl, imagePublicId, caption });
+  }
+  return items;
+}
+
+function collectCloudinaryIds(doc) {
+  const ids = new Set();
+  if (doc?.imagePublicId) ids.add(doc.imagePublicId);
+  if (Array.isArray(doc?.gallery)) {
+    for (const item of doc.gallery) {
+      if (item?.imagePublicId) ids.add(item.imagePublicId);
+    }
+  }
+  return ids;
+}
+
 function normalizeProjectPayload(source = {}) {
   const payload = {};
 
   if (source.title !== undefined) {
-    if (typeof source.title !== 'string') throw new AppError('Title must be text', 400);
-    payload.title = source.title.trim();
+    payload.title = normalizeStringField(source.title, 'Title', 120);
   }
   if (source.slug !== undefined) {
     if (typeof source.slug !== 'string') throw new AppError('Slug must be text', 400);
-    payload.slug = source.slug.trim();
+    payload.slug = toSlug(source.slug);
+  }
+  if (source.category !== undefined) {
+    payload.category = normalizeStringField(source.category, 'Category', 60);
+  }
+  if (source.role !== undefined) {
+    payload.role = normalizeStringField(source.role, 'Role', 100);
+  }
+  if (source.client !== undefined) {
+    payload.client = normalizeStringField(source.client, 'Client', 100);
+  }
+  if (source.year !== undefined) {
+    payload.year = normalizeStringField(source.year, 'Year', 20);
   }
   if (source.summary !== undefined) {
-    if (typeof source.summary !== 'string') throw new AppError('Summary must be text', 400);
-    payload.summary = source.summary.trim();
+    payload.summary = normalizeStringField(source.summary, 'Summary', 280);
   }
   if (source.description !== undefined) {
-    if (typeof source.description !== 'string') throw new AppError('Description must be text', 400);
-    payload.description = source.description.trim();
+    payload.description = normalizeStringField(source.description, 'Description', 10000);
+  }
+  if (source.challenge !== undefined) {
+    payload.challenge = normalizeStringField(source.challenge, 'Challenge', 5000);
+  }
+  if (source.solution !== undefined) {
+    payload.solution = normalizeStringField(source.solution, 'Solution', 5000);
+  }
+  if (source.highlights !== undefined) {
+    payload.highlights = normalizeHighlights(source.highlights);
   }
   if (source.techStack !== undefined) {
     const rawList = Array.isArray(source.techStack)
@@ -59,6 +138,9 @@ function normalizeProjectPayload(source = {}) {
   }
   if (payload.imageUrl === '') {
     payload.imagePublicId = '';
+  }
+  if (source.gallery !== undefined) {
+    payload.gallery = normalizeGallery(source.gallery);
   }
   if (source.featured !== undefined) {
     payload.featured = Boolean(source.featured);
@@ -100,9 +182,28 @@ export async function getProjectBySlug(req, res) {
     throw new AppError('Project not found', 404);
   }
 
+  const ordered = await Project.find(
+    {},
+    { title: 1, slug: 1, category: 1, summary: 1, imageUrl: 1, techStack: 1, featured: 1 }
+  )
+    .sort({ featured: -1, order: 1, createdAt: -1 })
+    .lean();
+
+  const currentIdx = ordered.findIndex((item) => item.slug === project.slug);
+  let prevProject = null;
+  let nextProject = null;
+
+  if (ordered.length > 1 && currentIdx !== -1) {
+    prevProject = ordered[(currentIdx - 1 + ordered.length) % ordered.length];
+    nextProject = ordered[(currentIdx + 1) % ordered.length];
+  }
+
+  res.set('Cache-Control', 'no-cache');
   res.json({
     success: true,
     project,
+    prevProject,
+    nextProject,
   });
 }
 
@@ -119,7 +220,11 @@ export async function uploadProjectImage(req, res) {
 }
 
 export async function createProject(req, res) {
-  const project = await Project.create(normalizeProjectPayload(req.body));
+  const payload = normalizeProjectPayload(req.body);
+  if (!payload.slug) {
+    delete payload.slug;
+  }
+  const project = await Project.create(payload);
   res.status(201).json({
     success: true,
     project,
@@ -133,15 +238,22 @@ export async function updateProject(req, res) {
   }
 
   const payload = normalizeProjectPayload(req.body);
-  const oldPublicId = existing.imagePublicId;
+  if (payload.slug !== undefined && !payload.slug) {
+    payload.slug = toSlug(payload.title || existing.title) || existing.slug;
+  }
+
+  const oldIds = collectCloudinaryIds(existing);
 
   const project = await Project.findByIdAndUpdate(req.params.id, payload, {
     returnDocument: 'after',
     runValidators: true,
   });
 
-  if (oldPublicId && payload.imagePublicId !== undefined && payload.imagePublicId !== oldPublicId) {
-    await deleteCloudinaryAsset(oldPublicId);
+  const newIds = collectCloudinaryIds(project);
+  for (const oldId of oldIds) {
+    if (!newIds.has(oldId)) {
+      await deleteCloudinaryAsset(oldId);
+    }
   }
 
   res.json({
@@ -156,8 +268,8 @@ export async function deleteProject(req, res) {
     throw new AppError('Project not found', 404);
   }
 
-  if (project.imagePublicId) {
-    await deleteCloudinaryAsset(project.imagePublicId);
+  for (const publicId of collectCloudinaryIds(project)) {
+    await deleteCloudinaryAsset(publicId);
   }
 
   res.json({

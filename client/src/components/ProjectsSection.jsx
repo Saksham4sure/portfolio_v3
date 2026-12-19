@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useLenis } from '../context/LenisContext.jsx';
 import { api } from '../lib/api.js';
 import { applyCardTilt } from '../lib/cardTilt.js';
@@ -9,6 +9,14 @@ import TechFrame from './TechFrame.jsx';
 
 const BAR_HEIGHTS = [32, 46, 38, 56, 48, 68, 84, 62, 74, 92];
 const HEADLINE_WORDS = ['A', 'RECORD', 'OF', 'THINGS', 'BUILT.'];
+
+function toSlugFallback(value) {
+  return String(value || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
 
 function safeExternalUrl(raw) {
   if (!raw || typeof raw !== 'string') return null;
@@ -190,7 +198,7 @@ const ProjectCard = memo(function ProjectCard({
   isDimmed,
   onHoverChange,
   onViewLive,
-  onLearnMore,
+  onViewDetails,
 }) {
   const wrapRef = useRef(null);
   const stageRef = useRef(null);
@@ -253,9 +261,9 @@ const ProjectCard = memo(function ProjectCard({
   }, [idx, onHoverChange, resetCard]);
 
   const indexNum = String(idx + 1).padStart(2, '0');
-  const categoryLabel = project.featured
-    ? 'Featured Work'
-    : project.techStack?.[0] || 'Case Study';
+  const categoryLabel =
+    project.category ||
+    (project.featured ? 'Featured Work' : project.techStack?.[0] || 'Case Study');
 
   return (
     <div ref={cardRef} data-proj-card className="gsap-pre-hide shrink-0">
@@ -371,11 +379,11 @@ const ProjectCard = memo(function ProjectCard({
                     textClassName="text-[11.5px] font-normal"
                   />
                   <DirectionalFlipButton
-                    label="Learn More"
+                    label="Details"
                     showArrow
                     variant="light"
-                    onClick={() => onLearnMore(project)}
-                    ariaLabel={`Learn more about ${project.title}`}
+                    onClick={() => onViewDetails(project)}
+                    ariaLabel={`View details for ${project.title}`}
                     className="h-[34px] px-3.5"
                     textClassName="text-[11.5px] font-medium"
                   />
@@ -467,13 +475,13 @@ export default function ProjectsSection() {
   const cardMetricsRef = useRef([]);
   const stageWidthRef = useRef(0);
 
+  const navigate = useNavigate();
   const { scrollTo } = useLenis();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
   const [hoveredCardIdx, setHoveredCardIdx] = useState(null);
-  const [selectedProject, setSelectedProject] = useState(null);
 
   const handleCardHoverChange = useCallback((idx, focused) => {
     setHoveredCardIdx((prev) => {
@@ -500,15 +508,6 @@ export default function ProjectsSection() {
       active = false;
     };
   }, []);
-
-  useEffect(() => {
-    if (!selectedProject) return undefined;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setSelectedProject(null);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedProject]);
 
   useGSAP(
     () => {
@@ -864,17 +863,31 @@ export default function ProjectsSection() {
     scrollTo(targetScroll, { offset: 0 });
   };
 
-  const handleViewLive = useCallback((project) => {
-    const liveHref = safeExternalUrl(project.liveUrl);
-    const repoHref = safeExternalUrl(project.repoUrl);
-    if (liveHref) {
-      window.open(liveHref, '_blank', 'noopener,noreferrer');
-    } else if (repoHref) {
-      window.open(repoHref, '_blank', 'noopener,noreferrer');
-    } else {
-      setSelectedProject(project);
-    }
-  }, []);
+  const handleViewDetails = useCallback(
+    (project) => {
+      const targetSlug = project.slug || toSlugFallback(project.title);
+      if (!targetSlug) return;
+      navigate(`/projects/${encodeURIComponent(targetSlug)}`, {
+        state: { project },
+      });
+    },
+    [navigate]
+  );
+
+  const handleViewLive = useCallback(
+    (project) => {
+      const liveHref = safeExternalUrl(project.liveUrl);
+      const repoHref = safeExternalUrl(project.repoUrl);
+      if (liveHref) {
+        window.open(liveHref, '_blank', 'noopener,noreferrer');
+      } else if (repoHref) {
+        window.open(repoHref, '_blank', 'noopener,noreferrer');
+      } else {
+        handleViewDetails(project);
+      }
+    },
+    [handleViewDetails]
+  );
 
   if (loading || error || projects.length === 0) {
     return (
@@ -1061,7 +1074,7 @@ export default function ProjectsSection() {
                   isDimmed={hoveredCardIdx !== null && hoveredCardIdx !== idx}
                   onHoverChange={handleCardHoverChange}
                   onViewLive={handleViewLive}
-                  onLearnMore={setSelectedProject}
+                  onViewDetails={handleViewDetails}
                 />
               ))}
             </div>
@@ -1108,97 +1121,6 @@ export default function ProjectsSection() {
           </div>
         </div>
       </section>
-
-      {/* Case Study Modal opened by "Learn More" */}
-      {selectedProject && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={selectedProject.title}
-          onClick={() => setSelectedProject(null)}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm sm:p-6"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-2xl rounded-2xl border border-[#3E3A38] bg-[#18191B] p-6 shadow-[0_32px_90px_rgba(0,0,0,0.85)] sm:p-8"
-          >
-            <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
-              <div>
-                <p className="font-mono text-[10px] tracking-[0.16em] text-[#DC6C57] uppercase">
-                  {selectedProject.featured ? 'Featured Case Study' : 'Project Case Study'}
-                </p>
-                <h3 className="font-display mt-1 text-2xl font-bold tracking-tight text-[#F2EFE9]">
-                  {selectedProject.title}
-                </h3>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedProject(null)}
-                aria-label="Close modal"
-                className="cursor-pointer rounded-lg border border-[#3E3A38] px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] text-[#B8B3AD] uppercase transition-colors hover:border-[#F2EFE9] hover:text-[#F2EFE9]"
-              >
-                ESC
-              </button>
-            </div>
-
-            <p className="mt-5 text-sm leading-relaxed text-[#F2EFE9]">
-              {selectedProject.summary}
-            </p>
-
-            {selectedProject.description && (
-              <p className="mt-3 text-sm leading-relaxed text-[#B8B3AD]">
-                {selectedProject.description}
-              </p>
-            )}
-
-            {selectedProject.techStack?.length > 0 && (
-              <div className="mt-6">
-                <p className="font-mono text-[10px] tracking-[0.15em] text-[#A6A19B] uppercase">
-                  Technologies
-                </p>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {selectedProject.techStack.map((tech) => (
-                    <span
-                      key={tech}
-                      className="rounded border border-[#3E3A38] bg-[#141517] px-2.5 py-1 font-mono text-[10px] text-[#F0EDE8]"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-white/[0.08] pt-5">
-              {safeExternalUrl(selectedProject.liveUrl) && (
-                <DirectionalFlipButton
-                  label="View Live"
-                  showArrow
-                  variant="light"
-                  onClick={() =>
-                    window.open(safeExternalUrl(selectedProject.liveUrl), '_blank', 'noopener,noreferrer')
-                  }
-                  className="h-[34px] px-4"
-                  textClassName="text-[11.5px] font-medium"
-                />
-              )}
-              {safeExternalUrl(selectedProject.repoUrl) && (
-                <DirectionalFlipButton
-                  label="Source Code"
-                  showArrow
-                  variant="dark"
-                  onClick={() =>
-                    window.open(safeExternalUrl(selectedProject.repoUrl), '_blank', 'noopener,noreferrer')
-                  }
-                  className="h-[34px] px-4"
-                  textClassName="text-[11.5px] font-normal"
-                />
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 }

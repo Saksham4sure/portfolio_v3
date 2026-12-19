@@ -9,6 +9,7 @@ import { LenisProvider } from './context/LenisContext.jsx';
 import HomePage from './pages/HomePage.jsx';
 
 const AdminPage = lazy(() => import('./pages/AdminPage.jsx'));
+const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage.jsx'));
 
 export default function App() {
   const location = useLocation();
@@ -39,6 +40,20 @@ export default function App() {
           <div className="flex-1">
             <Routes>
               <Route path="/" element={<HomePage ready={heroReady} bgReady={bgReady} />} />
+              <Route
+                path="/projects/:slug"
+                element={
+                  <Suspense
+                    fallback={
+                      <main className="mx-auto min-h-[75vh] max-w-[1440px] px-6 pb-20 pt-28 font-mono text-xs tracking-[0.14em] text-[#B8B3AD] uppercase sm:px-10 md:px-12">
+                        Loading case study...
+                      </main>
+                    }
+                  >
+                    <ProjectDetailPage />
+                  </Suspense>
+                }
+              />
               <Route
                 path="/admin"
                 element={

@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { isSafeHttpUrl } from '../middleware/sanitize.js';
 
-function toSlug(value) {
+export function toSlug(value) {
   return String(value || '')
     .toLowerCase()
     .trim()
@@ -13,6 +13,31 @@ const urlValidator = {
   validator: (value) => isSafeHttpUrl(value),
   message: 'URL must use http:// or https://',
 };
+
+const galleryItemSchema = new mongoose.Schema(
+  {
+    imageUrl: {
+      type: String,
+      required: [true, 'Gallery image URL is required'],
+      trim: true,
+      maxlength: [800, 'Gallery image URL cannot exceed 800 characters'],
+      validate: urlValidator,
+    },
+    imagePublicId: {
+      type: String,
+      trim: true,
+      maxlength: [240, 'Invalid gallery image identifier'],
+      default: '',
+    },
+    caption: {
+      type: String,
+      trim: true,
+      maxlength: [160, 'Gallery caption cannot exceed 160 characters'],
+      default: '',
+    },
+  },
+  { _id: false }
+);
 
 const projectSchema = new mongoose.Schema(
   {
@@ -29,6 +54,30 @@ const projectSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
+    category: {
+      type: String,
+      trim: true,
+      maxlength: [60, 'Category cannot exceed 60 characters'],
+      default: '',
+    },
+    role: {
+      type: String,
+      trim: true,
+      maxlength: [100, 'Role cannot exceed 100 characters'],
+      default: '',
+    },
+    client: {
+      type: String,
+      trim: true,
+      maxlength: [100, 'Client cannot exceed 100 characters'],
+      default: '',
+    },
+    year: {
+      type: String,
+      trim: true,
+      maxlength: [20, 'Year cannot exceed 20 characters'],
+      default: '',
+    },
     summary: {
       type: String,
       required: [true, 'Project summary is required'],
@@ -38,8 +87,28 @@ const projectSchema = new mongoose.Schema(
     description: {
       type: String,
       trim: true,
-      maxlength: [5000, 'Description cannot exceed 5000 characters'],
+      maxlength: [10000, 'Description cannot exceed 10000 characters'],
       default: '',
+    },
+    challenge: {
+      type: String,
+      trim: true,
+      maxlength: [5000, 'Challenge section cannot exceed 5000 characters'],
+      default: '',
+    },
+    solution: {
+      type: String,
+      trim: true,
+      maxlength: [5000, 'Solution section cannot exceed 5000 characters'],
+      default: '',
+    },
+    highlights: {
+      type: [String],
+      default: [],
+      validate: {
+        validator: (arr) => Array.isArray(arr) && arr.length <= 8,
+        message: 'Highlights cannot exceed 8 items',
+      },
     },
     techStack: {
       type: [String],
@@ -76,6 +145,14 @@ const projectSchema = new mongoose.Schema(
       maxlength: [240, 'Invalid image identifier'],
       default: '',
     },
+    gallery: {
+      type: [galleryItemSchema],
+      default: [],
+      validate: {
+        validator: (arr) => Array.isArray(arr) && arr.length <= 6,
+        message: 'Gallery cannot exceed 6 images',
+      },
+    },
     featured: {
       type: Boolean,
       default: false,
@@ -103,6 +180,9 @@ projectSchema.pre('validate', function () {
     this.slug = toSlug(this.title);
   } else if (this.slug) {
     this.slug = toSlug(this.slug);
+  }
+  if (!this.slug) {
+    this.slug = `project-${Date.now().toString(36)}`;
   }
 });
 
