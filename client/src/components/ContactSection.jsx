@@ -308,7 +308,7 @@ export default function ContactSection() {
       <div
         ref={bgGlowRef}
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-16 -inset-y-24 z-0 bg-[radial-gradient(circle_at_78%_34%,rgba(220,108,87,0.10),transparent_48%),radial-gradient(circle_at_14%_72%,rgba(242,239,233,0.035),transparent_52%)] will-change-transform"
+        className="pointer-events-none absolute -inset-x-16 -inset-y-24 z-0 bg-[radial-gradient(circle_at_14%_72%,rgba(242,239,233,0.035),transparent_52%)] will-change-transform"
       />
 
       <div className="relative z-10 mx-auto max-w-[1440px]">
@@ -473,12 +473,12 @@ export default function ContactSection() {
                 className="gsap-pre-hide pointer-events-none absolute bottom-3 right-3 h-2.5 w-2.5 border-b border-r border-[#DC6C57]/75"
               />
 
-              {/* Pointer-tracking terracotta glow */}
+              {/* Pointer-tracking ambient glow */}
               <div
                 ref={formSpotRef}
                 aria-hidden="true"
                 style={{ opacity: 0 }}
-                className="pointer-events-none absolute left-0 top-0 z-0 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(220,108,87,0.14)_0%,rgba(242,239,233,0.03)_45%,transparent_72%)] transition-opacity duration-300 will-change-transform"
+                className="pointer-events-none absolute left-0 top-0 z-0 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(242,239,233,0.06)_0%,rgba(242,239,233,0.02)_45%,transparent_72%)] transition-opacity duration-300 will-change-transform"
               />
 
               <div data-contact-form-body className="gsap-pre-hide relative z-10 space-y-6">

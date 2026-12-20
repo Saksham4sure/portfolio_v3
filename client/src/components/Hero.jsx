@@ -305,7 +305,7 @@ export default function Hero({ ready = true, bgReady = true }) {
       ref={heroRef}
       className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-x-clip bg-[#141517] pb-3 pt-[50px] text-[#F2EFE9] sm:pb-4"
     >
-      {/* Subtle atmospheric film grain & warm ambient spotlight glow expanding from center */}
+      {/* Subtle atmospheric film grain & neutral ambient spotlight glow */}
       <div
         ref={bgLayerRef}
         aria-hidden="true"
@@ -313,7 +313,7 @@ export default function Hero({ ready = true, bgReady = true }) {
       >
         <div className="editorial-grain pointer-events-none absolute inset-0 opacity-[0.035]" />
         <div
-          className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_73%_34%,rgba(220,108,87,0.32),transparent_48%),radial-gradient(circle_at_24%_42%,rgba(242,239,233,0.065),transparent_52%)] transition-[transform,opacity] duration-700 ease-out ${
+          className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_24%_42%,rgba(242,239,233,0.065),transparent_52%)] transition-[transform,opacity] duration-700 ease-out ${
             isImageFocused ? 'scale-105 opacity-100' : 'scale-100 opacity-85'
           }`}
         />

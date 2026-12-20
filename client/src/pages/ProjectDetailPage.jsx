@@ -396,7 +396,7 @@ export default function ProjectDetailPage() {
       sheen: heroSheenRef.current,
       clientX: e.clientX,
       clientY: e.clientY,
-      sheenColor: 'rgba(220,108,87,0.18)',
+      sheenColor: 'rgba(242,239,233,0.09)',
       sheenRadius: 420,
       maxTilt: 0,
       innerOffset: 0,
@@ -912,7 +912,7 @@ export default function ProjectDetailPage() {
             WebkitMaskImage: 'radial-gradient(ellipse 85% 75% at 50% 25%, black 25%, transparent 100%)',
           }}
         />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_76%_16%,rgba(220,108,87,0.12),transparent_44%),radial-gradient(circle_at_18%_42%,rgba(242,239,233,0.04),transparent_48%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_42%,rgba(242,239,233,0.04),transparent_48%)]" />
       </div>
 
       {/* ACT I: Editorial Hero */}

@@ -256,7 +256,7 @@ export default function AboutSection() {
       {/* Subtle atmospheric gradient */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_18%_28%,rgba(220,108,87,0.08),transparent_46%),radial-gradient(circle_at_82%_76%,rgba(242,239,233,0.035),transparent_50%)]"
+        className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_82%_76%,rgba(242,239,233,0.035),transparent_50%)]"
       />
 
       <div className="relative z-10 mx-auto max-w-[1440px]">
@@ -325,7 +325,7 @@ export default function AboutSection() {
                 ref={spotlightRef}
                 aria-hidden="true"
                 style={{ opacity: 0 }}
-                className="pointer-events-none absolute left-0 top-0 z-0 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(220,108,87,0.12)_0%,rgba(242,239,233,0.035)_42%,transparent_72%)] transition-opacity duration-300 will-change-transform"
+                className="pointer-events-none absolute left-0 top-0 z-0 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(242,239,233,0.055)_0%,rgba(242,239,233,0.02)_42%,transparent_72%)] transition-opacity duration-300 will-change-transform"
               />
 
               {PARAGRAPHS.map((para, pIdx) => {

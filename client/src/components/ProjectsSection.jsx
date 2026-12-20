@@ -229,7 +229,7 @@ const ProjectCard = memo(function ProjectCard({
       sheen: sheenRef.current,
       clientX: e.clientX,
       clientY: e.clientY,
-      sheenColor: 'rgba(220,108,87,0.16)',
+      sheenColor: 'rgba(242,239,233,0.08)',
       sheenRadius: 340,
       maxTilt: 0,
       innerOffset: 0,
@@ -995,7 +995,7 @@ export default function ProjectsSection({ onProjectsLoaded }) {
           <div
             ref={bgGlowRef}
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-x-28 inset-y-0 z-0 bg-[radial-gradient(circle_at_72%_32%,rgba(220,108,87,0.11),transparent_48%),radial-gradient(circle_at_24%_70%,rgba(242,239,233,0.035),transparent_52%)] will-change-transform"
+            className="pointer-events-none absolute -inset-x-28 inset-y-0 z-0 bg-[radial-gradient(circle_at_24%_70%,rgba(242,239,233,0.035),transparent_52%)] will-change-transform"
           />
 
           {/* Section Header */}

@@ -1106,7 +1106,7 @@ export default function SkillsSection() {
         {/* Soft ambient radial illumination & subtle architectural hairlines behind the circular deck */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_50%_62%,rgba(220,108,87,0.14),transparent_60%),radial-gradient(circle_at_20%_25%,rgba(242,239,233,0.045),transparent_50%)]"
+          className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_20%_25%,rgba(242,239,233,0.045),transparent_50%)]"
         />
         <div
           aria-hidden="true"

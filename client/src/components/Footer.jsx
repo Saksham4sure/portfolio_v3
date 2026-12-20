@@ -459,11 +459,11 @@ export default function Footer() {
           }}
         />
 
-        {/* Pointer-tracking terracotta ambient glow */}
+        {/* Pointer-tracking ambient glow */}
         <div
           ref={spotRef}
           style={{ opacity: 0 }}
-          className="pointer-events-none absolute left-0 top-0 h-96 w-96 rounded-full bg-[radial-gradient(circle,rgba(220,108,87,0.16)_0%,rgba(220,108,87,0.05)_44%,transparent_72%)] transition-opacity duration-300 will-change-transform"
+          className="pointer-events-none absolute left-0 top-0 h-96 w-96 rounded-full bg-[radial-gradient(circle,rgba(242,239,233,0.06)_0%,rgba(242,239,233,0.02)_44%,transparent_72%)] transition-opacity duration-300 will-change-transform"
         />
       </div>
 
