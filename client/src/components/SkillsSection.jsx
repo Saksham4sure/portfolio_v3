@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLenis } from '../context/LenisContext.jsx';
 import { applyCardTilt, resetCardTilt } from '../lib/cardTilt.js';
+import { animateCursorFill } from '../lib/cursorFill.js';
 import { gsap, ScrollTrigger, useGSAP } from '../lib/gsap.js';
 import ScrollRevealWords from './ScrollRevealWords.jsx';
+import SkillDossier from './SkillDossier.jsx';
 import TechFrame from './TechFrame.jsx';
 
 const SKILL_CARDS = [
@@ -11,6 +14,11 @@ const SKILL_CARDS = [
     title: ['Git', ''],
     caption: ['BRANCHING WORKFLOW &', 'VERSION CONTROL'],
     badge: 'VCS // BRANCH',
+    role: 'Distributed Version Control',
+    summary:
+      'Tracks every code change, isolates feature branches cleanly, and keeps releases reversible.',
+    layer: 'Tooling',
+    focus: 'Branching & History',
     gradient: 'linear-gradient(152deg, #FF7B5E 0%, #F05032 52%, #F6C1AB 100%)',
     textColor: '#1B0D0A',
     subColor: 'rgba(27, 13, 10, 0.8)',
@@ -53,6 +61,11 @@ const SKILL_CARDS = [
     title: ['GSAP', ''],
     caption: ['TIMELINE PHYSICS &', 'SCROLL CHOREOGRAPHY'],
     badge: 'FX // MOTION',
+    role: 'Choreographed Web Motion',
+    summary:
+      'Drives 60fps timelines, scroll-linked triggers, and physics-eased interface transitions.',
+    layer: 'Animation',
+    focus: 'Timelines & Scroll',
     gradient: 'linear-gradient(154deg, #F4F8AE 0%, #C6E73D 54%, #88CE02 100%)',
     textColor: '#151B07',
     subColor: 'rgba(21, 27, 7, 0.78)',
@@ -97,6 +110,11 @@ const SKILL_CARDS = [
     title: ['Tailwind', 'CSS'],
     caption: ['UTILITY DESIGN', 'SYSTEMS AT SPEED'],
     badge: 'CSS // UTILITY',
+    role: 'Utility Design Systems',
+    summary:
+      'Shapes responsive interfaces and consistent visual tokens with zero unused CSS overhead.',
+    layer: 'Styling',
+    focus: 'Layout & Tokens',
     gradient: 'linear-gradient(155deg, #EDF9FF 0%, #BEEFFF 52%, #47C5F4 100%)',
     textColor: '#0C2330',
     subColor: 'rgba(12, 35, 48, 0.76)',
@@ -122,6 +140,11 @@ const SKILL_CARDS = [
     title: ['MongoDB', ''],
     caption: ['DOCUMENT SCHEMAS &', 'DATA AGGREGATION'],
     badge: 'DB // DOCUMENT',
+    role: 'Flexible Document Store',
+    summary:
+      'Models application data as structured documents with fast indexing and aggregation queries.',
+    layer: 'Database',
+    focus: 'Schemas & Queries',
     gradient: 'linear-gradient(154deg, #0E3B2B 0%, #0E6D46 52%, #19B861 100%)',
     textColor: '#ECFFF4',
     subColor: 'rgba(236, 255, 244, 0.84)',
@@ -148,6 +171,11 @@ const SKILL_CARDS = [
     title: ['Node.js', ''],
     caption: ['EVENT-DRIVEN', 'SERVER RUNTIME'],
     badge: 'JS // RUNTIME',
+    role: 'Asynchronous Server Runtime',
+    summary:
+      'Executes non-blocking server logic for fast APIs, background tasks, and real-time services.',
+    layer: 'Backend',
+    focus: 'Event-Driven I/O',
     gradient: 'linear-gradient(152deg, #EBF5B6 0%, #BAE15E 54%, #6DB53B 100%)',
     textColor: '#131D0D',
     subColor: 'rgba(19, 29, 13, 0.78)',
@@ -185,6 +213,11 @@ const SKILL_CARDS = [
     title: ['Express', ''],
     caption: ['RESTFUL APIS &', 'MIDDLEWARE ROUTING'],
     badge: 'API // SERVER',
+    role: 'Minimalist HTTP Framework',
+    summary:
+      'Structures REST endpoints, authentication middleware, validation, and clean error handling.',
+    layer: 'API Layer',
+    focus: 'Routing & Security',
     gradient: 'linear-gradient(155deg, #F6F4EE 0%, #E3E6EC 52%, #C2C9D4 100%)',
     textColor: '#16181D',
     subColor: 'rgba(22, 24, 29, 0.74)',
@@ -217,6 +250,11 @@ const SKILL_CARDS = [
     title: ['React', ''],
     caption: ['COMPONENT UI &', 'STATE ARCHITECTURE'],
     badge: 'FE // LIBRARY',
+    role: 'Declarative UI Engine',
+    summary:
+      'Composes interactive interfaces from reusable state-driven components and custom hooks.',
+    layer: 'Frontend',
+    focus: 'Components & State',
     gradient: 'linear-gradient(150deg, #0E435D 0%, #176A8F 50%, #32B3DC 100%)',
     textColor: '#F2FBFF',
     subColor: 'rgba(242, 251, 255, 0.84)',
@@ -282,8 +320,161 @@ function getCardAngle(idx, total, progress, fanOffset) {
   return fanOffset + (exitDeg - fanOffset) * t;
 }
 
+function getBaseCardDimensions(vw) {
+  if (vw >= 1024) return { width: 214, height: Math.round(214 * 1.4) };
+  if (vw >= 768) return { width: 196, height: Math.round(196 * 1.4) };
+  if (vw >= 640) return { width: 178, height: Math.round(178 * 1.4) };
+  return { width: 152, height: Math.round(152 * 1.4) };
+}
+
+function ArrowVector({ direction = 'next', className = '' }) {
+  const isPrev = direction === 'prev';
+  return (
+    <svg viewBox="0 0 28 14" fill="none" aria-hidden="true" className={className}>
+      {isPrev ? (
+        <>
+          <path d="M24.5 7H4.5" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" />
+          <path
+            d="M10 2L4 7L10 12"
+            stroke="currentColor"
+            strokeWidth="1.35"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </>
+      ) : (
+        <>
+          <path d="M3.5 7H23.5" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" />
+          <path
+            d="M18 2L24 7L18 12"
+            stroke="currentColor"
+            strokeWidth="1.35"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * Smooth Awwwards-style directional arrow control with cursor-entry radial fill
+ * and kinetic one-way arrow shoot animation on hover/tap.
+ */
+function SkillArrowButton({ direction = 'next', onClick, ariaLabel }) {
+  const btnRef = useRef(null);
+  const fillRef = useRef(null);
+  const primaryRef = useRef(null);
+  const incomingRef = useRef(null);
+  const [hovered, setHovered] = useState(false);
+
+  const dirSign = direction === 'prev' ? -1 : 1;
+
+  useEffect(() => {
+    const reset = () => {
+      animateCursorFill(btnRef.current, fillRef.current, null, false);
+      setHovered(false);
+    };
+    const onVis = () => {
+      if (document.hidden) reset();
+    };
+    window.addEventListener('blur', reset);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.removeEventListener('blur', reset);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
+  const triggerArrowShoot = () => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!primaryRef.current || !incomingRef.current) return;
+
+    gsap.killTweensOf([primaryRef.current, incomingRef.current]);
+    gsap.fromTo(
+      primaryRef.current,
+      { x: 0, opacity: 1 },
+      { x: dirSign * 26, opacity: 0, duration: 0.34, ease: 'power3.in' }
+    );
+    gsap.fromTo(
+      incomingRef.current,
+      { x: -dirSign * 26, opacity: 0 },
+      { x: 0, opacity: 1, duration: 0.44, delay: 0.04, ease: 'expo.out' }
+    );
+  };
+
+  const handlePointerEnter = (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    animateCursorFill(btnRef.current, fillRef.current, e, true);
+    setHovered(true);
+    triggerArrowShoot();
+  };
+
+  const handlePointerLeave = (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    animateCursorFill(btnRef.current, fillRef.current, e, false);
+    setHovered(false);
+  };
+
+  const handleClick = (e) => {
+    triggerArrowShoot();
+    if (btnRef.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      gsap.fromTo(
+        btnRef.current,
+        { scale: 0.92 },
+        { scale: 1, duration: 0.36, ease: 'back.out(2)', overwrite: 'auto' }
+      );
+    }
+    onClick?.(e);
+  };
+
+  return (
+    <button
+      ref={btnRef}
+      type="button"
+      onClick={handleClick}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+      aria-label={ariaLabel}
+      className={`group isolate relative flex h-10 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border backdrop-blur-md transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57] sm:w-16 ${
+        hovered
+          ? 'border-[#F2EFE9] bg-[#18191B] text-[#141517]'
+          : 'border-[#3E3A38] bg-[#18191B]/95 text-[#F2EFE9] hover:border-[#DC6C57]/80'
+      }`}
+    >
+      <span
+        ref={fillRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute z-0 rounded-full bg-[#F2EFE9] will-change-transform"
+        style={{ transform: 'translate(-50%, -50%) scale(0)' }}
+      />
+
+      <span className="relative z-10 flex h-4 w-7 items-center justify-center overflow-hidden">
+        <span
+          ref={primaryRef}
+          className={`flex items-center justify-center opacity-0 will-change-transform transition-colors duration-250 ${
+            hovered ? 'text-[#141517]' : 'text-[#F2EFE9]'
+          }`}
+        >
+          <ArrowVector direction={direction} className="h-3.5 w-7" />
+        </span>
+        <span
+          ref={incomingRef}
+          className={`absolute inset-0 flex items-center justify-center will-change-transform transition-colors duration-250 ${
+            hovered ? 'text-[#141517]' : 'text-[#F2EFE9]'
+          }`}
+        >
+          <ArrowVector direction={direction} className="h-3.5 w-7" />
+        </span>
+      </span>
+    </button>
+  );
+}
+
 export default function SkillsSection() {
   const sectionRef = useRef(null);
+  const stickyRef = useRef(null);
   const stageAreaRef = useRef(null);
   const stageWidthRef = useRef(0);
   const orbitRefs = useRef([]);
@@ -291,23 +482,119 @@ export default function SkillsSection() {
   const cardInnerRefs = useRef([]);
   const cardSheenRefs = useRef([]);
   const cardWrapRefs = useRef([]);
+  const controlsWrapRef = useRef(null);
 
+  const arcPosesRef = useRef(SKILL_CARDS.map(() => ({ x: 0, y: 0, thetaDeg: 0, opacity: 1 })));
+  const gsapControlledRef = useRef(new Set());
+  const prevSelectedIdxRef = useRef(null);
+  const selectedIdxRef = useRef(null);
+  const lastSkillRef = useRef(SKILL_CARDS[3]);
+  const openScrollYRef = useRef(0);
+  const scrollGraceUntilRef = useRef(0);
+  const progressRef = useRef(0);
+
+  const { scrollTo } = useLenis();
   const [hoveredIdx, setHoveredIdx] = useState(null);
   const [touchFocusedIdx, setTouchFocusedIdx] = useState(null);
-  const activeIdx = hoveredIdx !== null ? hoveredIdx : touchFocusedIdx;
-  const displayIdx = activeIdx !== null ? activeIdx : 3;
+  const [selectedIdx, setSelectedIdx] = useState(null);
+  const [layoutMetrics, setLayoutMetrics] = useState({
+    isMobile: false,
+    focusY: 0,
+    focusScale: 1.15,
+    scaledW: 246,
+    scaledH: 344,
+    deckControlsY: 120,
+    focusControlsY: 194,
+  });
+
+  selectedIdxRef.current = selectedIdx;
+  if (selectedIdx !== null) {
+    lastSkillRef.current = SKILL_CARDS[selectedIdx];
+  }
+
+  const activeDeckIdx = hoveredIdx !== null ? hoveredIdx : touchFocusedIdx;
+  const indicatorIdx = selectedIdx !== null ? selectedIdx : touchFocusedIdx !== null ? touchFocusedIdx : -1;
+
+  const computeLayoutMetrics = useCallback(() => {
+    const stickyEl = stickyRef.current;
+    const stageEl = stageAreaRef.current;
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const vh = stickyEl?.offsetHeight || (typeof window !== 'undefined' ? window.innerHeight : 800);
+    const isMobile = vw < 768;
+    const { width: baseW, height: baseH } = getBaseCardDimensions(vw);
+
+    let stageCenterYInSticky = vh * 0.52;
+    if (stickyEl && stageEl) {
+      const stickyRect = stickyEl.getBoundingClientRect();
+      const stageRect = stageEl.getBoundingClientRect();
+      stageCenterYInSticky = stageRect.top - stickyRect.top + stageRect.height * 0.5;
+    }
+
+    let focusScale;
+    if (isMobile) {
+      const rawMobileScale = vw >= 640 ? 1.02 : 1.04;
+      const maxFitScale = Math.max(0.76, (vh - 256 - 84) / baseH);
+      focusScale = Math.min(rawMobileScale, maxFitScale);
+    } else {
+      const rawDesktopScale = vw >= 1024 ? 1.16 : 1.08;
+      const maxFitScale = Math.max(0.8, (vh - 58 - 102) / baseH);
+      focusScale = Math.min(rawDesktopScale, maxFitScale);
+    }
+
+    const scaledW = Math.round(baseW * focusScale);
+    const scaledH = Math.round(baseH * focusScale);
+
+    let desiredViewportY;
+    if (isMobile) {
+      const minCenterY = 256 + scaledH * 0.5;
+      const maxCenterY = vh - 84 - scaledH * 0.5;
+      desiredViewportY =
+        minCenterY <= maxCenterY
+          ? clamp(vh * 0.585, minCenterY, maxCenterY)
+          : (minCenterY + maxCenterY) * 0.5;
+    } else {
+      const minCenterY = 56 + 16 + scaledH * 0.5;
+      const maxCenterY = vh - 88 - scaledH * 0.5;
+      desiredViewportY = clamp(vh * 0.5, minCenterY, Math.max(minCenterY, maxCenterY));
+    }
+
+    const focusY = Math.round(desiredViewportY - stageCenterYInSticky);
+    const deckBaseYMobile = vw >= 640 ? -26 : -24;
+    const rad18 = (18 * Math.PI) / 180;
+    const rotatedHalfH = baseW * 0.5 * Math.sin(rad18) + baseH * 0.5 * Math.cos(rad18);
+    // Position top edge of controls cleanly below the lowest tilted card corner + TechFrame margin
+    const deckControlsY = Math.round(deckBaseYMobile + 12 + rotatedHalfH + 32);
+    const focusControlsY = Math.round(focusY + scaledH * 0.5 + (isMobile ? 28 : 32));
+
+    const next = {
+      isMobile,
+      focusY,
+      focusScale,
+      scaledW,
+      scaledH,
+      deckControlsY,
+      focusControlsY,
+    };
+    setLayoutMetrics(next);
+    return next;
+  }, []);
+
+  useLayoutEffect(() => {
+    computeLayoutMetrics();
+  }, [computeLayoutMetrics]);
 
   const updateArcPositions = useCallback((progress) => {
+    progressRef.current = progress;
     const stageArea = stageAreaRef.current;
     if (!stageArea) return;
 
     const w = stageWidthRef.current || stageArea.offsetWidth || window.innerWidth;
     stageWidthRef.current = w;
-    const isMobile = w < 768;
+    const isMobile = (typeof window !== 'undefined' ? window.innerWidth : w) < 768;
     const radius = isMobile
       ? Math.max(240, Math.min(320, w * 0.64))
       : Math.min(820, Math.max(520, w * 0.58));
-    const baseY = isMobile ? -4 : -26;
+    const baseY = isMobile ? (w >= 640 ? -26 : -24) : -26;
     const total = SKILL_CARDS.length;
 
     for (let i = 0; i < total; i += 1) {
@@ -323,7 +610,37 @@ export default function SkillsSection() {
       const absDeg = Math.abs(thetaDeg);
       const opacity = absDeg <= 56 ? 1 : clamp(1 - (absDeg - 56) / 24, 0, 1);
 
-      const nextTransform = `translate3d(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px), 0) rotate(${thetaDeg.toFixed(2)}deg)`;
+      arcPosesRef.current[i] = { x, y, thetaDeg, opacity };
+
+      if (gsapControlledRef.current.has(i)) {
+        if (selectedIdxRef.current !== i) {
+          gsap.to(orbitEl, {
+            x,
+            y,
+            rotation: thetaDeg,
+            scale: 1,
+            opacity,
+            duration: 0.35,
+            ease: 'power3.out',
+            overwrite: 'auto',
+            onComplete: () => {
+              if (selectedIdxRef.current === i) return;
+              gsapControlledRef.current.delete(i);
+              const latest = arcPosesRef.current[i] || { x, y, thetaDeg, opacity };
+              const tf = `translate3d(${latest.x.toFixed(1)}px, ${latest.y.toFixed(1)}px, 0) rotate(${latest.thetaDeg.toFixed(2)}deg)`;
+              const op = latest.opacity.toFixed(3);
+              gsap.set(orbitEl, { clearProps: 'transform,opacity' });
+              orbitEl.style.transform = tf;
+              orbitEl.style.opacity = op;
+              orbitEl.__lastTf = tf;
+              orbitEl.__lastOp = op;
+            },
+          });
+        }
+        continue;
+      }
+
+      const nextTransform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${thetaDeg.toFixed(2)}deg)`;
       const nextOpacity = opacity.toFixed(3);
       if (orbitEl.__lastTf !== nextTransform) {
         orbitEl.__lastTf = nextTransform;
@@ -336,29 +653,250 @@ export default function SkillsSection() {
     }
   }, []);
 
-  // Ultra-smooth upward card glide on hover/tap while preserving deck z-order
+  // Ultra-smooth upward card glide on hover/focus (both in deck and when centered)
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isMobile = (stageAreaRef.current?.offsetWidth || window.innerWidth) < 768;
-    const hoverLiftY = isMobile ? -34 : -48;
+    const isMobile = window.innerWidth < 768;
+    const hoverLiftY = isMobile ? -26 : -48;
 
     SKILL_CARDS.forEach((_, idx) => {
       const wrapEl = cardWrapRefs.current[idx];
       if (!wrapEl) return;
-      const isHoverFocused = activeIdx === idx;
+      const isDeckFocused = selectedIdx === null && activeDeckIdx === idx;
+      const isCenterHovered = selectedIdx === idx && hoveredIdx === idx;
       gsap.to(wrapEl, {
-        y: isHoverFocused ? hoverLiftY : 0,
-        duration: reduced ? 0.01 : isHoverFocused ? 0.72 : 0.82,
-        ease: isHoverFocused ? 'expo.out' : 'power3.out',
+        y: isDeckFocused ? hoverLiftY : isCenterHovered ? -6 : 0,
+        scale: isCenterHovered ? 1.015 : 1,
+        duration: reduced ? 0.01 : isCenterHovered ? 0.52 : 0.72,
+        ease: isDeckFocused || isCenterHovered ? 'expo.out' : 'power3.out',
         overwrite: 'auto',
       });
     });
-  }, [activeIdx]);
+  }, [activeDeckIdx, hoveredIdx, selectedIdx]);
+
+  // Smooth GSAP choreography when clicking, switching, or dismissing a focused card
+  useEffect(() => {
+    const prevIdx = prevSelectedIdxRef.current;
+    prevSelectedIdxRef.current = selectedIdx;
+
+    if (prevIdx === selectedIdx) return;
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const metrics = computeLayoutMetrics();
+    const dur = reduced ? 0.01 : 0.72;
+
+    // Glide previously selected card smoothly back to its arc slot
+    if (prevIdx !== null && prevIdx !== selectedIdx) {
+      const prevOrbit = orbitRefs.current[prevIdx];
+      const pose = arcPosesRef.current[prevIdx] || { x: 0, y: 0, thetaDeg: 0, opacity: 1 };
+      resetCardTilt(cardStageRefs.current[prevIdx], cardInnerRefs.current[prevIdx], 0.45, 0.5);
+
+      if (prevOrbit) {
+        gsapControlledRef.current.add(prevIdx);
+        prevOrbit.__lastTf = null;
+        prevOrbit.__lastOp = null;
+        gsap.to(prevOrbit, {
+          x: pose.x,
+          y: pose.y,
+          rotation: pose.thetaDeg,
+          scale: 1,
+          opacity: pose.opacity,
+          duration: reduced ? 0.01 : 0.68,
+          ease: 'expo.out',
+          overwrite: 'auto',
+          onComplete: () => {
+            if (selectedIdxRef.current === prevIdx) return;
+            gsapControlledRef.current.delete(prevIdx);
+            const latest = arcPosesRef.current[prevIdx] || pose;
+            const tf = `translate3d(${latest.x.toFixed(1)}px, ${latest.y.toFixed(1)}px, 0) rotate(${latest.thetaDeg.toFixed(2)}deg)`;
+            const op = latest.opacity.toFixed(3);
+            gsap.set(prevOrbit, { clearProps: 'transform,opacity' });
+            prevOrbit.style.transform = tf;
+            prevOrbit.style.opacity = op;
+            prevOrbit.__lastTf = tf;
+            prevOrbit.__lastOp = op;
+          },
+        });
+      }
+    }
+
+    // Bring newly clicked card smoothly into center & front
+    if (selectedIdx !== null) {
+      const nextOrbit = orbitRefs.current[selectedIdx];
+      if (nextOrbit) {
+        const wasControlled = gsapControlledRef.current.has(selectedIdx);
+        gsapControlledRef.current.add(selectedIdx);
+
+        if (!wasControlled) {
+          const pose = arcPosesRef.current[selectedIdx] || { x: 0, y: 0, thetaDeg: 0, opacity: 1 };
+          gsap.set(nextOrbit, {
+            x: pose.x,
+            y: pose.y,
+            rotation: pose.thetaDeg,
+            scale: 1,
+            opacity: pose.opacity,
+          });
+        }
+
+        nextOrbit.__lastTf = null;
+        nextOrbit.__lastOp = null;
+
+        gsap.to(nextOrbit, {
+          x: 0,
+          y: metrics.focusY,
+          rotation: 0,
+          scale: metrics.focusScale,
+          opacity: 1,
+          duration: dur,
+          ease: 'expo.out',
+          overwrite: 'auto',
+        });
+      }
+    }
+
+    // Synchronize below-card arrow navigation vertically with the card
+    const controlsEl = controlsWrapRef.current;
+    if (controlsEl) {
+      if (metrics.isMobile) {
+        gsap.to(controlsEl, {
+          y: selectedIdx !== null ? metrics.focusControlsY : metrics.deckControlsY,
+          opacity: 1,
+          duration: dur,
+          ease: 'expo.out',
+          overwrite: 'auto',
+        });
+      } else if (selectedIdx !== null) {
+        if (prevIdx === null) {
+          gsap.fromTo(
+            controlsEl,
+            { y: metrics.focusControlsY + 14, opacity: 0 },
+            {
+              y: metrics.focusControlsY,
+              opacity: 1,
+              duration: reduced ? 0.01 : 0.56,
+              delay: reduced ? 0 : 0.1,
+              ease: 'expo.out',
+              overwrite: 'auto',
+            }
+          );
+        } else {
+          gsap.to(controlsEl, {
+            y: metrics.focusControlsY,
+            opacity: 1,
+            duration: dur,
+            ease: 'expo.out',
+            overwrite: 'auto',
+          });
+        }
+      } else {
+        gsap.to(controlsEl, {
+          y: metrics.focusControlsY + 10,
+          opacity: 0,
+          duration: reduced ? 0.01 : 0.3,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
+      }
+    }
+  }, [selectedIdx, computeLayoutMetrics]);
+
+  // Keep centered card and below-card arrows aligned on layout / resize / font load
+  useLayoutEffect(() => {
+    const syncControlsOnLayout = () => {
+      const metrics = computeLayoutMetrics();
+      const controlsEl = controlsWrapRef.current;
+
+      if (selectedIdxRef.current !== null) {
+        const orbitEl = orbitRefs.current[selectedIdxRef.current];
+        if (orbitEl) {
+          gsap.set(orbitEl, {
+            x: 0,
+            y: metrics.focusY,
+            rotation: 0,
+            scale: metrics.focusScale,
+            opacity: 1,
+          });
+        }
+      }
+
+      if (controlsEl) {
+        if (metrics.isMobile) {
+          gsap.set(controlsEl, {
+            y: selectedIdxRef.current !== null ? metrics.focusControlsY : metrics.deckControlsY,
+            opacity: 1,
+          });
+        } else if (selectedIdxRef.current !== null) {
+          gsap.set(controlsEl, {
+            y: metrics.focusControlsY,
+            opacity: 1,
+          });
+        } else {
+          gsap.set(controlsEl, {
+            y: metrics.focusControlsY + 10,
+            opacity: 0,
+          });
+        }
+      }
+    };
+
+    syncControlsOnLayout();
+    let lastW = stageAreaRef.current?.offsetWidth || 0;
+    let lastH = stageAreaRef.current?.offsetHeight || 0;
+    const ro =
+      typeof ResizeObserver !== 'undefined' && stageAreaRef.current
+        ? new ResizeObserver((entries) => {
+            const cr = entries[0]?.contentRect;
+            if (!cr) return;
+            if (Math.abs(cr.width - lastW) > 1 || Math.abs(cr.height - lastH) > 1) {
+              lastW = cr.width;
+              lastH = cr.height;
+              syncControlsOnLayout();
+            }
+          })
+        : null;
+    if (ro && stageAreaRef.current) ro.observe(stageAreaRef.current);
+    window.addEventListener('resize', syncControlsOnLayout);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', syncControlsOnLayout);
+    };
+  }, [computeLayoutMetrics]);
+
+  // Keyboard navigation + Escape close + scroll-away auto-dismiss when dossier is open
+  useEffect(() => {
+    if (selectedIdx === null) return undefined;
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setSelectedIdx(null);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setSelectedIdx((prev) => (prev === null ? 3 : (prev - 1 + SKILL_CARDS.length) % SKILL_CARDS.length));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setSelectedIdx((prev) => (prev === null ? 3 : (prev + 1) % SKILL_CARDS.length));
+      }
+    };
+
+    const onScroll = () => {
+      if (performance.now() < scrollGraceUntilRef.current) return;
+      if (Math.abs(window.scrollY - openScrollYRef.current) > 110) {
+        setSelectedIdx(null);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [selectedIdx]);
 
   useEffect(() => {
     if (touchFocusedIdx === null) return undefined;
     const onOutsidePointerDown = (e) => {
-      if (e.target instanceof Element && e.target.closest('[data-mobile-switcher]')) return;
+      if (e.target instanceof Element && e.target.closest('[data-skill-nav-controls]')) return;
       const cardEl = cardWrapRefs.current[touchFocusedIdx];
       if (cardEl && !cardEl.contains(e.target)) {
         setTouchFocusedIdx(null);
@@ -446,6 +984,8 @@ export default function SkillsSection() {
 
   const handleCardMove = (idx, e) => {
     if (e.pointerType && e.pointerType !== 'mouse') return;
+    if (selectedIdx !== null && selectedIdx !== idx) return;
+    if (hoveredIdx !== idx) setHoveredIdx(idx);
     applyCardTilt({
       stage: cardStageRefs.current[idx],
       inner: cardInnerRefs.current[idx],
@@ -464,6 +1004,10 @@ export default function SkillsSection() {
   };
 
   const handleCardHoverChange = (idx, focused) => {
+    if (selectedIdx !== null && selectedIdx !== idx) {
+      if (!focused) resetCardTransform(idx);
+      return;
+    }
     setHoveredIdx((prev) => {
       if (focused) return idx;
       return prev === idx ? null : prev;
@@ -471,17 +1015,83 @@ export default function SkillsSection() {
     if (!focused) resetCardTransform(idx);
   };
 
-  const handleCardPointerUp = (idx, e) => {
-    if (!e.pointerType || e.pointerType === 'mouse') return;
-    setTouchFocusedIdx((prev) => (prev === idx ? null : idx));
+  const alignStickyForInspection = useCallback(() => {
+    const stickyEl = stickyRef.current;
+    const sectionEl = sectionRef.current;
+    if (!stickyEl || !sectionEl) return;
+
+    const stickyRect = stickyEl.getBoundingClientRect();
+    const sectionRect = sectionEl.getBoundingClientRect();
+    const vh = window.innerHeight;
+    const sectionPageTop = window.scrollY + sectionRect.top;
+    const maxStickyTravel = Math.max(0, sectionRect.height - vh);
+    let targetScrollY = null;
+
+    if (stickyRect.top > 4) {
+      targetScrollY =
+        sectionPageTop + Math.min(maxStickyTravel, Math.round(maxStickyTravel * 0.28) + 4);
+    } else if (stickyRect.top < -4) {
+      targetScrollY = sectionPageTop + Math.max(0, maxStickyTravel - 4);
+    }
+
+    if (targetScrollY !== null) {
+      openScrollYRef.current = targetScrollY;
+      scrollGraceUntilRef.current = performance.now() + 750;
+      scrollTo(targetScrollY, { offset: 0, duration: 0.55 });
+    } else {
+      openScrollYRef.current = window.scrollY;
+      scrollGraceUntilRef.current = performance.now() + 120;
+    }
+  }, [scrollTo]);
+
+  const handleSelectCard = (idx) => {
+    if (selectedIdx === idx) {
+      setSelectedIdx(null);
+      resetCardTransform(idx);
+      return;
+    }
+
+    alignStickyForInspection();
+    setHoveredIdx((prev) => (prev === idx ? idx : null));
+    setTouchFocusedIdx(null);
+    resetCardTransform(idx);
+    setSelectedIdx(idx);
   };
 
-  const handleMobileSwitch = (step) => {
-    setTouchFocusedIdx((prev) => {
-      const current = prev !== null ? prev : 3;
-      return (current + step + SKILL_CARDS.length) % SKILL_CARDS.length;
+  const handleCloseSelected = useCallback(() => {
+    setSelectedIdx(null);
+  }, []);
+
+  const handleArrowStep = (step) => {
+    if (selectedIdx === null) {
+      // Starting from resting deck: right arrow brings first card from left (0), left arrow brings card from right (last)
+      const entryIdx = step > 0 ? 0 : SKILL_CARDS.length - 1;
+      alignStickyForInspection();
+      setHoveredIdx(null);
+      setTouchFocusedIdx(null);
+      resetCardTransform(entryIdx);
+      setSelectedIdx(entryIdx);
+      return;
+    }
+
+    setSelectedIdx((prev) => {
+      const base = prev !== null ? prev : 0;
+      return (base + step + SKILL_CARDS.length) % SKILL_CARDS.length;
     });
   };
+
+  const handleDotSelect = (idx) => {
+    if (selectedIdx === null) {
+      alignStickyForInspection();
+      setHoveredIdx(null);
+      setTouchFocusedIdx(null);
+      resetCardTransform(idx);
+    }
+    setSelectedIdx(idx);
+  };
+
+  const isInspecting = selectedIdx !== null;
+  const displayDossierSkill = isInspecting ? SKILL_CARDS[selectedIdx] : lastSkillRef.current;
 
   return (
     <section
@@ -489,7 +1099,10 @@ export default function SkillsSection() {
       ref={sectionRef}
       className="relative h-[168vh] border-t border-[#3E3A38] bg-[#141517] md:h-[205vh]"
     >
-      <div className="sticky top-0 flex h-[100dvh] min-h-[590px] w-full flex-col justify-between overflow-hidden px-5 pb-6 pt-[74px] sm:px-10 sm:pb-9 sm:pt-[86px] md:px-12 md:pb-10 md:pt-[90px]">
+      <div
+        ref={stickyRef}
+        className="sticky top-0 flex h-[100dvh] min-h-[590px] w-full flex-col justify-between overflow-hidden px-5 pb-6 pt-[74px] sm:px-10 sm:pb-9 sm:pt-[86px] md:px-12 md:pb-10 md:pt-[90px]"
+      >
         {/* Soft ambient radial illumination & subtle architectural hairlines behind the circular deck */}
         <div
           aria-hidden="true"
@@ -528,175 +1141,213 @@ export default function SkillsSection() {
           />
         </div>
 
-        {/* Circular Arc Stage */}
+        {/* Smooth dimming backdrop scrim when a card is clicked & brought to center */}
+        <div
+          aria-hidden="true"
+          onClick={handleCloseSelected}
+          className={`absolute inset-0 z-20 bg-[#0A0B0D]/80 backdrop-blur-[5px] transition-opacity duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            isInspecting
+              ? 'pointer-events-auto opacity-100'
+              : 'pointer-events-none opacity-0'
+          }`}
+        />
+
+        {/* Circular Arc Stage (intentionally no z-index so selected card zIndex:40 sits above z-20 dim backdrop) */}
         <div
           ref={stageAreaRef}
-          className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 items-center justify-center"
+          className="relative mx-auto flex w-full max-w-[1440px] flex-1 items-center justify-center"
         >
           {SKILL_CARDS.map((card, idx) => {
-            const isFocused = activeIdx === idx;
+            const isSelected = selectedIdx === idx;
+            const isCardHovered = hoveredIdx === idx;
+            const isFocused = isSelected || (!isInspecting && activeDeckIdx === idx);
+            const cardName = card.title.filter(Boolean).join(' ');
 
             return (
               <div
                 key={card.id}
-                ref={(el) => {
-                  orbitRefs.current[idx] = el;
-                }}
-                style={{ zIndex: idx + 1 }}
-                className="absolute left-1/2 top-1/2 will-change-[transform,opacity]"
+                style={{ zIndex: isSelected ? 40 : 11 + idx }}
+                className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
               >
                 <div
                   ref={(el) => {
-                    cardWrapRefs.current[idx] = el;
+                    orbitRefs.current[idx] = el;
                   }}
-                  className="will-change-transform"
+                  className="pointer-events-auto will-change-[transform,opacity]"
                 >
-                  <TechFrame
-                    label={card.frameLabel}
-                    color="#F0EDE8"
-                    specks={16}
-                    targetSelector="[data-skill-stage]"
-                    onHoverChange={(focused) => handleCardHoverChange(idx, focused)}
-                    className="w-[152px] sm:w-[178px] md:w-[196px] lg:w-[214px]"
+                  <div
+                    ref={(el) => {
+                      cardWrapRefs.current[idx] = el;
+                    }}
+                    className="will-change-transform"
                   >
-                    <div
-                      onPointerMove={(e) => handleCardMove(idx, e)}
-                      onPointerLeave={() => resetCardTransform(idx)}
-                      onPointerUp={(e) => handleCardPointerUp(idx, e)}
-                      className="relative select-none"
+                    <TechFrame
+                      label={card.frameLabel}
+                      color="#F0EDE8"
+                      specks={16}
+                      targetSelector="[data-skill-stage]"
+                      onHoverChange={(focused) => handleCardHoverChange(idx, focused)}
+                      className="w-[152px] sm:w-[178px] md:w-[196px] lg:w-[214px]"
                     >
-                      {/* Invisible hover cushion below lifted card so upward glide never bounces under pointer */}
-                      <span
-                        aria-hidden="true"
-                        className={`absolute inset-x-0 -bottom-12 h-12 ${
-                          isFocused ? 'pointer-events-auto' : 'pointer-events-none'
-                        }`}
-                      />
-
-                      {/* 3D parallax stage matching Hero's portrait stage */}
                       <div
-                        ref={(el) => {
-                          cardStageRefs.current[idx] = el;
+                        role="button"
+                        tabIndex={0}
+                        aria-expanded={isSelected}
+                        aria-label={`${cardName} — ${isSelected ? 'close dossier' : 'inspect skill dossier'}`}
+                        onClick={() => handleSelectCard(idx)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleSelectCard(idx);
+                          }
                         }}
-                        data-skill-stage="true"
-                        style={{
-                          background: card.gradient,
-                          color: card.textColor,
-                        }}
-                        className={`relative aspect-[5/7] w-full overflow-hidden rounded-[14px] will-change-transform transition-shadow duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                          isFocused
-                            ? 'shadow-[0_18px_40px_rgba(0,0,0,0.56)]'
-                            : 'shadow-[0_10px_24px_rgba(0,0,0,0.42)]'
-                        }`}
+                        onPointerMove={(e) => handleCardMove(idx, e)}
+                        onPointerLeave={() => resetCardTransform(idx)}
+                        className="relative cursor-pointer select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57]"
                       >
-                        {/* Subtle woven card-stock texture */}
-                        <div
+                        {/* Invisible hover cushion below lifted card so upward glide never bounces under pointer */}
+                        <span
                           aria-hidden="true"
-                          className="skill-card-weave pointer-events-none absolute inset-0 opacity-50"
-                        />
-
-                        {/* Embossed inner card frame matching the reference deck */}
-                        <div
-                          aria-hidden="true"
-                          style={{ borderColor: card.borderColor }}
-                          className="pointer-events-none absolute inset-[7px] rounded-[9px] border"
-                        />
-
-                        {/* Inner parallax emblem & content layer (moves opposite pointer like Hero photoImgRef) */}
-                        <div
-                          ref={(el) => {
-                            cardInnerRefs.current[idx] = el;
-                          }}
-                          className="relative flex h-full w-full flex-col justify-between p-4 will-change-transform sm:p-5"
-                        >
-                          {/* Top-left bold title */}
-                          <h3 className="font-display relative z-10 text-[15.5px] leading-[1.08] font-bold tracking-[-0.02em] sm:text-[18px] md:text-[20px]">
-                            {card.title[0]}
-                            {card.title[1] ? (
-                              <>
-                                <br />
-                                {card.title[1]}
-                              </>
-                            ) : null}
-                          </h3>
-
-                          {/* Tilted watermark official technology mark */}
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.22] -rotate-6 scale-110"
-                          >
-                            {card.icon}
-                          </div>
-
-                          {/* Bottom metadata row */}
-                          <div className="relative z-10 flex items-end justify-between gap-2">
-                            <p
-                              style={{ color: card.subColor }}
-                              className="font-mono text-[6.8px] leading-[1.35] font-bold tracking-[0.06em] uppercase sm:text-[7.5px]"
-                            >
-                              {card.caption[0]}
-                              <br />
-                              {card.caption[1]}
-                            </p>
-                            <span
-                              style={{ color: card.subColor }}
-                              className="shrink-0 font-mono text-[7px] font-bold tracking-[0.08em] uppercase sm:text-[7.5px]"
-                            >
-                              {card.badge}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Cursor-following specular sheen active only on focus */}
-                        <div
-                          ref={(el) => {
-                            cardSheenRefs.current[idx] = el;
-                          }}
-                          aria-hidden="true"
-                          className={`pointer-events-none absolute inset-0 transition-opacity duration-600 ease-out ${
-                            isFocused ? 'opacity-100' : 'opacity-0'
+                          className={`absolute inset-x-0 -bottom-12 h-12 ${
+                            !isInspecting && isFocused ? 'pointer-events-auto' : 'pointer-events-none'
                           }`}
                         />
+
+                        {/* 3D parallax stage matching Hero's portrait stage */}
+                        <div
+                          ref={(el) => {
+                            cardStageRefs.current[idx] = el;
+                          }}
+                          data-skill-stage="true"
+                          style={{
+                            background: card.gradient,
+                            color: card.textColor,
+                          }}
+                          className={`relative aspect-[5/7] w-full overflow-hidden rounded-[14px] will-change-transform transition-shadow duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            isSelected
+                              ? 'shadow-[0_28px_72px_rgba(0,0,0,0.78)]'
+                              : isFocused
+                                ? 'shadow-[0_18px_40px_rgba(0,0,0,0.56)]'
+                                : 'shadow-[0_10px_24px_rgba(0,0,0,0.42)]'
+                          }`}
+                        >
+                          {/* Subtle woven card-stock texture */}
+                          <div
+                            aria-hidden="true"
+                            className="skill-card-weave pointer-events-none absolute inset-0 opacity-50"
+                          />
+
+                          {/* Embossed inner card frame matching the reference deck */}
+                          <div
+                            aria-hidden="true"
+                            style={{ borderColor: card.borderColor }}
+                            className="pointer-events-none absolute inset-[7px] rounded-[9px] border"
+                          />
+
+                          {/* Inner parallax emblem & content layer */}
+                          <div
+                            ref={(el) => {
+                              cardInnerRefs.current[idx] = el;
+                            }}
+                            className="relative flex h-full w-full flex-col justify-between p-4 will-change-transform sm:p-5"
+                          >
+                            {/* Top-left bold title */}
+                            <h3 className="font-display relative z-10 text-[15.5px] leading-[1.08] font-bold tracking-[-0.02em] sm:text-[18px] md:text-[20px]">
+                              {card.title[0]}
+                              {card.title[1] ? (
+                                <>
+                                  <br />
+                                  {card.title[1]}
+                                </>
+                              ) : null}
+                            </h3>
+
+                            {/* Tilted watermark official technology mark */}
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.22] -rotate-6 scale-110"
+                            >
+                              {card.icon}
+                            </div>
+
+                            {/* Bottom metadata row */}
+                            <div className="relative z-10 flex items-end justify-between gap-2">
+                              <p
+                                style={{ color: card.subColor }}
+                                className="font-mono text-[6.8px] leading-[1.35] font-bold tracking-[0.06em] uppercase sm:text-[7.5px]"
+                              >
+                                {card.caption[0]}
+                                <br />
+                                {card.caption[1]}
+                              </p>
+                              <span
+                                style={{ color: card.subColor }}
+                                className="shrink-0 font-mono text-[7px] font-bold tracking-[0.08em] uppercase sm:text-[7.5px]"
+                              >
+                                {card.badge}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Cursor-following specular sheen active on hover */}
+                          <div
+                            ref={(el) => {
+                              cardSheenRefs.current[idx] = el;
+                            }}
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute inset-0 transition-opacity duration-600 ease-out ${
+                              isCardHovered ? 'opacity-100' : 'opacity-0'
+                            }`}
+                          />
+                        </div>
                       </div>
-                    </div>
-                  </TechFrame>
+                    </TechFrame>
+                  </div>
                 </div>
               </div>
             );
           })}
-        </div>
 
-        {/* Bottom mobile card switcher + hairline summary */}
-        <div className="relative z-10 mx-auto w-full max-w-[1440px] space-y-2.5">
+          {/* Centered 1:1 HUD anchor for crisp Dossier positioning (desktop left callout / mobile top callout) */}
           <div
-            data-mobile-switcher="true"
-            className="flex items-center justify-between gap-2 border border-[#3E3A38] bg-[#18191B]/95 p-1.5 md:hidden"
+            style={{
+              zIndex: 42,
+              width: `${layoutMetrics.scaledW}px`,
+              height: `${layoutMetrics.scaledH}px`,
+              transform: `translate3d(-50%, calc(-50% + ${layoutMetrics.focusY}px), 0)`,
+            }}
+            className="pointer-events-none absolute left-1/2 top-1/2"
           >
-            <button
-              type="button"
-              onClick={() => handleMobileSwitch(-1)}
-              aria-label="Previous skill card"
-              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-[#3E3A38] bg-[#141517] text-[#F2EFE9] transition-colors duration-200 active:border-[#DC6C57] active:text-[#DC6C57]"
-            >
-              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-3.5 w-3.5">
-                <path
-                  d="M10 3.5L5.5 8L10 12.5"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="square"
-                />
-              </svg>
-            </button>
+            <SkillDossier
+              skill={displayDossierSkill}
+              visible={isInspecting}
+              onClose={handleCloseSelected}
+            />
+          </div>
 
-            <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1.5 px-1">
-              <p className="truncate font-mono text-[9.5px] tracking-[0.12em] text-[#F2EFE9] uppercase">
-                <span className="text-[#DC6C57]">{String(displayIdx + 1).padStart(2, '0')}</span>
-                {' / 07 · '}
-                {SKILL_CARDS[displayIdx].title.filter(Boolean).join(' ')}
-              </p>
+          {/* Smooth Awwwards-style Prev / Next arrows positioned right below the card (no index/name) */}
+          <div
+            data-skill-nav-controls="true"
+            style={{ zIndex: isInspecting ? 42 : 19 }}
+            className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2"
+          >
+            <div
+              ref={controlsWrapRef}
+              className={`flex items-center justify-center gap-4 opacity-0 will-change-[transform,opacity] sm:gap-5 ${
+                isInspecting || layoutMetrics.isMobile
+                  ? 'pointer-events-auto'
+                  : 'pointer-events-none'
+              }`}
+            >
+              <SkillArrowButton
+                direction="prev"
+                onClick={() => handleArrowStep(-1)}
+                ariaLabel="Previous skill card"
+              />
+
               <div className="flex items-center gap-1.5" role="tablist" aria-label="Select skill card">
                 {SKILL_CARDS.map((card, idx) => {
-                  const isCurrent = displayIdx === idx;
+                  const isCurrent = indicatorIdx === idx;
                   const cardName = card.title.filter(Boolean).join(' ');
                   return (
                     <button
@@ -705,39 +1356,32 @@ export default function SkillsSection() {
                       role="tab"
                       aria-selected={isCurrent}
                       aria-label={`Select ${cardName}`}
-                      onClick={() => setTouchFocusedIdx(idx)}
-                      className={`h-1 cursor-pointer transition-all duration-300 ${
-                        isCurrent ? 'w-4 bg-[#DC6C57]' : 'w-1.5 bg-[#4E4A47]'
+                      onClick={() => handleDotSelect(idx)}
+                      className={`h-[3px] cursor-pointer rounded-full transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isCurrent ? 'w-5 bg-[#DC6C57]' : 'w-1.5 bg-white/25 hover:bg-white/50'
                       }`}
                     />
                   );
                 })}
               </div>
+
+              <SkillArrowButton
+                direction="next"
+                onClick={() => handleArrowStep(1)}
+                ariaLabel="Next skill card"
+              />
             </div>
-
-            <button
-              type="button"
-              onClick={() => handleMobileSwitch(1)}
-              aria-label="Next skill card"
-              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-[#3E3A38] bg-[#141517] text-[#F2EFE9] transition-colors duration-200 active:border-[#DC6C57] active:text-[#DC6C57]"
-            >
-              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-3.5 w-3.5">
-                <path
-                  d="M6 3.5L10.5 8L6 12.5"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="square"
-                />
-              </svg>
-            </button>
           </div>
+        </div>
 
+        {/* Bottom hairline summary */}
+        <div className="relative z-10 mx-auto w-full max-w-[1440px]">
           <div className="flex items-center justify-between border-t border-white/[0.08] pt-3 font-mono text-[9.5px] tracking-[0.12em] text-[#A6A19B] uppercase">
             <span>Full-Stack Deck &middot; 07 Core Tools</span>
             <span className="hidden sm:inline">
-              {activeIdx !== null
-                ? `${SKILL_CARDS[activeIdx].badge} · ${SKILL_CARDS[activeIdx].title.filter(Boolean).join(' ')}`
-                : 'Hover a Card to Explore'}
+              {activeDeckIdx !== null
+                ? `${SKILL_CARDS[activeDeckIdx].badge} · Click to Open Dossier`
+                : 'Hover or Click a Card to Inspect'}
             </span>
           </div>
         </div>
