@@ -1,0 +1,217 @@
+export const DEFAULT_SITE_SETTINGS = {
+  brandName: 'SAKSHAM®',
+  fullName: 'Saksham Shrestha',
+  role: 'Creative Full-Stack Developer',
+  location: 'Kathmandu, Nepal',
+  timezone: 'Asia/Kathmandu',
+  coordinates: '27.7172° N / 85.3240° E',
+  availability: {
+    isAvailable: true,
+    label: 'Available for Select Work',
+    note: 'Open for websites, web apps, e-commerce stores & full-stack builds.',
+  },
+  hero: {
+    eyebrow: 'Digital Archive // Independent Practice',
+    headlineLines: ['I BUILD', 'THINGS', 'THAT MOVE.'],
+    intro:
+      'Independent creative full-stack developer crafting expressive motion-led interfaces and resilient MERN systems from Kathmandu, Nepal.',
+    archiveTag: 'EXHIBITION VOL. 02 — 2026',
+    portraitUrl: '',
+    portraitPublicId: '',
+    portraitAlt: 'Portrait of Saksham Shrestha, creative full-stack developer in Kathmandu, Nepal',
+  },
+  manifesto: {
+    eyebrow: '02 / Manifesto',
+    statement:
+      'The web is not a brochure. It is a living canvas where engineering precision meets visual tension, kinetic rhythm, and unapologetic curiosity.',
+    paragraphs: [
+      'I build interfaces that carry weight and intent — every scroll curve, typographic break, and state transition exists to guide attention rather than decorate empty space.',
+      'Behind every tactile front-end frame runs disciplined architecture: clean REST APIs, hardened authentication, structured data models, and fast asset pipelines.',
+      'Experimentation keeps the craft honest. Motion studies, custom shaders, AI-assisted workflows, and a questionable number of open browser tabs turn raw concepts into lasting work.',
+    ],
+    marqueeText: "IF IT WORKS, IT'S ARCHITECTURE",
+  },
+  skills: {
+    eyebrow: '04 / Capability Index',
+    title: 'TOOLS OF THE ARCHIVE',
+    subtitle: 'Interactive index of technologies, systems, and creative tooling used in production.',
+    categories: [
+      {
+        id: 'frontend',
+        index: '01',
+        title: 'Frontend Development',
+        description:
+          'High-frame-rate component architectures engineered for clarity, accessibility, and responsive precision across every viewport.',
+        items: ['React', 'Vite', 'TypeScript', 'JavaScript', 'Tailwind CSS', 'HTML5 / CSS3', 'React Router'],
+      },
+      {
+        id: 'backend',
+        index: '02',
+        title: 'Backend Development',
+        description:
+          'Predictable server-side systems built around secure authentication, payload validation, modular controllers, and resilient API contracts.',
+        items: ['Node.js', 'Express.js', 'REST APIs', 'JWT & bcrypt', 'Python', 'Java', 'Middleware & Security'],
+      },
+      {
+        id: 'creative',
+        index: '03',
+        title: 'UI/UX & Creative Development',
+        description:
+          'Editorial art direction translated into live motion choreography, custom shaders, micro-interactions, and expressive typography.',
+        items: ['GSAP', 'ScrollTrigger', 'Lenis', 'WebGL / GLSL', 'Canvas 2D', 'Editorial Typography', 'Motion Choreography'],
+      },
+      {
+        id: 'infra',
+        index: '04',
+        title: 'Database & Infrastructure',
+        description:
+          'Document and relational data modeling paired with cloud media pipelines, caching, version control, and production deployment.',
+        items: ['MongoDB', 'Mongoose', 'PostgreSQL', 'Redis', 'Cloudinary', 'Git & GitHub', 'Vercel / Deployment'],
+      },
+    ],
+  },
+  about: {
+    eyebrow: '05 / The Human Behind The Code',
+    title: 'SAKSHAM SHRESTHA',
+    headline: 'Curiosity, rhythm, and full-stack discipline.',
+    bioParagraphs: [
+      "I'm Saksham — an independent creative developer based in Kathmandu, Nepal, drawn to the fragile overlap between editorial design, motion systems, and full-stack software engineering.",
+      'I enjoy taking ambitious ideas and pushing them past sterile templates — building sites and applications that feel tactile, memorable, and grounded in solid engineering beneath the surface.',
+      'AI is part of my everyday creative workflow, alongside relentless iteration, reading documentation past midnight, and constantly testing how the browser can behave less like a document and more like an exhibition space.',
+    ],
+    philosophy: 'Good engineering makes an experience reliable. Good art direction makes it unforgettable.',
+    technicalInterests: [
+      'Creative Frontend & Motion',
+      'WebGL & Procedural Shaders',
+      'Design Systems & Typography',
+      'Full-Stack Architecture',
+      'API Security & Media Pipelines',
+      'AI-Assisted Workflows',
+    ],
+    personalInterests: [
+      'Experimental Graphic Design',
+      'Interactive Digital Exhibitions',
+      'Spider-Man & Pop Culture',
+      'Late-Night Prototyping',
+      'Typography Specimens',
+      'Independent Web Studios',
+    ],
+    journey: [
+      {
+        year: 'FOUNDATIONS',
+        title: 'Core Web & Programming',
+        detail: 'Built fundamentals across HTML, CSS, JavaScript, Python, and Java while exploring how layouts respond to code.',
+      },
+      {
+        year: 'FULL-STACK',
+        title: 'MERN Systems & Databases',
+        detail: 'Moved into end-to-end product architecture with React, Node.js, Express, MongoDB, PostgreSQL, Redis, and Cloudinary.',
+      },
+      {
+        year: 'MOTION',
+        title: 'Creative Development & Choreography',
+        detail: 'Focused deeply on GSAP ScrollTrigger, Lenis smooth scrolling, editorial composition, and custom interactive graphics.',
+      },
+      {
+        year: 'NOW',
+        title: 'Independent Digital Practice',
+        detail: 'Designing and shipping expressive websites, digital exhibitions, and full-stack platforms from Kathmandu for clients anywhere.',
+      },
+    ],
+  },
+  experiments: {
+    eyebrow: '06 / Creative Laboratory',
+    title: 'LIVE EXPERIMENTS',
+    description:
+      'Interactive sandboxes exploring particle typography, real-time shaders, fluid displacement, and kinetic font axes.',
+    promptPhrase: 'PROMPT ENGINEERING IS ENGINEERING.',
+  },
+  contact: {
+    eyebrow: '07 / The Exit',
+    headlineLines: ["LET'S MAKE", 'SOMETHING', 'MATTER.'],
+    intro:
+      'Have a bold website, interactive product, or full-stack system worth building properly? Send a note directly to the archive.',
+    email: 'sakshamorig123@gmail.com',
+    topics: ['Website', 'Web Application', 'E-commerce Store', 'Creative Frontend', 'Full-Stack Product'],
+    responseNote: 'Kathmandu, Nepal (GMT +5:45) · Say hello anytime.',
+  },
+  socials: [
+    { name: 'GitHub', url: 'https://github.com/Saksham4sure', handle: '@Saksham4sure' },
+    { name: 'LinkedIn', url: 'https://www.linkedin.com/in/sakshamjsdev/', handle: '/in/sakshamjsdev' },
+    { name: 'Instagram', url: 'https://www.instagram.com/aintwiz/', handle: '@aintwiz' },
+    { name: 'Facebook', url: 'https://www.facebook.com/sakshamizhero', handle: '/sakshamizhero' },
+  ],
+  seo: {
+    title: 'Saksham Shrestha — Creative Full-Stack Developer | Portfolio',
+    description:
+      'Portfolio of Saksham Shrestha, an independent creative full-stack developer in Kathmandu, Nepal building React, GSAP, Node.js, and MongoDB web experiences.',
+    keywords: [
+      'Saksham Shrestha',
+      'Creative Developer',
+      'Full-Stack Developer',
+      'MERN Stack Developer',
+      'Web Developer Nepal',
+      'Kathmandu Developer',
+      'React Developer',
+      'GSAP',
+      'Node.js',
+      'MongoDB',
+      'Frontend Engineer',
+    ],
+    ogImageUrl: '',
+  },
+};
+
+export const FALLBACK_PROJECTS = [
+  {
+    _id: 'fallback-vaonis',
+    slug: 'vaonis',
+    title: 'Vaonis — Smart Telescopes Showcase',
+    category: 'Creative Development',
+    role: 'Frontend Developer',
+    client: 'Personal Project',
+    year: '2025–2026',
+    summary:
+      'An animated React showcase for Vaonis smart telescopes built with GSAP, ScrollTrigger, Lenis, and Tailwind CSS, featuring clip-path transitions and pinned parallax sections.',
+    techStack: ['React', 'GSAP', 'Lenis', 'Tailwind CSS'],
+    liveUrl: 'https://vaonis.vercel.app/',
+    repoUrl: 'https://github.com/Saksham4sure/vaonis',
+    imageUrl: '',
+    featured: false,
+    order: 1,
+  },
+  {
+    _id: 'fallback-eternity',
+    slug: 'echoes-of-eternity',
+    title: 'Echoes of Eternity',
+    category: 'Creative Development',
+    role: 'Frontend Developer',
+    client: 'Personal Project',
+    year: '2026',
+    summary:
+      'An interactive digital exhibition blending vertical parallax, pinned horizontal scroll, and GSAP choreography to showcase lost civilizations, sacred relics, and architecture.',
+    techStack: ['React', 'GSAP', 'Lenis', 'Tailwind CSS'],
+    liveUrl: 'https://eternity-renaissance.vercel.app/',
+    repoUrl: 'https://github.com/Saksham4sure/EchoesOfEternity',
+    imageUrl: '',
+    featured: false,
+    order: 2,
+  },
+  {
+    _id: 'fallback-pixel-perfect',
+    slug: 'pixel-perfect',
+    title: 'Pixel Perfect',
+    category: 'E-commerce / Web Application',
+    role: 'Full-Stack Developer',
+    client: 'Pixel Perfect',
+    year: '2026',
+    summary:
+      'MERN e-commerce storefront, printing catalog, IT services platform, and admin CMS featuring JWT auth, Cloudinary media, and WhatsApp order workflows.',
+    techStack: ['React', 'Node.js', 'Express.js', 'MongoDB'],
+    liveUrl: 'https://pixelperfect.com.np/',
+    repoUrl: '',
+    imageUrl: '',
+    featured: false,
+    order: 3,
+  },
+];

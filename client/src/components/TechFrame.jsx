@@ -421,7 +421,10 @@ export default function TechFrame({
       const aboveY = selBox.y - pillH - 4;
       const ly = aboveY >= -PAD_Y + 4 ? aboveY : selBox.y + selBox.h + 4;
 
-      ctx.fillStyle = 'rgba(20, 21, 23, 0.9)';
+      ctx.fillStyle =
+        document.documentElement.dataset.theme === 'dark'
+          ? 'rgba(6, 32, 43, 0.92)'
+          : 'rgba(245, 238, 221, 0.94)';
       ctx.fillRect(lx, ly, pillW, pillH);
       ctx.strokeStyle = `rgba(${layout.colorRgb[0]}, ${layout.colorRgb[1]}, ${layout.colorRgb[2]}, 0.7)`;
       ctx.lineWidth = 1;

@@ -70,10 +70,10 @@ export default function DirectionalFlipButton({
   };
 
   const isLight = variant === 'light';
-  const sharedClassName = `group isolate relative inline-flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DC6C57]/75 disabled:cursor-not-allowed disabled:opacity-60 ${
+  const sharedClassName = `group isolate relative inline-flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60 ${
     isLight
-      ? `bg-[#F2EFE9] text-[#141517] ${active ? 'border-[#DC6C57]' : 'border-[#F2EFE9] hover:border-[#DC6C57]/80'}`
-      : `bg-[#18191B] text-[#F0EDE8] ${active ? 'border-[#F2EFE9]' : 'border-[#3E3A38] hover:border-[#B8B3AD]/75'}`
+      ? `bg-[var(--ink)] text-[var(--bg)] ${active ? 'border-[var(--accent)]' : 'border-[var(--ink)] hover:border-[var(--accent)]'}`
+      : `bg-[var(--bg-elevated)] text-[var(--ink)] ${active ? 'border-[var(--ink)]' : 'border-[var(--border-subtle)] hover:border-[var(--ink-secondary)]'}`
   } ${className}`;
 
   const innerContent = (
@@ -83,7 +83,7 @@ export default function DirectionalFlipButton({
         ref={fillRef}
         aria-hidden="true"
         className={`pointer-events-none absolute z-0 rounded-full will-change-transform ${
-          isLight ? 'bg-[#DC6C57]' : 'bg-[#F2EFE9]'
+          isLight ? 'bg-[var(--accent)]' : 'bg-[var(--ink)]'
         }`}
         style={{ transform: 'translate(-50%, -50%) scale(0)' }}
       />
@@ -91,7 +91,7 @@ export default function DirectionalFlipButton({
       {leadingDot && (
         <span
           aria-hidden="true"
-          className="relative z-10 h-1.5 w-1.5 shrink-0 rounded-full bg-[#DC6C57]"
+          className="relative z-10 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"
         />
       )}
 
@@ -100,7 +100,7 @@ export default function DirectionalFlipButton({
         text={label}
         active={active}
         className={`relative z-10 ${textClassName}`}
-        flipClassName={isLight ? 'text-[#F2EFE9]' : 'text-[#141517]'}
+        flipClassName={isLight ? 'text-[var(--accent-ink)]' : 'text-[var(--bg)]'}
       />
 
       {showArrow && (
@@ -109,11 +109,11 @@ export default function DirectionalFlipButton({
           className={`relative z-10 flex h-3 w-3 shrink-0 items-center justify-center overflow-hidden transition-colors duration-300 ${
             isLight
               ? active
-                ? 'text-[#F2EFE9]'
-                : 'text-[#141517]'
+                ? 'text-[var(--accent-ink)]'
+                : 'text-[var(--bg)]'
               : active
-                ? 'text-[#141517]'
-                : 'text-[#F0EDE8]'
+                ? 'text-[var(--bg)]'
+                : 'text-[var(--ink)]'
           }`}
         >
           <ArrowUpRight

@@ -8,8 +8,8 @@ const LenisContext = createContext({
   scrollTo: () => {},
 });
 
-const MAX_RUBBER_PULL = 84;
-const RUBBER_RESISTANCE = 0.55;
+const MAX_RUBBER_PULL = 72;
+const RUBBER_RESISTANCE = 0.4;
 
 function rubberBandCurve(pull) {
   if (pull <= 0) return 0;
@@ -234,10 +234,10 @@ export function LenisProvider({ children }) {
       const currScroll = lenis.actualScroll;
       const atLimit = limit > 0 && currScroll >= limit - 1.5;
 
-      // Convert fast scroll-end arrival momentum into a subtle elastic catch-and-rebound
+      // Convert fast scroll-end arrival momentum into a gentle, cushioned catch-and-rebound
       const scrollSpeedPxPerSec = (currScroll - lastScrollPos) / dt;
-      if (atLimit && !wasAtLimit && scrollSpeedPxPerSec > 180 && !isTouchPulling) {
-        const impulse = Math.min(460, scrollSpeedPxPerSec * 0.24);
+      if (atLimit && !wasAtLimit && scrollSpeedPxPerSec > 200 && !isTouchPulling) {
+        const impulse = Math.min(280, scrollSpeedPxPerSec * 0.14);
         rubberVel = Math.max(rubberVel, impulse);
       }
       lastScrollPos = currScroll;
@@ -249,20 +249,21 @@ export function LenisProvider({ children }) {
 
       if (isTouchPulling) {
         const target = rubberBandCurve(rawPull);
-        const trackAlpha = 1 - Math.exp(-32 * dt);
+        const trackAlpha = 1 - Math.exp(-18 * dt);
         rubberOffset += (target - rubberOffset) * trackAlpha;
         rubberVel = 0;
         applyRubberTransform(rubberOffset);
       } else if (isWheelPulling && rawPull > 0) {
         const target = rubberBandCurve(rawPull);
-        const trackAlpha = 1 - Math.exp(-22 * dt);
+        const trackAlpha = 1 - Math.exp(-11 * dt);
         const prev = rubberOffset;
         rubberOffset += (target - rubberOffset) * trackAlpha;
         rubberVel = (rubberOffset - prev) / dt;
         applyRubberTransform(rubberOffset);
-      } else if (rubberOffset > 0.05 || Math.abs(rubberVel) > 0.5) {
-        const stiffness = 280;
-        const damping = 30;
+      } else if (rubberOffset > 0.05 || Math.abs(rubberVel) > 0.35) {
+        // Critically-damped smooth ease rebound (zero snappy oscillation)
+        const stiffness = 135;
+        const damping = 23.5;
         const force = -stiffness * rubberOffset - damping * rubberVel;
         rubberVel += force * dt;
         rubberOffset += rubberVel * dt;

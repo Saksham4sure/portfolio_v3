@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import authRoutes from './authRoutes.js';
 import contactRoutes from './contactRoutes.js';
 import projectRoutes from './projectRoutes.js';
+import siteRoutes from './siteRoutes.js';
 
 const router = Router();
 
@@ -20,5 +21,6 @@ router.get('/health', (_req, res) => {
 router.use('/auth', authRoutes);
 router.use('/projects', projectRoutes);
 router.use('/contact', contactRoutes);
+router.use('/site', siteRoutes);
 
 export default router;

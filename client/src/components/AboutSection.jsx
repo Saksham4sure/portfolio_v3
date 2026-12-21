@@ -1,393 +1,513 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import arcReactorImg from '../assets/arc-reactor.svg';
-import { useLenis } from '../context/LenisContext.jsx';
+import { useEffect, useRef, useState } from 'react';
+import sculptureArt from '../assets/hero-card-03.webp';
+import sakshamPortrait from '../assets/saksham.webp';
+import { useSite } from '../context/SiteContext.jsx';
 import { gsap, useGSAP } from '../lib/gsap.js';
-import DirectionalFlipButton from './DirectionalFlipButton.jsx';
-import ScrollRevealWords from './ScrollRevealWords.jsx';
 
-const PARAGRAPHS = [
-  {
-    id: '01',
-    text: "I'm Saksham — an independent creative developer fascinated by the intersection of design, technology, and interaction.",
-  },
-  {
-    id: '02',
-    text: "I enjoy turning ambitious ideas into digital experiences that don't just look good, but feel intuitive, immersive, and memorable. From crafting expressive interfaces to engineering full-stack applications, I love exploring what's possible when creativity meets code.",
-  },
-  {
-    id: '03',
-    text: "I'm constantly experimenting with motion, emerging technologies, and new ways of building for the web. AI is part of my creative workflow, but curiosity, experimentation, and a questionable number of browser tabs do most of the heavy lifting.",
-  },
-];
+const WARP_VS = `
+  attribute vec2 a_pos;
+  varying vec2 v_uv;
+  void main() {
+    v_uv = a_pos * 0.5 + 0.5;
+    v_uv.y = 1.0 - v_uv.y;
+    gl_Position = vec4(a_pos, 0.0, 1.0);
+  }
+`;
 
-export default function AboutSection() {
-  const sectionRef = useRef(null);
-  const headerRef = useRef(null);
-  const proseRef = useRef(null);
-  const arcReactorRef = useRef(null);
-  const spotlightRef = useRef(null);
-  const glyphRefs = useRef([]);
-  const wordMetricsRef = useRef([]);
-  const pointerRafRef = useRef(0);
-  const pointerPosRef = useRef({ x: -9999, y: -9999, inside: false });
-  const activeWordsRef = useRef(new Set());
+const WARP_FS = `
+  precision mediump float;
+  uniform sampler2D u_tex;
+  uniform vec2 u_res;
+  uniform vec2 u_imgRes;
+  uniform vec2 u_mouse;
+  uniform float u_hover;
+  uniform float u_time;
+  varying vec2 v_uv;
 
-  const { scrollTo } = useLenis();
-  const [hoveredPara, setHoveredPara] = useState(null);
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+  float noise(vec2 p) {
+    vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  float fbm(vec2 p) {
+    float v = 0.0; float a = 0.5;
+    for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.02; a *= 0.5; }
+    return v;
+  }
 
-  const measureWordMetrics = useCallback(() => {
-    const prose = proseRef.current;
-    if (!prose) return;
-    const proseRect = prose.getBoundingClientRect();
-    wordMetricsRef.current = glyphRefs.current.map((el) => {
-      if (!el) return null;
-      const r = el.getBoundingClientRect();
-      return {
-        cx: r.left - proseRect.left + r.width / 2,
-        cy: r.top - proseRect.top + r.height / 2,
-      };
-    });
-  }, []);
-
-  const updateMagneticWords = useCallback(() => {
-    pointerRafRef.current = 0;
-    const { x, y, inside } = pointerPosRef.current;
-    const radius = 125;
-
-    if (spotlightRef.current) {
-      spotlightRef.current.style.opacity = inside ? '1' : '0';
-      if (inside) {
-        spotlightRef.current.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
-      }
+  vec2 coverUv(vec2 uv, vec2 r, vec2 i) {
+    float rr = r.x / max(r.y, 1.0);
+    float ir = i.x / max(i.y, 1.0);
+    vec2 s = uv;
+    if (rr > ir) {
+      float k = ir / rr;
+      s.y = (uv.y - 0.14) * k + 0.14;
+    } else {
+      float k = rr / ir;
+      s.x = (uv.x - 0.5) * k + 0.5;
     }
+    return clamp(s, 0.002, 0.998);
+  }
 
-    const metrics = wordMetricsRef.current;
-    const prevActive = activeWordsRef.current;
-    const nextActive = new Set();
+  void main() {
+    float aspect = u_res.x / max(u_res.y, 1.0);
+    vec2 diff = v_uv - u_mouse;
+    float dist = length(vec2(diff.x * aspect, diff.y));
 
-    if (!inside) {
-      prevActive.forEach((idx) => {
-        const el = glyphRefs.current[idx];
-        if (!el) return;
-        el.style.transform = '';
-        el.style.color = '';
-      });
-      activeWordsRef.current = nextActive;
-      return;
-    }
+    // Domain-warp field from the lab shader applied directly to portrait UVs
+    vec2 nUv = v_uv * 3.4;
+    float q = fbm(nUv + u_time * 0.18);
+    float r = fbm(nUv + q * 1.4 - u_time * 0.12);
+    float field = exp(-dist * 2.6) * u_hover;
 
-    for (let i = 0; i < glyphRefs.current.length; i += 1) {
-      const el = glyphRefs.current[i];
-      const m = metrics[i];
-      if (!el || !m) continue;
+    vec2 ripple = normalize(diff + vec2(0.0001)) * sin(dist * 22.0 - u_time * 4.2) * 0.018 * field;
+    vec2 warpOffset = vec2(q - 0.5, r - 0.5) * 0.055 * field + ripple;
+    vec2 uv = coverUv(v_uv + warpOffset, u_res, u_imgRes);
 
-      const dx = m.cx - x;
-      const dy = m.cy - y;
-      const dist = Math.hypot(dx, dy);
+    // Subtle chromatic edge split where warped
+    float ca = 0.006 * field;
+    float red = texture2D(u_tex, clamp(uv + vec2(ca, 0.0), 0.002, 0.998)).r;
+    float green = texture2D(u_tex, uv).g;
+    float blue = texture2D(u_tex, clamp(uv - vec2(ca, 0.0), 0.002, 0.998)).b;
+    float lum = dot(vec3(red, green, blue), vec3(0.299, 0.587, 0.114));
+    lum = smoothstep(0.08, 0.94, lum);
 
-      if (dist >= radius) {
-        if (prevActive.has(i)) {
-          el.style.transform = '';
-          el.style.color = '';
-        }
-      } else {
-        nextActive.add(i);
-        const strength = 1 - dist / radius;
-        const smooth = strength * strength * (3 - 2 * strength);
-        const liftY = (-3.2 * smooth).toFixed(2);
-        const pushX = ((dx / Math.max(12, dist)) * 2.2 * smooth).toFixed(2);
-        el.style.transform = `translate3d(${pushX}px, ${liftY}px, 0px)`;
-        const r = Math.round(242 + (220 - 242) * smooth * 0.85);
-        const g = Math.round(239 + (108 - 239) * smooth * 0.85);
-        const b = Math.round(233 + (87 - 233) * smooth * 0.85);
-        el.style.color = `rgb(${r}, ${g}, ${b})`;
-      }
-    }
-    activeWordsRef.current = nextActive;
-  }, []);
+    // Subtle topographic contour lines appearing inside the cursor warp zone
+    float contour = 1.0 - smoothstep(0.02, 0.075, abs(fract(r * 9.0) - 0.5));
+    vec3 col = mix(vec3(0.036), vec3(0.914, 0.898, 0.867), lum);
+    vec3 orange = vec3(0.769, 0.420, 0.259);
+    col = mix(col, orange, contour * field * 0.72);
+    col += (hash(gl_FragCoord.xy + u_time) - 0.5) * 0.025;
 
-  const schedulePointerUpdate = useCallback(() => {
-    if (!pointerRafRef.current) {
-      pointerRafRef.current = requestAnimationFrame(updateMagneticWords);
-    }
-  }, [updateMagneticWords]);
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+function compileGl(gl, type, src) {
+  const s = gl.createShader(type);
+  if (!s) return null;
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    gl.deleteShader(s);
+    return null;
+  }
+  return s;
+}
+
+/**
+ * Interactive WebGL domain-warp portrait plate combining the lab's GLSL contour
+ * warp shader directly over Saksham's monochrome photograph.
+ */
+function WarpPortrait({ src, alt, className = '' }) {
+  const wrapRef = useRef(null);
+  const canvasRef = useRef(null);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const onResize = () => {
-      wordMetricsRef.current = [];
+    const wrap = wrapRef.current;
+    const canvas = canvasRef.current;
+    if (!wrap || !canvas || !src) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
+    if (!gl) return undefined;
+
+    const vs = compileGl(gl, gl.VERTEX_SHADER, WARP_VS);
+    const fs = compileGl(gl, gl.FRAGMENT_SHADER, WARP_FS);
+    if (!vs || !fs) return undefined;
+
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      gl.deleteProgram(prog);
+      return undefined;
+    }
+
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+      gl.STATIC_DRAW
+    );
+    const pos = gl.getAttribLocation(prog, 'a_pos');
+    gl.enableVertexAttribArray(pos);
+    gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    const uTex = gl.getUniformLocation(prog, 'u_tex');
+    const uRes = gl.getUniformLocation(prog, 'u_res');
+    const uImgRes = gl.getUniformLocation(prog, 'u_imgRes');
+    const uMouse = gl.getUniformLocation(prog, 'u_mouse');
+    const uHover = gl.getUniformLocation(prog, 'u_hover');
+    const uTime = gl.getUniformLocation(prog, 'u_time');
+
+    let disposed = false;
+    let loaded = false;
+    let visible = true;
+    let rafId = 0;
+    const imgSize = { w: 1, h: 1 };
+    const ptr = { x: 0.5, y: 0.35, tx: 0.5, ty: 0.35, h: 0, th: 0 };
+    const t0 = performance.now();
+
+    const resize = () => {
+      const r = wrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.max(1, Math.round(r.width * dpr));
+      canvas.height = Math.max(1, Math.round(r.height * dpr));
+      gl.viewport(0, 0, canvas.width, canvas.height);
     };
-    window.addEventListener('resize', onResize);
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (disposed) return;
+      try {
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+        imgSize.w = img.naturalWidth || 1;
+        imgSize.h = img.naturalHeight || 1;
+        loaded = true;
+        resize();
+        setReady(true);
+      } catch {
+        setReady(false);
+      }
+    };
+    img.onerror = () => {
+      if (!disposed) setReady(false);
+    };
+    img.src = src;
+
+    const loop = (now) => {
+      rafId = requestAnimationFrame(loop);
+      if (!loaded || !visible || document.hidden) return;
+      ptr.x += (ptr.tx - ptr.x) * 0.09;
+      ptr.y += (ptr.ty - ptr.y) * 0.09;
+      ptr.h += (ptr.th - ptr.h) * 0.075;
+      gl.uniform1i(uTex, 0);
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+      gl.uniform2f(uImgRes, imgSize.w, imgSize.h);
+      gl.uniform2f(uMouse, ptr.x, ptr.y);
+      gl.uniform1f(uHover, ptr.h);
+      gl.uniform1f(uTime, (now - t0) / 1000);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    };
+    rafId = requestAnimationFrame(loop);
+
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    ro?.observe(wrap);
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver((entries) => {
+            visible = entries.some((e) => e.isIntersecting);
+          })
+        : null;
+    io?.observe(wrap);
+
+    const onMove = (e) => {
+      const r = wrap.getBoundingClientRect();
+      ptr.tx = (e.clientX - r.left) / Math.max(r.width, 1);
+      ptr.ty = (e.clientY - r.top) / Math.max(r.height, 1);
+      ptr.th = 1;
+    };
+    const onLeave = () => {
+      ptr.th = 0;
+    };
+    const onContextLost = (e) => {
+      e.preventDefault();
+      if (!disposed) setReady(false);
+    };
+    canvas.addEventListener('webglcontextlost', onContextLost);
+    wrap.addEventListener('pointermove', onMove, { passive: true });
+    wrap.addEventListener('pointerleave', onLeave);
+
     return () => {
-      window.removeEventListener('resize', onResize);
-      if (pointerRafRef.current) cancelAnimationFrame(pointerRafRef.current);
+      disposed = true;
+      cancelAnimationFrame(rafId);
+      ro?.disconnect();
+      io?.disconnect();
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      wrap.removeEventListener('pointermove', onMove);
+      wrap.removeEventListener('pointerleave', onLeave);
+      gl.deleteTexture(tex);
+      gl.deleteBuffer(buf);
+      gl.deleteProgram(prog);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
     };
-  }, []);
+  }, [src]);
+
+  return (
+    <div
+      ref={wrapRef}
+      data-cursor-label="WARP"
+      className={`relative overflow-hidden bg-[#090909] ${className}`}
+    >
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        className={`h-full w-full object-cover object-top grayscale contrast-125 transition-opacity duration-300 ${
+          ready ? 'opacity-0' : 'opacity-100'
+        }`}
+      />
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300 ${
+          ready ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+    </div>
+  );
+}
+
+/**
+ * Full-bleed Archival Chalk-Paper Monograph (#E9E5DD inversion).
+ */
+export default function AboutSection() {
+  const { site } = useSite();
+  const sectionRef = useRef(null);
+  const plateMainRef = useRef(null);
+  const plateCropRef = useRef(null);
+  const plateArtRef = useRef(null);
+  const bgWordRef = useRef(null);
+
+  const portraitSrc = site.hero?.portraitUrl || sakshamPortrait;
+  const bio = site.about?.bioParagraphs || [];
+  const techInterests = site.about?.technicalInterests || [];
+  const personalInterests = site.about?.personalInterests || [];
+  const journey = site.about?.journey || [];
 
   useGSAP(
     () => {
-      const prefersReducedMotion =
-        typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const section = sectionRef.current;
+      if (!section || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-      const headerEls = headerRef.current?.querySelectorAll('[data-about-head]');
-      const wordEls = proseRef.current?.querySelectorAll('[data-about-word]');
-      const ctaEl = sectionRef.current?.querySelector('[data-about-cta]');
-
-      if (prefersReducedMotion) {
-        if (headerEls?.length) gsap.set(headerEls, { y: 0, opacity: 1 });
-        if (wordEls?.length) gsap.set(wordEls, { opacity: 1 });
-        if (ctaEl) gsap.set(ctaEl, { y: 0, opacity: 1 });
-        return;
-      }
-
-      // Pre-set initial hidden states synchronously before paint so text never blips
-      if (headerEls?.length) gsap.set(headerEls, { y: 24, opacity: 0 });
-      if (wordEls?.length) gsap.set(wordEls, { opacity: 0.16 });
-      if (ctaEl) gsap.set(ctaEl, { y: 18, opacity: 0 });
-
-      // 1. Header editorial entrance (replays every time you scroll in/out)
-      if (headerEls?.length) {
-        gsap.to(headerEls, {
-          y: 0,
-          opacity: 1,
-          duration: 0.78,
-          stagger: 0.08,
-          ease: 'power3.out',
-          force3D: true,
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top 84%',
-            end: 'bottom 16%',
-            toggleActions: 'play reverse play reverse',
-            invalidateOnRefresh: true,
-          },
-        });
-      }
-
-      // 2. Original ScrollTrigger word-by-word illumination reveal
-      if (wordEls?.length && proseRef.current) {
-        gsap.to(wordEls, {
-          opacity: 1,
-          stagger: 0.035,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: proseRef.current,
-            start: 'top 84%',
-            end: 'bottom 74%',
-            scrub: 0.4,
-            invalidateOnRefresh: true,
-          },
-        });
-      }
-
-      // 3. ScrollTrigger-driven rotation of the Arc Reactor
-      if (arcReactorRef.current) {
+      if (plateMainRef.current) {
         gsap.fromTo(
-          arcReactorRef.current,
-          { rotate: 0 },
+          plateMainRef.current,
+          { y: 24 },
           {
-            rotate: 180,
+            y: -28,
             ease: 'none',
-            transformOrigin: '50% 50%',
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: 0.3,
-              invalidateOnRefresh: true,
-            },
+            scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: 0.35 },
           }
         );
       }
-
-      // 4. CTA button crisp replayable reveal
-      if (ctaEl) {
-        gsap.to(ctaEl, {
-          y: 0,
-          opacity: 1,
-          duration: 0.75,
-          ease: 'power3.out',
-          force3D: true,
-          scrollTrigger: {
-            trigger: ctaEl,
-            start: 'top 92%',
-            end: 'bottom 10%',
-            toggleActions: 'play reverse play reverse',
-            invalidateOnRefresh: true,
-          },
-        });
+      if (plateCropRef.current) {
+        gsap.fromTo(
+          plateCropRef.current,
+          { y: -32, rotate: -3 },
+          {
+            y: 44,
+            rotate: 2,
+            ease: 'none',
+            scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: 0.35 },
+          }
+        );
+      }
+      if (plateArtRef.current) {
+        gsap.fromTo(
+          plateArtRef.current,
+          { y: 40, rotate: 2 },
+          {
+            y: -36,
+            rotate: -1.5,
+            ease: 'none',
+            scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: 0.35 },
+          }
+        );
+      }
+      if (bgWordRef.current) {
+        gsap.fromTo(
+          bgWordRef.current,
+          { xPercent: -10 },
+          {
+            xPercent: 8,
+            ease: 'none',
+            scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: 0.3 },
+          }
+        );
       }
     },
     { scope: sectionRef }
   );
 
-  const handleProseEnter = () => {
-    measureWordMetrics();
-  };
-
-  const handleProseMove = (e) => {
-    if (e.pointerType && e.pointerType !== 'mouse') return;
-    const prose = proseRef.current;
-    if (!prose) return;
-    if (!wordMetricsRef.current.length) measureWordMetrics();
-    const rect = prose.getBoundingClientRect();
-    pointerPosRef.current = {
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-      inside: true,
-    };
-    schedulePointerUpdate();
-  };
-
-  const handleProseLeave = () => {
-    pointerPosRef.current = { x: -9999, y: -9999, inside: false };
-    setHoveredPara(null);
-    schedulePointerUpdate();
-  };
-
-  let wordCursor = 0;
-
   return (
     <section
       id="about"
       ref={sectionRef}
-      className="relative overflow-x-clip border-t border-[#3E3A38] bg-[#141517] px-6 py-24 sm:px-10 md:px-12 md:py-28"
+      className="relative overflow-x-clip bg-[#E9E5DD] py-24 text-[#090909] sm:py-32 lg:py-40"
     >
-      {/* Subtle atmospheric gradient */}
       <div
+        ref={bgWordRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_82%_76%,rgba(242,239,233,0.035),transparent_50%)]"
-      />
+        className="pointer-events-none absolute left-0 top-[6%] select-none whitespace-nowrap font-display text-[26vw] leading-none text-[#090909]/[0.055] will-change-transform uppercase"
+      >
+        {site.fullName || 'SAKSHAM SHRESTHA'}
+      </div>
 
-      <div className="relative z-10 mx-auto max-w-[1440px]">
-        {/* Header Row matching Skills section */}
-        <div
-          ref={headerRef}
-          className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-end"
-        >
-          <div>
-            <p
-              data-about-head
-              className="gsap-pre-hide font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase"
-            >
-              About Me
-            </p>
-            <h2
-              data-about-head
-              className="gsap-pre-hide font-display mt-1.5 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:mt-2 sm:text-3xl md:text-4xl"
-            >
-              A LITTLE ABOUT ME
-            </h2>
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 px-5 sm:px-8 md:px-10">
+        <p className="font-mono text-[10.5px] font-semibold tracking-[0.22em] text-[#C46B42] uppercase">
+          {site.about?.eyebrow || '05 / THE HUMAN BEHIND THE CODE'}
+        </p>
+        <p className="font-mono text-[10.5px] tracking-[0.18em] text-[#090909]/60 uppercase">
+          {site.location} · {site.coordinates}
+        </p>
+      </div>
+
+      <div className="relative z-10 mx-auto mt-10 max-w-[1680px] px-5 sm:px-8 md:px-10">
+        <h2 className="font-display text-[clamp(3.2rem,12vw,10.5rem)] leading-[0.88] tracking-[-0.02em] text-[#090909] uppercase">
+          Saksham <span className="font-serif font-normal italic text-[#C46B42]">Shrestha</span>
+        </h2>
+
+        <div className="relative mt-10 grid gap-8 lg:mt-6 lg:min-h-[680px] lg:grid-cols-12 lg:gap-0">
+          {/* Plate 01: Interactive GLSL Warp Portrait */}
+          <div
+            ref={plateMainRef}
+            className="relative z-10 mx-auto w-[84%] max-w-[440px] lg:col-span-5 lg:col-start-2 lg:mx-0 lg:w-full lg:max-w-none lg:pt-8"
+          >
+            <div className="relative bg-[#090909] p-2 shadow-[0_32px_70px_rgba(9,9,9,0.28)]">
+              <WarpPortrait
+                src={portraitSrc}
+                alt={site.hero?.portraitAlt || site.fullName}
+                className="aspect-[4/5] w-full"
+              />
+              <p className="mt-2 flex justify-between font-mono text-[9px] tracking-[0.16em] text-[#E9E5DD]/80 uppercase">
+                <span>PRINT 01 // FULL</span>
+                <span className="text-[#C46B42]">KTM-NP</span>
+              </p>
+            </div>
           </div>
 
-          <ScrollRevealWords
-            text="Design intuition, motion choreography, and curious engineering."
-            className="max-w-lg text-xs leading-relaxed text-[#B8B3AD] sm:text-right sm:text-[13px]"
-            start="top 88%"
-            end="top 58%"
-          />
-        </div>
-
-        {/* Content Grid */}
-        <div className="mt-12 grid gap-10 border-t border-white/[0.08] pt-10 md:mt-14 md:grid-cols-12 md:gap-12 md:pt-12">
-          {/* Left Sticky Backgroundless Iron Man Arc Reactor */}
-          <div className="md:col-span-4">
-            <div className="flex items-center justify-center md:sticky md:top-28 md:justify-start">
-              <div
-                ref={arcReactorRef}
-                className="inline-block will-change-transform [transform:translateZ(0)]"
-              >
+          <div
+            ref={plateCropRef}
+            className="relative z-20 ml-auto -mt-20 w-[52%] max-w-[230px] lg:col-span-3 lg:col-start-7 lg:-ml-16 lg:mt-0 lg:w-full lg:max-w-[270px] lg:self-start"
+          >
+            <div className="bg-[#C46B42] p-2 shadow-[0_24px_50px_rgba(9,9,9,0.22)]">
+              <div className="aspect-square overflow-hidden bg-[#090909]">
                 <img
-                  src={arcReactorImg}
-                  width={256}
-                  height={256}
+                  src={portraitSrc}
                   alt=""
                   aria-hidden="true"
-                  decoding="async"
-                  draggable={false}
-                  className="pointer-events-none h-52 w-52 select-none sm:h-60 sm:w-60 md:h-64 md:w-64"
+                  loading="lazy"
+                  className="h-full w-full origin-[50%_24%] scale-[2.15] object-cover object-top grayscale contrast-150"
                 />
               </div>
+              <p className="mt-1.5 font-mono text-[8.5px] font-semibold tracking-[0.16em] text-[#090909] uppercase">
+                DETAIL // 2.15×
+              </p>
             </div>
           </div>
 
-          {/* Right Interactive Narrative Column */}
-          <div className="md:col-span-8">
-            <div
-              ref={proseRef}
-              onPointerEnter={handleProseEnter}
-              onPointerMove={handleProseMove}
-              onPointerLeave={handleProseLeave}
-              className="relative max-w-3xl space-y-7 sm:space-y-8"
-            >
-              {/* Soft pointer-tracking spotlight behind text */}
-              <div
-                ref={spotlightRef}
-                aria-hidden="true"
-                style={{ opacity: 0 }}
-                className="pointer-events-none absolute left-0 top-0 z-0 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(242,239,233,0.055)_0%,rgba(242,239,233,0.02)_42%,transparent_72%)] transition-opacity duration-300 will-change-transform"
-              />
-
-              {PARAGRAPHS.map((para, pIdx) => {
-                const words = para.text.split(' ');
-                const isDimmed = hoveredPara !== null && hoveredPara !== pIdx;
-
-                return (
-                  <p
-                    key={para.id}
-                    data-about-para
-                    onPointerEnter={() => setHoveredPara(pIdx)}
-                    className={`relative z-10 text-xl leading-[1.55] font-normal tracking-[-0.01em] text-[#F2EFE9] transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-2xl sm:leading-[1.5] ${
-                      isDimmed ? 'opacity-40' : 'opacity-100'
-                    }`}
-                  >
-                    {words.map((word, wIdx) => {
-                      const idx = wordCursor;
-                      wordCursor += 1;
-                      const isSaksham = word === 'Saksham';
-
-                      return (
-                        <span key={`${pIdx}-${wIdx}`}>
-                          <span
-                            data-about-word
-                            style={{ opacity: 0.16 }}
-                            className="inline-block"
-                          >
-                            <span
-                              ref={(el) => {
-                                glyphRefs.current[idx] = el;
-                              }}
-                              className={`inline-block transition-colors duration-150 ease-out ${
-                                isSaksham
-                                  ? 'font-serif italic text-[1.08em] text-[#F2EFE9]'
-                                  : ''
-                              }`}
-                            >
-                              {word}
-                            </span>
-                          </span>
-                          {wIdx < words.length - 1 ? ' ' : ''}
-                        </span>
-                      );
-                    })}
-                  </p>
-                );
-              })}
+          <div
+            ref={plateArtRef}
+            className="relative z-0 hidden w-full max-w-[290px] lg:col-span-3 lg:col-start-10 lg:block lg:self-end lg:-ml-8 lg:mb-10"
+          >
+            <div className="bg-[#171715] p-1.5 shadow-[0_24px_60px_rgba(9,9,9,0.25)]">
+              <div className="overflow-hidden">
+                <img
+                  src={sculptureArt}
+                  alt=""
+                  aria-hidden="true"
+                  loading="lazy"
+                  className="aspect-[4/5] w-full origin-bottom-right scale-[1.2] object-cover grayscale contrast-115"
+                />
+              </div>
+              <p className="mt-1.5 font-mono text-[8.5px] tracking-[0.16em] text-[#AAA69E] uppercase">
+                STUDY // FORM
+              </p>
             </div>
+          </div>
 
-            {/* Bottom CTA: SAY HELLO ↗ matching Navbar Get in Touch */}
-            <div data-about-cta className="gsap-pre-hide mt-10 sm:mt-12">
-              <DirectionalFlipButton
-                label="SAY HELLO"
-                showArrow
-                onClick={() => scrollTo('#contact')}
-                ariaLabel="Say Hello — Jump to contact section"
-                className="h-[32px] gap-2.5 px-3.5"
-                textClassName="text-[11.5px] font-normal"
-              />
-            </div>
+          {site.about?.philosophy && (
+            <blockquote className="relative z-30 mt-6 lg:col-span-7 lg:col-start-5 lg:-mt-40 lg:self-end">
+              <p className="bg-[#090909] px-5 py-4 font-serif text-[clamp(1.6rem,3.4vw,2.9rem)] leading-[1.12] italic text-[#E9E5DD] sm:px-7 sm:py-5">
+                &ldquo;{site.about.philosophy}&rdquo;
+              </p>
+            </blockquote>
+          )}
+        </div>
+
+        <div className="mt-20 grid gap-8 lg:mt-24 lg:grid-cols-12 lg:gap-10">
+          {bio.map((paragraph, idx) => {
+            const colClass =
+              idx === 0
+                ? 'lg:col-span-4 lg:col-start-1'
+                : idx === 1
+                  ? 'lg:col-span-4 lg:col-start-5 lg:mt-10'
+                  : 'lg:col-span-4 lg:col-start-9 lg:mt-20';
+            return (
+              <div key={idx} className={colClass}>
+                <p className="mb-3 font-mono text-[10px] font-semibold tracking-[0.2em] text-[#C46B42] uppercase">
+                  NOTE 0{idx + 1}
+                </p>
+                <p className="font-sans text-[15px] leading-[1.7] text-[#090909]/85 sm:text-[15.5px]">
+                  {paragraph}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-20 grid gap-10 border-t border-[#090909]/18 pt-10 md:grid-cols-2">
+          <div>
+            <p className="font-mono text-[10px] font-semibold tracking-[0.2em] text-[#C46B42] uppercase">
+              Technical Focus
+            </p>
+            <p className="mt-3 font-condensed text-2xl leading-[1.2] font-semibold text-[#090909] uppercase sm:text-3xl">
+              {techInterests.join('  /  ')}
+            </p>
+          </div>
+          <div>
+            <p className="font-mono text-[10px] font-semibold tracking-[0.2em] text-[#C46B42] uppercase">
+              Personal Curiosities
+            </p>
+            <p className="mt-3 font-serif text-2xl leading-[1.25] italic text-[#090909] sm:text-3xl">
+              {personalInterests.join('  ·  ')}
+            </p>
           </div>
         </div>
+
+        {journey.length > 0 && (
+          <div className="mt-20 border-t-2 border-[#090909] pt-8">
+            <p className="mb-8 font-mono text-[10px] font-semibold tracking-[0.22em] text-[#090909] uppercase">
+              Trajectory / Development Ruler
+            </p>
+            <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+              {journey.map((step, idx) => (
+                <div key={`${step.year}-${idx}`} className="relative border-l border-[#090909]/30 pl-5">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[5px] top-0 h-2.5 w-2.5 bg-[#C46B42]"
+                  />
+                  <span className="font-mono text-[10px] font-semibold tracking-[0.18em] text-[#C46B42] uppercase">
+                    {step.year}
+                  </span>
+                  <h3 className="mt-2 font-condensed text-2xl leading-tight font-bold text-[#090909] uppercase">
+                    {step.title}
+                  </h3>
+                  <p className="mt-2 font-sans text-xs leading-[1.6] text-[#090909]/75 sm:text-[13.5px]">
+                    {step.detail}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

@@ -1,16 +1,15 @@
 import { useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import DirectionalFlipButton from '../components/DirectionalFlipButton.jsx';
+import { useLocation } from 'react-router-dom';
+import ArchiveButton from '../components/ArchiveButton.jsx';
 import { SITE_PROFILE, applyPageSeo } from '../lib/seo.js';
 
 export default function NotFoundPage() {
   const location = useLocation();
-  const navigate = useNavigate();
 
   useEffect(() => {
     applyPageSeo({
-      title: `Page Not Found — ${SITE_PROFILE.name}`,
-      description: `The requested page could not be found on ${SITE_PROFILE.name}'s portfolio.`,
+      title: `404 — ${SITE_PROFILE.name}`,
+      description: `The requested page could not be found in ${SITE_PROFILE.name}'s archive.`,
       path: location.pathname || '/',
       robots: 'noindex, nofollow',
       schema: null,
@@ -18,31 +17,24 @@ export default function NotFoundPage() {
   }, [location.pathname]);
 
   return (
-    <main className="mx-auto flex min-h-[72vh] max-w-3xl flex-col items-start justify-center px-6 pb-24 pt-28 sm:px-10">
-      <p className="font-mono text-[11px] tracking-[0.18em] text-[#DC6C57] uppercase">
-        404 // Route Not Found
+    <main className="mx-auto flex min-h-[78vh] max-w-[1680px] flex-col items-start justify-center px-5 pb-24 pt-28 sm:px-8 md:px-10">
+      <p className="font-mono text-[11px] tracking-[0.18em] text-[#C46B42] uppercase">
+        404 // Archive Entry Missing
       </p>
-      <h1 className="font-display mt-3 text-3xl font-bold tracking-tight text-[#F2EFE9] sm:text-5xl">
-        Page Not Found
+      <h1 className="font-display mt-3 text-[clamp(3.5rem,12vw,9rem)] leading-[0.86] text-[#E9E5DD] uppercase">
+        Not <span className="font-serif font-normal italic text-[#C46B42]">Found.</span>
       </h1>
-      <p className="mt-4 text-sm leading-relaxed text-[#B8B3AD]">
-        The page you requested does not exist or may have been moved.
+      <p className="mt-5 max-w-md font-sans text-sm leading-relaxed text-[#AAA69E]">
+        The route <span className="font-mono text-[#E9E5DD]">{location.pathname}</span> does not
+        exist in the Digital Archive.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
-        <DirectionalFlipButton
-          label="Go Home"
-          showArrow
-          variant="light"
+        <ArchiveButton label="Return Home" to="/" variant="accent" />
+        <ArchiveButton
+          label="Selected Archives"
           to="/"
-          className="h-[36px] px-4"
-          textClassName="text-xs font-medium"
-        />
-        <DirectionalFlipButton
-          label="Selected Works"
-          variant="dark"
-          onClick={() => navigate('/', { state: { scrollTo: '#projects' } })}
-          className="h-[36px] px-4"
-          textClassName="text-xs font-normal"
+          state={{ scrollTo: '#projects' }}
+          variant="outline"
         />
       </div>
     </main>

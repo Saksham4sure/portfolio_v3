@@ -1,138 +1,143 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from '../lib/gsap.js';
-import { hasAnySelection } from '../lib/selectionRegistry.js';
 
 const INTERACTIVE_SELECTOR =
-  'a, button, input, textarea, select, label, [role="button"], [data-cursor="pointer"]';
+  'a, button, input, textarea, select, label, [role="button"], [data-cursor="pointer"], [data-cursor-label]';
 
 /**
- * Awwwards-style dual-layer cursor: responsive inner dot + smooth trailing outer ring.
+ * Dual-layer circular editorial cursor.
+ * - Uses mix-blend-difference in dot/ring modes so it automatically stays crisp
+ *   on obsidian (#090909), burnt-orange (#C46B42), and chalk-paper (#E9E5DD) surfaces.
+ * - Morphs into a solid circular burnt-orange badge for contextual hover labels.
+ * - Automatically disabled on touch devices and prefers-reduced-motion.
  */
 export default function CustomCursor() {
+  const layerRef = useRef(null);
   const dotRef = useRef(null);
   const ringRef = useRef(null);
+  const labelRef = useRef(null);
 
   useEffect(() => {
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const coarseOnly =
       window.matchMedia('(pointer: coarse)').matches &&
       !window.matchMedia('(any-pointer: fine)').matches;
-    if (reducedMotion.matches || coarseOnly) return undefined;
+    if (reduced.matches || coarseOnly) return undefined;
 
+    const layer = layerRef.current;
     const dot = dotRef.current;
     const ring = ringRef.current;
-    if (!dot || !ring) return undefined;
+    const labelEl = labelRef.current;
+    if (!layer || !dot || !ring || !labelEl) return undefined;
 
     gsap.set([dot, ring], { xPercent: -50, yPercent: -50, opacity: 0 });
 
-    const moveDotX = gsap.quickTo(dot, 'x', { duration: 0.08, ease: 'power3.out' });
-    const moveDotY = gsap.quickTo(dot, 'y', { duration: 0.08, ease: 'power3.out' });
-    const moveRingX = gsap.quickTo(ring, 'x', { duration: 0.34, ease: 'power3.out' });
-    const moveRingY = gsap.quickTo(ring, 'y', { duration: 0.34, ease: 'power3.out' });
+    const moveDotX = gsap.quickTo(dot, 'x', { duration: 0.07, ease: 'power3.out' });
+    const moveDotY = gsap.quickTo(dot, 'y', { duration: 0.07, ease: 'power3.out' });
+    const moveRingX = gsap.quickTo(ring, 'x', { duration: 0.28, ease: 'power3.out' });
+    const moveRingY = gsap.quickTo(ring, 'y', { duration: 0.28, ease: 'power3.out' });
 
-    let dotVisible = false;
-    let ringVisible = false;
-    let isInteractive = false;
-    let isSelectionActive = false;
+    let visible = false;
+    let currentInteractive = false;
+    let currentLabel = '';
+    let lastX = -100;
+    let lastY = -100;
 
-    const showCursor = (selectionActive = false) => {
-      // Never hide the center dot while pointer is active on page
-      dotVisible = true;
-      gsap.killTweensOf(dot, 'opacity');
-      gsap.set(dot, { opacity: 1 });
+    const evaluateTarget = (target) => {
+      const labeledEl = target?.closest('[data-cursor-label]');
+      const label = labeledEl?.getAttribute('data-cursor-label') || '';
+      const isTextField = Boolean(target?.closest('input, textarea, select'));
+      const interactive = !isTextField && Boolean(target?.closest(INTERACTIVE_SELECTOR));
 
-      if (selectionActive !== isSelectionActive) {
-        isSelectionActive = selectionActive;
-        gsap.to(dot, {
-          scale: selectionActive ? 1.25 : isInteractive ? 0.65 : 1,
-          backgroundColor: selectionActive ? '#FFFFFF' : isInteractive ? '#DC6C57' : '#F2EFE9',
-          boxShadow: selectionActive
-            ? '0 0 0 1.5px rgba(20, 21, 23, 0.9)'
-            : '0 0 0 0px rgba(0, 0, 0, 0)',
-          duration: 0.16,
-          ease: 'power2.out',
-        });
+      if (isTextField) {
+        setCursorState(false, '');
+        gsap.to(dot, { opacity: 0.4, duration: 0.15, overwrite: 'auto' });
+        gsap.to(ring, { opacity: 0.25, scale: 0.65, duration: 0.15, overwrite: 'auto' });
+        return;
       }
 
-      if (selectionActive) {
-        if (ringVisible) {
-          ringVisible = false;
-          // Morph circle ring outward toward rectangle before handing off to selection frame
-          gsap.to(ring, {
-            opacity: 0,
-            scale: 1.25,
-            borderRadius: '2px',
-            duration: 0.11,
-            ease: 'power2.out',
-            overwrite: 'auto',
-          });
-        }
-      } else if (!ringVisible) {
-        ringVisible = true;
+      gsap.to(ring, { opacity: 1, duration: 0.15 });
+      setCursorState(interactive, label);
+    };
+
+    const setCursorState = (interactive, label) => {
+      if (interactive === currentInteractive && label === currentLabel) return;
+      currentInteractive = interactive;
+      currentLabel = label;
+
+      if (label) {
+        layer.style.mixBlendMode = 'normal';
+        labelEl.textContent = label;
+        const circleSize = Math.max(72, Math.min(112, label.length * 8 + 26));
         gsap.to(ring, {
-          opacity: 1,
-          scale: isInteractive ? 0.46 : 1,
-          borderWidth: isInteractive ? 2 : 1,
+          width: circleSize,
+          height: circleSize,
           borderRadius: '9999px',
-          duration: 0.18,
+          borderColor: '#C46B42',
+          backgroundColor: 'rgba(196, 107, 66, 0.96)',
+          scale: 1,
+          duration: 0.3,
+          ease: 'expo.out',
+          overwrite: 'auto',
+        });
+        gsap.to(labelEl, {
+          opacity: 1,
+          scale: 1,
+          duration: 0.2,
+          overwrite: 'auto',
+        });
+        gsap.to(dot, { opacity: 0, scale: 0.2, duration: 0.14, overwrite: 'auto' });
+      } else if (interactive) {
+        layer.style.mixBlendMode = 'difference';
+        gsap.to(labelEl, { opacity: 0, scale: 0.85, duration: 0.12, overwrite: 'auto' });
+        gsap.to(ring, {
+          width: 48,
+          height: 48,
+          borderRadius: '9999px',
+          borderColor: 'rgba(255, 255, 255, 0.95)',
+          backgroundColor: 'rgba(255, 255, 255, 0.12)',
+          scale: 1,
+          duration: 0.26,
           ease: 'power3.out',
+          overwrite: 'auto',
+        });
+        gsap.to(dot, {
+          opacity: 1,
+          scale: 0.72,
+          backgroundColor: '#FFFFFF',
+          duration: 0.18,
+          overwrite: 'auto',
+        });
+      } else {
+        layer.style.mixBlendMode = 'difference';
+        gsap.to(labelEl, { opacity: 0, scale: 0.85, duration: 0.12, overwrite: 'auto' });
+        gsap.to(ring, {
+          width: 30,
+          height: 30,
+          borderRadius: '9999px',
+          borderColor: 'rgba(255, 255, 255, 0.68)',
+          backgroundColor: 'rgba(0, 0, 0, 0)',
+          scale: 1,
+          duration: 0.26,
+          ease: 'power3.out',
+          overwrite: 'auto',
+        });
+        gsap.to(dot, {
+          opacity: 1,
+          scale: 1,
+          backgroundColor: '#FFFFFF',
+          duration: 0.18,
           overwrite: 'auto',
         });
       }
     };
 
     const hideAll = () => {
-      if (!dotVisible && !ringVisible) return;
-      dotVisible = false;
-      ringVisible = false;
-      isSelectionActive = false;
-      gsap.to([dot, ring], { opacity: 0, duration: 0.16, ease: 'power2.out', overwrite: 'auto' });
+      visible = false;
+      currentInteractive = false;
+      currentLabel = '';
+      gsap.to([dot, ring], { opacity: 0, duration: 0.16, overwrite: 'auto' });
     };
-
-    const setInteractiveState = (next) => {
-      if (next === isInteractive) return;
-      isInteractive = next;
-      if (isSelectionActive) return;
-      if (next) {
-        if (ringVisible) {
-          gsap.to(ring, {
-            scale: 0.46,
-            borderWidth: 2,
-            borderColor: 'rgba(220, 108, 87, 0.95)',
-            backgroundColor: 'rgba(220, 108, 87, 0.1)',
-            duration: 0.24,
-            ease: 'power3.out',
-          });
-        }
-        gsap.to(dot, {
-          scale: 0.65,
-          backgroundColor: '#DC6C57',
-          duration: 0.2,
-          ease: 'power3.out',
-        });
-      } else {
-        if (ringVisible) {
-          gsap.to(ring, {
-            scale: 1,
-            borderWidth: 1,
-            borderColor: 'rgba(242, 239, 233, 0.55)',
-            backgroundColor: 'rgba(0, 0, 0, 0)',
-            duration: 0.24,
-            ease: 'power3.out',
-          });
-        }
-        gsap.to(dot, {
-          scale: 1,
-          backgroundColor: '#F2EFE9',
-          duration: 0.2,
-          ease: 'power3.out',
-        });
-      }
-    };
-
-    const hasSelectionTarget = (e) =>
-      hasAnySelection() ||
-      Boolean(e?.target instanceof Element && e.target.closest('[data-cursor="selection"]'));
 
     const onPointerMove = (e) => {
       if (e.pointerType && e.pointerType !== 'mouse') {
@@ -142,88 +147,81 @@ export default function CustomCursor() {
       }
       if (e.clientX === 0 && e.clientY === 0) return;
       document.documentElement.classList.add('has-custom-cursor');
-      if (!dotVisible) {
+
+      if (!visible) {
+        visible = true;
         gsap.set([dot, ring], { x: e.clientX, y: e.clientY });
+        gsap.to([dot, ring], { opacity: 1, duration: 0.18, overwrite: 'auto' });
       }
+      lastX = e.clientX;
+      lastY = e.clientY;
       moveDotX(e.clientX);
       moveDotY(e.clientY);
       moveRingX(e.clientX);
       moveRingY(e.clientY);
 
-      const selectionActive = hasSelectionTarget(e);
-      showCursor(selectionActive);
-      if (selectionActive) {
-        setInteractiveState(false);
-        return;
-      }
+      const target = e.target instanceof Element ? e.target : null;
+      evaluateTarget(target);
+    };
 
-      const target = e.target instanceof Element ? e.target.closest(INTERACTIVE_SELECTOR) : null;
-      setInteractiveState(Boolean(target));
+    const onScrollSync = () => {
+      if (!visible || lastX < 0 || lastY < 0) return;
+      const el = document.elementFromPoint(lastX, lastY);
+      evaluateTarget(el instanceof Element ? el : null);
     };
 
     const onPointerDown = (e) => {
       if (e.pointerType && e.pointerType !== 'mouse') return;
-      const selectionActive = hasSelectionTarget(e);
-      showCursor(selectionActive);
-      if (ringVisible) {
-        gsap.to(ring, { scale: isInteractive ? 0.34 : 0.82, duration: 0.14, ease: 'power2.out' });
-      }
-      gsap.to(dot, { scale: isInteractive ? 0.5 : 1.35, duration: 0.14, ease: 'power2.out' });
+      gsap.to(ring, { scale: 0.88, duration: 0.12, ease: 'power2.out' });
     };
 
     const onPointerUp = (e) => {
       if (e.pointerType && e.pointerType !== 'mouse') return;
-      const selectionActive = hasSelectionTarget(e);
-      showCursor(selectionActive);
-      if (ringVisible) {
-        gsap.to(ring, { scale: isInteractive ? 0.46 : 1, duration: 0.22, ease: 'power3.out' });
-      }
-      gsap.to(dot, {
-        scale: selectionActive ? 1.25 : isInteractive ? 0.65 : 1,
-        duration: 0.22,
-        ease: 'power3.out',
-      });
+      gsap.to(ring, { scale: 1, duration: 0.2, ease: 'power3.out' });
     };
 
-    const onMouseLeaveWindow = (e) => {
+    const onMouseOut = (e) => {
       if (!e.relatedTarget && !e.toElement) hideAll();
     };
 
-    const onBlur = () => hideAll();
-    const onVisibilityChange = () => {
-      if (document.hidden) hideAll();
-    };
-
     window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('scroll', onScrollSync, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
-    document.addEventListener('mouseout', onMouseLeaveWindow);
-    window.addEventListener('blur', onBlur);
-    window.addEventListener('resize', onBlur);
-    document.addEventListener('visibilitychange', onVisibilityChange);
+    document.addEventListener('mouseout', onMouseOut);
+    window.addEventListener('blur', hideAll);
 
     return () => {
       document.documentElement.classList.remove('has-custom-cursor');
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('scroll', onScrollSync);
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
-      document.removeEventListener('mouseout', onMouseLeaveWindow);
-      window.removeEventListener('blur', onBlur);
-      window.removeEventListener('resize', onBlur);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      gsap.killTweensOf([dot, ring]);
+      document.removeEventListener('mouseout', onMouseOut);
+      window.removeEventListener('blur', hideAll);
+      gsap.killTweensOf([dot, ring, labelEl]);
     };
   }, []);
 
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[9999] hidden md:block">
+    <div
+      ref={layerRef}
+      aria-hidden="true"
+      style={{ mixBlendMode: 'difference' }}
+      className="pointer-events-none fixed inset-0 z-[9998] hidden md:block"
+    >
       <div
         ref={ringRef}
-        className="fixed left-0 top-0 h-8 w-8 rounded-full border border-[#F2EFE9]/55 opacity-0 will-change-transform"
-      />
+        className="fixed left-0 top-0 flex h-[30px] w-[30px] items-center justify-center rounded-full border border-white/70 opacity-0 will-change-transform"
+      >
+        <span
+          ref={labelRef}
+          className="px-2 text-center font-mono text-[9.5px] font-semibold leading-none tracking-[0.14em] text-[#090909] uppercase opacity-0"
+        />
+      </div>
       <div
         ref={dotRef}
-        className="fixed left-0 top-0 h-1.5 w-1.5 rounded-full bg-[#F2EFE9] opacity-0 will-change-transform"
+        className="fixed left-0 top-0 h-1.5 w-1.5 rounded-full bg-white opacity-0 will-change-transform"
       />
     </div>
   );

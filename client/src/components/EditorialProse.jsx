@@ -102,10 +102,7 @@ export default function EditorialProse({
         const liftY = (-3.2 * smooth).toFixed(2);
         const pushX = ((dx / Math.max(12, dist)) * 2.2 * smooth).toFixed(2);
         el.style.transform = `translate3d(${pushX}px, ${liftY}px, 0px)`;
-        const r = Math.round(242 + (220 - 242) * smooth * 0.85);
-        const g = Math.round(239 + (108 - 239) * smooth * 0.85);
-        const b = Math.round(233 + (87 - 233) * smooth * 0.85);
-        el.style.color = `rgb(${r}, ${g}, ${b})`;
+        el.style.color = `color-mix(in srgb, var(--accent) ${(smooth * 85).toFixed(1)}%, var(--ink))`;
       }
     }
     activeWordsRef.current = nextActive;
@@ -210,7 +207,7 @@ export default function EditorialProse({
         ref={spotlightRef}
         aria-hidden="true"
         style={{ opacity: 0 }}
-        className="pointer-events-none absolute left-0 top-0 z-0 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(242,239,233,0.055)_0%,rgba(242,239,233,0.02)_42%,transparent_72%)] transition-opacity duration-300 will-change-transform"
+        className="pointer-events-none absolute left-0 top-0 z-0 h-56 w-56 rounded-full bg-[radial-gradient(circle,var(--spotlight-core)_0%,var(--spotlight-mid)_42%,transparent_72%)] transition-opacity duration-300 will-change-transform"
       />
 
       {normalizedParagraphs.map((paraText, pIdx) => {
@@ -243,7 +240,7 @@ export default function EditorialProse({
                         glyphRefs.current[idx] = el;
                       }}
                       className={`inline-block transition-colors duration-150 ease-out ${
-                        isItalic ? 'font-serif italic text-[1.08em] text-[#F2EFE9]' : ''
+                        isItalic ? 'font-serif italic text-[1.08em] text-[var(--ink)]' : ''
                       }`}
                     >
                       {word}

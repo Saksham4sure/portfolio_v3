@@ -1,620 +1,354 @@
-import { useEffect, useRef, useState } from 'react';
-import sakshamJpg from '../assets/saksham.jpg';
-import sakshamWebp from '../assets/saksham.webp';
+import { useCallback, useEffect, useRef } from 'react';
+import sakshamPortrait from '../assets/saksham.webp';
 import { useLenis } from '../context/LenisContext.jsx';
-import { applyCardTilt, resetCardTilt } from '../lib/cardTilt.js';
-import { gsap, ScrollTrigger, useGSAP } from '../lib/gsap.js';
-import DirectionalFlipButton from './DirectionalFlipButton.jsx';
-import PortraitDossier from './PortraitDossier.jsx';
-import TechFrame from './TechFrame.jsx';
-import TechText from './TechText.jsx';
-import WaveFlipText from './WaveFlipText.jsx';
+import { useSite } from '../context/SiteContext.jsx';
+import { gsap, useGSAP } from '../lib/gsap.js';
+import HalftonePortrait from './HalftonePortrait.jsx';
+import Magnetic from './Magnetic.jsx';
 
-const EMAIL_ADDRESS = 'sakshamorig123@gmail.com';
+/**
+ * Interactive variable-font kinetic poster line.
+ * Each letter stretches and shifts weight smoothly in response to cursor proximity.
+ */
+function KineticPosterWord({ text, className = '', accentIndex = -1, pointerRef }) {
+  const lettersRef = useRef([]);
 
-async function copyToClipboard(text) {
-  if (navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      // Fallback for restricted clipboard contexts
-    }
-  }
-  try {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.setAttribute('readonly', '');
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    textarea.style.pointerEvents = 'none';
-    document.body.appendChild(textarea);
-    textarea.select();
-    textarea.setSelectionRange(0, text.length);
-    const copied = document.execCommand('copy');
-    document.body.removeChild(textarea);
-    return copied;
-  } catch {
-    return false;
-  }
-}
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const coarse =
+      window.matchMedia('(pointer: coarse)').matches &&
+      !window.matchMedia('(any-pointer: fine)').matches;
+    if (reduced || coarse) return undefined;
 
-function MailIcon({ className = '' }) {
+    let rafId = 0;
+    const nodes = lettersRef.current;
+    const currentW = nodes.map(() => 76);
+    const currentWt = nodes.map(() => 880);
+
+    const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      const px = pointerRef.current.x;
+      const py = pointerRef.current.y;
+      const active = pointerRef.current.active;
+
+      for (let i = 0; i < nodes.length; i += 1) {
+        const el = nodes[i];
+        if (!el) continue;
+        let tW = 76;
+        let tWt = 880;
+        let shiftY = 0;
+
+        if (active) {
+          const r = el.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const dist = Math.hypot(px - cx, py - cy);
+          const influence = Math.exp(-(dist * dist) / 56000);
+          tW = 68 + influence * 82;
+          tWt = 520 + influence * 480;
+          shiftY = -influence * 14;
+        }
+
+        currentW[i] += (tW - currentW[i]) * 0.14;
+        currentWt[i] += (tWt - currentWt[i]) * 0.14;
+        el.style.fontVariationSettings = `'wght' ${currentWt[i].toFixed(0)}, 'wdth' ${currentW[i].toFixed(1)}, 'opsz' 144`;
+        if (active || Math.abs(shiftY) > 0.1) {
+          el.style.transform = `translate3d(0, ${shiftY.toFixed(1)}px, 0)`;
+        }
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [pointerRef, text]);
+
   return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
-      <rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1" stroke="currentColor" strokeWidth="1.25" />
-      <path d="M2.25 4.25L8 8.75L13.75 4.25" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
-    </svg>
+    <span className={`font-poster inline-flex whitespace-nowrap uppercase ${className}`}>
+      {Array.from(text).map((ch, idx) =>
+        ch === ' ' ? (
+          <span key={idx} className="inline-block w-[0.18em]">
+            {'\u00A0'}
+          </span>
+        ) : (
+          <span
+            key={idx}
+            ref={(el) => {
+              lettersRef.current[idx] = el;
+            }}
+            style={{
+              fontVariationSettings: `'wght' 880, 'wdth' 76, 'opsz' 144`,
+            }}
+            className={`inline-block will-change-[transform,font-variation-settings] ${
+              idx === accentIndex ? 'text-[#C46B42]' : ''
+            }`}
+          >
+            {ch}
+          </span>
+        )
+      )}
+    </span>
   );
 }
 
-function CopyIcon({ className = '' }) {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
-      <rect x="5.25" y="5.25" width="8.5" height="8.5" rx="1" stroke="currentColor" strokeWidth="1.2" />
-      <path
-        d="M3.25 10.75H2.75a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v.5"
-        stroke="currentColor"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function CheckIcon({ className = '' }) {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
-      <path
-        d="M3 8.5L6.5 12L13 4.5"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="square"
-        strokeLinejoin="miter"
-      />
-    </svg>
-  );
-}
-
-export default function Hero({ ready = true, bgReady = true }) {
-  const heroRef = useRef(null);
-  const bgLayerRef = useRef(null);
-  const portraitCardRef = useRef(null);
-  const photoStageRef = useRef(null);
-  const photoImgRef = useRef(null);
-  const sheenRef = useRef(null);
-  const copyTimerRef = useRef(null);
+/**
+ * Unconventional Full-Viewport Experimental Poster Hero.
+ * Zero split-column layout: edge-to-edge oversized typography bleeds across the viewport
+ * while Saksham's halftone monochrome portrait punctures directly THROUGH the center
+ * between background and mix-blend-difference foreground letterforms.
+ */
+export default function Hero({ ready = true }) {
+  const { site } = useSite();
   const { scrollTo } = useLenis();
-  const [isFrameHovered, setIsFrameHovered] = useState(false);
-  const [isTouchFocused, setIsTouchFocused] = useState(false);
-  const [isEmailHovered, setIsEmailHovered] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [techEntered, setTechEntered] = useState(true);
+  const sectionRef = useRef(null);
+  const portraitRef = useRef(null);
+  const line1Ref = useRef(null);
+  const line2Ref = useRef(null);
+  const line3Ref = useRef(null);
+  const ghostRef = useRef(null);
+  const pointerRef = useRef({ x: 0, y: 0, active: false });
 
-  const headlineReady = ready && techEntered;
+  const lines =
+    site.hero?.headlineLines?.length >= 3
+      ? site.hero.headlineLines
+      : ['I BUILD', 'THINGS', 'THAT MOVE.'];
 
-  const isImageFocused = isFrameHovered || isTouchFocused;
-  const isCardElevated = isImageFocused || isEmailHovered;
+  const portraitSrc = site.hero?.portraitUrl || sakshamPortrait;
+  const line3Raw = lines[2] || 'THAT MOVE.';
+  const line3DotIdx = line3Raw.endsWith('.') ? line3Raw.length - 1 : -1;
 
-  useEffect(() => {
-    const clearHover = () => setIsEmailHovered(false);
-    const onVisibilityChange = () => {
-      if (document.hidden) clearHover();
-    };
-    window.addEventListener('blur', clearHover);
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => {
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-      window.removeEventListener('blur', clearHover);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!isTouchFocused) return undefined;
-    const onOutsidePointerDown = (e) => {
-      if (portraitCardRef.current && !portraitCardRef.current.contains(e.target)) {
-        setIsTouchFocused(false);
-      }
-    };
-    window.addEventListener('pointerdown', onOutsidePointerDown);
-    return () => window.removeEventListener('pointerdown', onOutsidePointerDown);
-  }, [isTouchFocused]);
-
-  useEffect(() => {
-    const heroEl = heroRef.current;
-    if (!heroEl) return undefined;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setTechEntered(true);
-      return undefined;
-    }
-
-    const trigger = ScrollTrigger.create({
-      trigger: heroEl,
-      start: 'top bottom',
-      end: 'bottom -20px',
-      invalidateOnRefresh: true,
-      onLeave: () => setTechEntered(false),
-      onEnterBack: () => setTechEntered(true),
-    });
-
-    return () => trigger.kill();
-  }, []);
-
-  useGSAP(
-    () => {
-      const bgLayer = bgLayerRef.current;
-      if (!bgLayer) return;
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduced) {
-        gsap.set(bgLayer, { opacity: 1, scaleX: 1, scaleY: 1 });
-        return;
-      }
-      if (!bgReady) {
-        gsap.set(bgLayer, { scaleY: 0.16, scaleX: 0.86, opacity: 0, transformOrigin: '50% 50%' });
-        return;
-      }
-      gsap.to(bgLayer, {
-        scaleY: 1,
-        scaleX: 1,
-        opacity: 1,
-        duration: 0.62,
-        ease: 'power3.out',
-        clearProps: 'transform',
-      });
-    },
-    { scope: heroRef, dependencies: [bgReady] }
-  );
-
-  useEffect(() => {
-    const heroEl = heroRef.current;
-    if (!heroEl) return undefined;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setTechEntered(true);
-      return undefined;
-    }
-
-    const trigger = ScrollTrigger.create({
-      trigger: heroEl,
-      start: 'top bottom',
-      end: 'bottom -20px',
-      invalidateOnRefresh: true,
-      onLeave: () => setTechEntered(false),
-      onEnterBack: () => setTechEntered(true),
-    });
-
-    return () => trigger.kill();
-  }, []);
-
-  useGSAP(
-    () => {
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduced) {
-        gsap.set('.hero-char', { yPercent: 0, rotate: 0, opacity: 1 });
-        gsap.set('.hero-fade', { y: 0, opacity: 1 });
-        if (portraitCardRef.current) gsap.set(portraitCardRef.current, { y: 0, opacity: 1 });
-        if (photoImgRef.current) gsap.set(photoImgRef.current, { scale: 1 });
-        return;
-      }
-      if (!ready) {
-        gsap.set('.hero-char', { yPercent: 115, rotate: 6, opacity: 0 });
-        gsap.set('.hero-fade', { y: 16, opacity: 0 });
-        if (portraitCardRef.current) {
-          gsap.set(portraitCardRef.current, { y: 26, opacity: 0 });
-        }
-        if (photoImgRef.current) {
-          gsap.set(photoImgRef.current, { scale: 1.05 });
-        }
-        return;
-      }
-
-      // 1. Tilted mask character-by-character text reveal for "Exploring"
-      gsap.to('.hero-char', {
-        yPercent: 0,
-        rotate: 0,
-        opacity: 1,
-        duration: 0.48,
-        stagger: 0.012,
-        ease: 'power4.out',
-        clearProps: 'transform',
-      });
-
-      // 2. Portrait image rises gently from the bottom
-      if (portraitCardRef.current) {
-        gsap.to(portraitCardRef.current, {
-          y: 0,
-          opacity: 1,
-          duration: 0.54,
-          delay: 0,
-          ease: 'power3.out',
-          clearProps: 'transform',
-        });
-      }
-
-      // 3. Remaining hero metadata reveals briskly right alongside headlines
-      gsap.to('.hero-fade', {
-        y: 0,
-        opacity: 1,
-        duration: 0.5,
-        delay: 0,
-        stagger: 0.03,
-        ease: 'power3.out',
-        clearProps: 'transform',
-      });
-
-      if (photoImgRef.current) {
-        gsap.to(photoImgRef.current, {
-          scale: 1,
-          duration: 0.58,
-          delay: 0,
-          ease: 'power3.out',
-          clearProps: 'transform',
-        });
-      }
-    },
-    { scope: heroRef, dependencies: [ready] }
-  );
-
-  const handlePhotoMove = (e) => {
+  const handlePointerMove = useCallback((e) => {
     if (e.pointerType && e.pointerType !== 'mouse') return;
-    if (e.target instanceof Element && e.target.closest('[data-email-strip], a, button')) return;
-    applyCardTilt({
-      stage: photoStageRef.current,
-      inner: photoImgRef.current,
-      sheen: sheenRef.current,
-      clientX: e.clientX,
-      clientY: e.clientY,
+    pointerRef.current = { x: e.clientX, y: e.clientY, active: true };
+
+    const pEl = portraitRef.current;
+    if (!pEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const nx = e.clientX / Math.max(window.innerWidth, 1) - 0.5;
+    const ny = e.clientY / Math.max(window.innerHeight, 1) - 0.5;
+    gsap.to(pEl, {
+      x: nx * -26,
+      y: ny * -18,
+      rotate: nx * -2.2,
+      duration: 0.7,
+      ease: 'power3.out',
+      overwrite: 'auto',
     });
-  };
+  }, []);
 
-  const resetPhotoTransform = () => {
-    resetCardTilt(photoStageRef.current, photoImgRef.current);
-  };
+  const handlePointerLeave = useCallback(() => {
+    pointerRef.current.active = false;
+    if (portraitRef.current) {
+      gsap.to(portraitRef.current, { x: 0, y: 0, rotate: 0, duration: 0.85, ease: 'expo.out', overwrite: 'auto' });
+    }
+  }, []);
 
-  const handleFrameHoverChange = (focused) => {
-    setIsFrameHovered(focused);
-    if (!focused) resetPhotoTransform();
-  };
+  useGSAP(
+    () => {
+      const section = sectionRef.current;
+      if (!section) return;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const layers = section.querySelectorAll('[data-poster-layer]');
+      const meta = section.querySelectorAll('[data-poster-meta]');
+      const portraitWrap = section.querySelector('[data-poster-portrait]');
 
-  const handleCardPointerUp = (e) => {
-    if (!e.pointerType || e.pointerType === 'mouse') return;
-    if (e.target instanceof Element && e.target.closest('[data-email-strip], a, button')) return;
-    setIsTouchFocused((prev) => !prev);
-  };
+      if (reduced) {
+        gsap.set([...layers, ...meta, portraitWrap].filter(Boolean), {
+          opacity: 1,
+          yPercent: 0,
+          y: 0,
+          scale: 1,
+          clipPath: 'inset(0% 0% 0% 0%)',
+        });
+        return;
+      }
 
-  const handleCopyEmail = async () => {
-    const ok = await copyToClipboard(EMAIL_ADDRESS);
-    if (!ok) return;
-    setCopied(true);
-    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = setTimeout(() => {
-      setCopied(false);
-    }, 2000);
-  };
+      if (!ready) {
+        gsap.set(layers, { yPercent: 110, opacity: 1 });
+        gsap.set(meta, { opacity: 0, y: 14 });
+        if (portraitWrap) gsap.set(portraitWrap, { clipPath: 'inset(100% 0% 0% 0%)', scale: 1.08 });
+        return;
+      }
 
-  const focusDimClass = `transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-    isImageFocused ? 'opacity-50' : 'opacity-100'
-  }`;
-  const headlineDimClass = `transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-    isImageFocused ? 'opacity-35' : 'opacity-100'
-  }`;
+      const tl = gsap.timeline({ defaults: { force3D: true, overwrite: 'auto' } });
+      tl.to(layers, { yPercent: 0, duration: 1.0, stagger: 0.1, ease: 'expo.out' }, 0.04)
+        .to(
+          portraitWrap,
+          { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: 1.05, ease: 'expo.inOut' },
+          0.18
+        )
+        .to(meta, { opacity: 1, y: 0, duration: 0.65, stagger: 0.06, ease: 'power3.out' }, 0.42);
+
+      // Scroll-driven opposing horizontal drift transforms the entire poster composition
+      if (line1Ref.current) {
+        gsap.to(line1Ref.current, {
+          xPercent: -16,
+          ease: 'none',
+          scrollTrigger: { trigger: section, start: 'top top', end: 'bottom top', scrub: 0.25 },
+        });
+      }
+      if (line2Ref.current) {
+        gsap.to(line2Ref.current, {
+          xPercent: 18,
+          ease: 'none',
+          scrollTrigger: { trigger: section, start: 'top top', end: 'bottom top', scrub: 0.25 },
+        });
+      }
+      if (line3Ref.current) {
+        gsap.to(line3Ref.current, {
+          xPercent: -11,
+          ease: 'none',
+          scrollTrigger: { trigger: section, start: 'top top', end: 'bottom top', scrub: 0.25 },
+        });
+      }
+      if (ghostRef.current) {
+        gsap.to(ghostRef.current, {
+          scale: 1.18,
+          yPercent: 22,
+          ease: 'none',
+          scrollTrigger: { trigger: section, start: 'top top', end: 'bottom top', scrub: 0.3 },
+        });
+      }
+    },
+    { scope: sectionRef, dependencies: [ready] }
+  );
 
   return (
     <section
       id="hero"
-      ref={heroRef}
-      className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-x-clip bg-[#141517] pb-3 pt-[50px] text-[#F2EFE9] sm:pb-4"
+      ref={sectionRef}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-hidden bg-[#090909] text-[#E9E5DD]"
     >
-      {/* Subtle atmospheric film grain & neutral ambient spotlight glow */}
-      <div
-        ref={bgLayerRef}
+      {/* Monumental ultra-subtle background index numeral */}
+      <span
+        ref={ghostRef}
         aria-hidden="true"
-        className="gsap-pre-hide pointer-events-none absolute inset-0 z-0 will-change-transform"
+        className="pointer-events-none absolute -right-[0.06em] -top-[0.12em] select-none font-display text-[56vw] leading-none text-[#171715]/85 will-change-transform"
       >
-        <div className="editorial-grain pointer-events-none absolute inset-0 opacity-[0.035]" />
-        <div
-          className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_24%_42%,rgba(242,239,233,0.065),transparent_52%)] transition-[transform,opacity] duration-700 ease-out ${
-            isImageFocused ? 'scale-105 opacity-100' : 'scale-100 opacity-85'
-          }`}
-        />
+        01
+      </span>
+
+      {/* Left vertical rotated archive spine (desktop) */}
+      <div
+        data-poster-meta
+        aria-hidden="true"
+        className="writing-vertical pointer-events-none absolute left-4 top-1/2 z-30 hidden -translate-y-1/2 rotate-180 items-center gap-6 font-mono text-[9.5px] tracking-[0.26em] text-[#77736D] uppercase md:flex"
+      >
+        <span className="text-[#C46B42]">{site.brandName || 'SAKSHAM®'}</span>
+        <span>{site.coordinates || '27.7172° N / 85.3240° E'}</span>
       </div>
 
-      {/* Main Hero Grid Composition */}
-      <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-center px-6 py-6 sm:px-8 md:px-[9.8%] md:py-4">
-        <div className="relative flex w-full flex-col">
-          {/* Top-left serif heading */}
-          <div className="pointer-events-none relative z-10 order-1 flex items-center justify-between">
-            <p
-              className={`pointer-events-auto mb-1 pb-2.5 font-serif text-[clamp(2.5rem,11.5vw,4.4rem)] font-normal leading-[0.86] tracking-[-0.015em] text-[#F2EFE9] italic md:pb-3.5 md:text-[clamp(2.4rem,min(5.6vw,9dvh),5.2rem)] ${headlineDimClass}`}
-            >
-              {'Exploring'.split('').map((char, idx) => (
-                <span
-                  key={idx}
-                  className="-mx-[0.12em] -my-[0.22em] inline-block overflow-hidden px-[0.12em] py-[0.22em] align-bottom"
-                >
-                  <span className="hero-char gsap-pre-hide inline-block origin-bottom-left leading-[1.05] will-change-transform">
-                    {char}
-                  </span>
-                </span>
-              ))}
-            </p>
+      {/* Right vertical rotated availability marker (desktop) */}
+      <button
+        type="button"
+        data-poster-meta
+        onClick={() => scrollTo('#contact', { offset: 0 })}
+        className="writing-vertical absolute right-4 top-1/2 z-30 hidden -translate-y-1/2 cursor-pointer items-center gap-3 font-mono text-[9.5px] tracking-[0.24em] text-[#E9E5DD]/80 uppercase transition-colors hover:text-[#C46B42] md:flex"
+      >
+        <span className="h-2 w-2 rounded-full bg-[#C46B42]" />
+        <span>{site.availability?.label || 'Available for Select Work'}</span>
+      </button>
+
+      {/* Main layered poster stack — typography bleeds edge to edge, portrait punctures between layers */}
+      <div className="relative z-10 flex min-h-[100dvh] w-full flex-col justify-center px-3 pb-16 pt-20 sm:px-6 md:px-10">
+        <h1 className="sr-only">
+          {site.fullName} — {lines.join(' ')} {site.role}
+        </h1>
+
+        {/* LAYER 1: Back oversized poster line */}
+        <div
+          ref={line1Ref}
+          aria-hidden="true"
+          className="relative z-10 -ml-[0.04em] overflow-hidden will-change-transform"
+        >
+          <div data-poster-layer>
+            <KineticPosterWord
+              text={lines[0]}
+              pointerRef={pointerRef}
+              className="text-[clamp(3.8rem,18.2vw,16.5rem)] leading-[0.86] tracking-[-0.02em] text-[#E9E5DD]"
+            />
           </div>
+        </div>
 
-          {/* Framed Portrait Card on upper-right (behind overlapping headlines by default, comes forward on hover) */}
-          <div
-            ref={portraitCardRef}
-            className={`gsap-pre-hide relative order-4 mt-4 md:order-2 md:absolute md:right-[6.5%] md:top-[-5%] md:mt-0 ${
-              isCardElevated ? 'z-30 [transform:translateZ(0)]' : 'z-30 md:z-0'
-            }`}
-          >
-            <PortraitDossier visible={isImageFocused} />
-
-            <TechFrame
-              label="PORTRAIT"
-              color="#F0EDE8"
-              specks={16}
-              ignoreSelector="[data-email-strip], a, button"
-              onHoverChange={handleFrameHoverChange}
-              className="w-full md:w-[clamp(218px,21vw,272px)]"
-            >
-              <div
-                onPointerMove={handlePhotoMove}
-                onPointerLeave={resetPhotoTransform}
-                onPointerUp={handleCardPointerUp}
-                className={`border bg-[#1B1C1F]/95 p-2.5 text-left transition-[border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] md:p-3 ${
-                  isImageFocused
-                    ? 'border-[#F2EFE9]/65 shadow-[0_24px_65px_rgba(0,0,0,0.7)]'
-                    : 'border-[#45413F]'
-                }`}
-              >
-                <div className="mb-2 flex items-center justify-between gap-2 font-mono text-[7.5px] tracking-[0.09em] text-[#B8B3AD] uppercase sm:text-[8px]">
-                  <span>KATHMANDU</span>
-                  <span
-                    className={`truncate transition-colors duration-300 ${
-                      isImageFocused ? 'text-[#E0745F]' : 'text-[#9E9993]'
-                    }`}
-                  >
-                    {isImageFocused ? '● FOCUS' : 'AVAILABLE FOR PROJECTS'}
-                  </span>
-                </div>
-
-                {/* Tall portrait crop on mobile (4:5), crisp square on desktop, smooth 3D parallax stage */}
-                <div
-                  ref={photoStageRef}
-                  className="relative aspect-[4/5] w-full overflow-hidden border border-[#383432] bg-[#1E1F22] will-change-transform md:aspect-square"
-                >
-                  <picture className="block h-full w-full">
-                    <source srcSet={sakshamWebp} type="image/webp" />
-                    <img
-                      ref={photoImgRef}
-                      src={sakshamJpg}
-                      width={720}
-                      height={960}
-                      decoding="async"
-                      fetchPriority="high"
-                      alt="Saksham Shrestha — Independent Creative Full-Stack Developer in Kathmandu, Nepal"
-                      className={`h-full w-full object-cover object-center will-change-transform transition-[filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        isImageFocused
-                          ? 'grayscale-0 brightness-[1.08] contrast-[1.05]'
-                          : 'grayscale-[8%] brightness-[1.04] contrast-[1.03]'
-                      }`}
-                    />
-                  </picture>
-                  {/* Smooth cursor-following specular sheen active only on hover */}
-                  <div
-                    ref={sheenRef}
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ease-out ${
-                      isImageFocused ? 'opacity-100' : 'opacity-0'
-                    }`}
-                  />
-                </div>
-
-                {/* Click-to-copy Gmail strip */}
-                <div
-                  data-email-strip="true"
-                  onMouseEnter={() => setIsEmailHovered(true)}
-                  onMouseLeave={() => setIsEmailHovered(false)}
-                  className="mt-2 border-t border-white/[0.10] pt-2"
-                >
-                  <button
-                    type="button"
-                    onClick={handleCopyEmail}
-                    onFocus={() => setIsEmailHovered(true)}
-                    onBlur={() => setIsEmailHovered(false)}
-                    aria-label={
-                      copied ? `${EMAIL_ADDRESS} copied to clipboard` : `Copy email ${EMAIL_ADDRESS}`
-                    }
-                    title={copied ? 'Copied!' : `Click to copy ${EMAIL_ADDRESS}`}
-                    className={`group flex w-full cursor-pointer items-center justify-between gap-2 px-1 py-0.5 text-left transition-colors duration-200 focus-visible:outline-none ${
-                      copied
-                        ? 'bg-[#DC6C57]/15 text-[#F2EFE9]'
-                        : 'text-[#C4BFBA] hover:bg-white/[0.04] hover:text-[#F2EFE9] focus-visible:bg-white/[0.05] focus-visible:text-[#F2EFE9]'
-                    }`}
-                  >
-                    <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                      <span className="relative flex h-3 w-3 shrink-0 items-center justify-center">
-                        <MailIcon
-                          className={`h-3 w-3 transition-all duration-250 ${
-                            copied
-                              ? 'scale-75 opacity-0'
-                              : 'scale-100 text-[#DC6C57] opacity-100 group-hover:text-[#E68875]'
-                          }`}
-                        />
-                        <CheckIcon
-                          className={`absolute h-3 w-3 text-[#DC6C57] transition-all duration-250 ${
-                            copied ? 'scale-100 opacity-100' : 'scale-75 opacity-0'
-                          }`}
-                        />
-                      </span>
-
-                      <span className="relative block h-3.5 min-w-0 flex-1 overflow-hidden">
-                        <span
-                          className={`block truncate font-mono text-[8.5px] leading-3.5 tracking-[0.015em] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-[9px] ${
-                            copied ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'
-                          }`}
-                        >
-                          {EMAIL_ADDRESS}
-                        </span>
-                        <span
-                          aria-hidden="true"
-                          className={`absolute inset-0 flex items-center font-mono text-[8.5px] leading-3.5 tracking-[0.11em] text-[#F2EFE9] uppercase transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                            copied ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
-                          }`}
-                        >
-                          COPIED TO CLIPBOARD
-                        </span>
-                      </span>
-                    </span>
-
-                    <span className="flex shrink-0 items-center font-mono text-[7.5px] tracking-[0.1em] uppercase">
-                      {copied ? (
-                        <span className="text-[#DC6C57]">OK</span>
-                      ) : (
-                        <CopyIcon className="h-3 w-3 text-[#ABA6A0] transition-colors duration-200 group-hover:text-[#F2EFE9]" />
-                      )}
-                    </span>
-                  </button>
-                  <span className="sr-only" aria-live="polite">
-                    {copied ? `${EMAIL_ADDRESS} copied to clipboard` : ''}
-                  </span>
-                </div>
-              </div>
-            </TechFrame>
+        {/* LAYER 2: Portrait physically puncturing the typographic field (asymmetrical center-right overlap, NO card border!) */}
+        <div
+          ref={portraitRef}
+          className="pointer-events-auto relative z-20 mx-auto my-2 w-[66vw] max-w-[390px] sm:-my-[4vw] sm:w-[44vw] md:absolute md:left-[50%] md:top-[48%] md:mx-0 md:my-0 md:w-[30vw] md:max-w-[440px] md:-translate-x-[12%] md:-translate-y-[48%] lg:w-[27vw]"
+        >
+          <div data-poster-portrait className="relative">
+            <HalftonePortrait
+              src={portraitSrc}
+              alt={site.hero?.portraitAlt || `Portrait of ${site.fullName}`}
+              cursorLabel="SAKSHAM"
+              className="aspect-[3/4] w-full shadow-[0_40px_90px_rgba(0,0,0,0.85)]"
+            />
           </div>
+        </div>
 
-          {/* Dominant Left Headline: CREATIVE (TechText interactive canvas) */}
-          <div
-            className={`pointer-events-none order-2 relative z-10 mt-2 has-[[data-tech-floating='true']]:z-40 md:mt-2 ${headlineDimClass}`}
-          >
-            <h1 aria-label="Saksham Shrestha — Creative Full-Stack Developer: Exploring Creative Dimensions" className="pointer-events-none m-0 font-normal">
-              <span className="sr-only">
-                Saksham Shrestha — Independent Creative Full-Stack Developer: Exploring{' '}
-              </span>
-              <TechText
-                text="CREATIVE"
-                fontSize="auto"
-                fontWeight={400}
-                letterSpacing="0.005em"
-                color="#F0EDE8"
-                accentColor="#F0EDE8"
-                align="left"
-                reach={175}
-                softness={0.7}
-                dashLength={5}
-                dashGap={3}
-                strokeWidth={1.5}
-                reveal="letter"
-                specks={15}
-                selection
-                labels
-                draggable
-                bounce={0.45}
-                clickKick
-                intro="metrics"
-                introDuration={0.52}
-                ready={headlineReady}
-                guides={false}
-                sweep
-                sweepGroup="hero-headline"
-                speed={1}
-                className="font-condensed w-fit text-[clamp(3.6rem,31vw,9rem)] leading-[0.82] uppercase md:text-[clamp(4.2rem,min(18.5vw,36dvh),18.8rem)]"
-              />
-              <span className="sr-only"> Dimensions</span>
-            </h1>
-          </div>
-
-          {/* Bottom Split Row: Left Creative Caption + Overlapping Terracotta DIMENSIONS */}
-          <div className="pointer-events-none order-3 relative z-20 -mt-[0.95rem] flex flex-col gap-3 has-[[data-tech-floating='true']]:z-40 md:-mt-[clamp(1.8rem,5.8dvh,3.8rem)] md:flex-row md:items-start md:justify-between md:gap-4">
-            <div
-              className={`hero-fade gsap-pre-hide pointer-events-auto order-2 border-b border-white/[0.10] pb-2 md:order-1 md:pt-[clamp(2.4rem,7.8dvh,4.8rem)] ${focusDimClass}`}
-            >
-              <p className="font-mono text-[9px] leading-[1.6] tracking-[0.11em] text-[#B8B3AD] uppercase sm:text-[9.5px]">
-                -DIGITAL CRAFT &amp; EXPERIMENTATION
-              </p>
-            </div>
-
-            <div className={`pointer-events-none order-1 self-end md:order-2 md:self-auto ${headlineDimClass}`}>
-              <TechText
-                text="DIMENSIONS"
-                fontSize="auto"
-                fontWeight={400}
-                letterSpacing="0.005em"
-                color="#DC6C57"
-                accentColor="#DC6C57"
-                align="right"
-                reach={155}
-                softness={0.7}
-                dashLength={5}
-                dashGap={3}
-                strokeWidth={1.5}
-                reveal="letter"
-                specks={12}
-                selection
-                labels
-                draggable
-                bounce={0.45}
-                clickKick
-                intro="metrics"
-                introDuration={0.56}
-                ready={headlineReady}
-                guides={false}
-                sweep
-                sweepGroup="hero-headline"
-                speed={0.95}
-                className="font-condensed w-fit text-[clamp(3rem,21.5vw,6.8rem)] leading-[0.82] uppercase md:text-right md:text-[clamp(3.4rem,min(15.8vw,27.5dvh),15.5rem)]"
+        {/* LAYER 3: Middle oversized poster word — same font & kinetic variable-axis interaction as lines 1 & 3 */}
+        <div
+          ref={line2Ref}
+          aria-hidden="true"
+          className="relative z-30 self-end pr-[0.04em] mix-blend-difference will-change-transform md:my-[0.5vh] md:self-start md:pl-[10vw]"
+        >
+          <div className="overflow-hidden">
+            <div data-poster-layer>
+              <KineticPosterWord
+                text={lines[1]}
+                pointerRef={pointerRef}
+                className="text-[clamp(3.8rem,18.2vw,16.5rem)] leading-[0.86] tracking-[-0.02em] text-[#E9E5DD]"
               />
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Bottom 3-column metadata bar */}
-      <div className={`relative z-10 mx-auto w-full max-w-[1600px] px-6 sm:px-8 md:px-7 ${focusDimClass}`}>
-        <div className="hero-fade gsap-pre-hide grid grid-cols-2 items-end gap-x-3 gap-y-4 sm:grid-cols-[1fr_auto_1fr]">
-          <div className="order-2 flex justify-start sm:order-1">
-            <DirectionalFlipButton
-              label="Available"
-              leadingDot
-              onClick={() => scrollTo('#contact')}
-              ariaLabel="Available — Jump to contact"
-              className="h-[28px] px-3 sm:h-[30px] sm:px-3.5"
-              textClassName="font-mono text-[9.5px] font-normal tracking-[0.1em] text-[#E5E1DC] uppercase sm:text-[10px]"
+        {/* LAYER 4: Foreground bleeding brutalist headline with burnt-orange period */}
+        <div
+          ref={line3Ref}
+          aria-hidden="true"
+          className="relative z-30 overflow-hidden md:pl-[4vw] mix-blend-difference will-change-transform"
+        >
+          <div data-poster-layer>
+            <KineticPosterWord
+              text={line3Raw}
+              accentIndex={line3DotIdx}
+              pointerRef={pointerRef}
+              className="text-[clamp(3.3rem,15.5vw,14.2rem)] leading-[0.9] tracking-[-0.02em] text-[#E9E5DD]"
             />
           </div>
+        </div>
+      </div>
 
-          <p className="order-1 col-span-2 max-w-[360px] justify-self-center text-center text-[11px] leading-[1.45] font-normal text-[#B8B3AD] sm:order-2 sm:col-span-1">
-            Independent developer passionate about creating meaningful digital experiences that bring
-            ideas to life.
-          </p>
+      {/* Minimal unboxed poster margin footer */}
+      <div
+        data-poster-meta
+        className="absolute inset-x-0 bottom-0 z-30 flex flex-wrap items-end justify-between gap-4 px-5 pb-5 sm:px-8 md:px-12 md:pb-7"
+      >
+        <p className="max-w-[34ch] font-sans text-xs leading-[1.55] text-[#E9E5DD]/78 sm:text-[13.5px]">
+          {site.hero?.intro}
+        </p>
 
-          <div className="order-3 justify-self-end text-right">
-            <p className="whitespace-nowrap font-mono text-[8px] leading-[1.55] font-normal tracking-[0.05em] text-[#ACA7A1] uppercase sm:text-[9.5px] sm:tracking-[0.06em]">
-              Based in Nepal &middot; GMT +5:45
-              <br />
-              <span className="inline-flex items-center justify-end gap-1.5">
-                <a
-                  href="https://github.com/Saksham4sure"
-                  target="_blank"
-                  rel="me noopener noreferrer"
-                  aria-label="Saksham Shrestha on GitHub"
-                >
-                  <WaveFlipText text="GitHub" flipClassName="text-[#DC6C57]" />
-                </a>
-                <span aria-hidden="true" className="text-[#ACA7A1]/50">
-                  |
-                </span>
-                <a
-                  href="https://www.instagram.com/aintwiz/"
-                  target="_blank"
-                  rel="me noopener noreferrer"
-                  aria-label="Saksham Shrestha on Instagram"
-                >
-                  <WaveFlipText text="Instagram" flipClassName="text-[#DC6C57]" />
-                </a>
-              </span>
-            </p>
-          </div>
+        <div className="flex items-center gap-6 font-mono text-[10.5px] tracking-[0.2em] uppercase">
+          <Magnetic strength={0.28} maxOffset={8}>
+            <button
+              type="button"
+              onClick={() => scrollTo('#projects', { offset: 0 })}
+              data-cursor-label="EXPLORE"
+              className="cursor-pointer border-b border-[#C46B42] pb-1 text-[#C46B42] transition-colors hover:border-[#E9E5DD] hover:text-[#E9E5DD]"
+            >
+              ↓ Enter Archives
+            </button>
+          </Magnetic>
+          <Magnetic strength={0.24} maxOffset={6}>
+            <button
+              type="button"
+              onClick={() => scrollTo('#contact', { offset: 0 })}
+              data-cursor-label="TALK"
+              className="cursor-pointer border-b border-[rgba(233,229,221,0.35)] pb-1 text-[#E9E5DD] transition-colors hover:border-[#C46B42] hover:text-[#C46B42]"
+            >
+              Dialogue ↗
+            </button>
+          </Magnetic>
         </div>
       </div>
     </section>

@@ -32,6 +32,11 @@ async function request(path, options = {}) {
 export const api = {
   health: () => request('/health'),
 
+  site: {
+    get: () => request('/site'),
+    update: (payload) => request('/site', { method: 'PATCH', body: payload }),
+  },
+
   auth: {
     status: () => request('/auth/status'),
     me: () => request('/auth/me'),

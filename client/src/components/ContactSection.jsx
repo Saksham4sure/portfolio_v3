@@ -1,19 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSite } from '../context/SiteContext.jsx';
 import { api } from '../lib/api.js';
-import { gsap, useGSAP } from '../lib/gsap.js';
-import DirectionalFlipButton from './DirectionalFlipButton.jsx';
-import { SOCIAL_LINKS } from './Navbar.jsx';
-import ScrollRevealWords from './ScrollRevealWords.jsx';
-import WaveFlipText from './WaveFlipText.jsx';
-
-const QUICK_TOPICS = [
-  'A Website',
-  'A Web App',
-  'An E-commerce Store',
-  'A Full-Stack Product',
-];
-
-const CONTACT_HEADLINE_LINES = ["LET'S BUILD", 'SOMETHING MEANINGFUL.'];
+import { gsap } from '../lib/gsap.js';
+import Magnetic from './Magnetic.jsx';
 
 const INITIAL_FORM = {
   name: '',
@@ -23,616 +12,422 @@ const INITIAL_FORM = {
   website: '',
 };
 
-export default function ContactSection() {
-  const sectionRef = useRef(null);
-  const bgGlowRef = useRef(null);
-  const headerRuleRef = useRef(null);
-  const formParallaxRef = useRef(null);
-  const formCardRef = useRef(null);
-  const formSpotRef = useRef(null);
-  const rafRef = useRef(0);
-  const pointerRef = useRef({ x: 0, y: 0, inside: false });
+async function copyText(val) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(val);
+      return true;
+    } catch {
+      // Fallback below for restricted clipboard permissions / non-HTTPS local testing
+    }
+  }
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = val;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
+/**
+ * Full-Viewport Interactive Closing Poster + Slide-Up Transmission Drawer.
+ * Zero 2-column form card! Moving the pointer casts a circular burnt-orange
+ * clip-path inversion layer across monumental typography.
+ */
+export default function ContactSection() {
+  const { site } = useSite();
+  const posterRef = useRef(null);
+  const invertLayerRef = useRef(null);
+  const drawerRef = useRef(null);
+  const spotStateRef = useRef({ x: 50, y: 50, tx: 50, ty: 50, r: 0, tr: 0, raf: 0 });
+
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState({ type: '', text: '' });
+  const [copied, setCopied] = useState(false);
+
+  const headlineLines =
+    site.contact?.headlineLines?.length >= 3
+      ? site.contact.headlineLines
+      : ["LET'S MAKE", 'SOMETHING', 'MATTER.'];
+
+  const email = site.contact?.email || 'sakshamorig123@gmail.com';
+  const topics = site.contact?.topics || ['Website', 'Web App', 'Full-Stack'];
+
+  const stepSpotlight = () => {
+    const inv = invertLayerRef.current;
+    const s = spotStateRef.current;
+    if (!inv) {
+      s.raf = 0;
+      return;
+    }
+    s.x += (s.tx - s.x) * 0.1;
+    s.y += (s.ty - s.y) * 0.1;
+    s.r += (s.tr - s.r) * 0.085;
+    inv.style.clipPath = `circle(${s.r.toFixed(2)}vmax at ${s.x.toFixed(2)}% ${s.y.toFixed(2)}%)`;
+
+    const settled =
+      Math.abs(s.tx - s.x) < 0.03 &&
+      Math.abs(s.ty - s.y) < 0.03 &&
+      Math.abs(s.tr - s.r) < 0.04;
+    if (settled) {
+      s.x = s.tx;
+      s.y = s.ty;
+      s.r = s.tr;
+      inv.style.clipPath = `circle(${s.r.toFixed(2)}vmax at ${s.x.toFixed(2)}% ${s.y.toFixed(2)}%)`;
+      s.raf = 0;
+    } else {
+      s.raf = requestAnimationFrame(stepSpotlight);
+    }
+  };
+
+  const ensureSpotlightLoop = () => {
+    if (!spotStateRef.current.raf) {
+      spotStateRef.current.raf = requestAnimationFrame(stepSpotlight);
+    }
+  };
+
+  useEffect(() => () => {
+    if (spotStateRef.current.raf) cancelAnimationFrame(spotStateRef.current.raf);
+  }, []);
+
+  const onPosterMove = (e) => {
+    const el = posterRef.current;
+    if (!el || e.pointerType !== 'mouse') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = el.getBoundingClientRect();
+    const s = spotStateRef.current;
+    const nx = ((e.clientX - r.left) / Math.max(r.width, 1)) * 100;
+    const ny = ((e.clientY - r.top) / Math.max(r.height, 1)) * 100;
+    if (s.r < 0.5) {
+      s.x = nx;
+      s.y = ny;
+    }
+    s.tx = nx;
+    s.ty = ny;
+    s.tr = 18;
+    ensureSpotlightLoop();
+  };
+
+  const onPosterLeave = () => {
+    spotStateRef.current.tr = 0;
+    ensureSpotlightLoop();
+  };
 
   useEffect(() => {
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
-  }, []);
+    const drawer = drawerRef.current;
+    if (!drawer) return undefined;
+    const prevOverflow = document.body.style.overflow;
 
-  const updateSpot = useCallback(() => {
-    rafRef.current = 0;
-    const spot = formSpotRef.current;
-    if (!spot) return;
-    const { x, y, inside } = pointerRef.current;
-    spot.style.opacity = inside ? '1' : '0';
-    if (inside) {
-      spot.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
-    }
-  }, []);
-
-  const handleCardMove = (e) => {
-    if (e.pointerType && e.pointerType !== 'mouse') return;
-    const el = formCardRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    pointerRef.current = {
-      x: e.clientX - r.left,
-      y: e.clientY - r.top,
-      inside: true,
-    };
-    if (!rafRef.current) rafRef.current = requestAnimationFrame(updateSpot);
-  };
-
-  const handleCardLeave = () => {
-    pointerRef.current = { x: 0, y: 0, inside: false };
-    if (!rafRef.current) rafRef.current = requestAnimationFrame(updateSpot);
-  };
-
-  useGSAP(
-    () => {
-      const section = sectionRef.current;
-      if (!section) return;
-
-      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const titleLines = section.querySelectorAll('[data-contact-line]');
-      const eyebrowBar = section.querySelector('[data-contact-bar]');
-      const leftItems = section.querySelectorAll('[data-contact-reveal]');
-      const chips = section.querySelectorAll('[data-contact-chip]');
-      const dossierCard = section.querySelector('[data-contact-dossier]');
-      const dossierRule = section.querySelector('[data-contact-dossier-rule]');
-      const formReticles = section.querySelectorAll('[data-contact-reticle]');
-      const formBaselines = section.querySelectorAll('[data-contact-baseline]');
-      const formBody = section.querySelector('[data-contact-form-body]');
-
-      if (prefersReducedMotion) {
-        gsap.set(
-          [
-            ...titleLines,
-            eyebrowBar,
-            ...leftItems,
-            ...chips,
-            dossierCard,
-            dossierRule,
-            headerRuleRef.current,
-            formCardRef.current,
-            ...formReticles,
-            ...formBaselines,
-            formBody,
-          ].filter(Boolean),
-          { opacity: 1, x: 0, y: 0, scale: 1, scaleX: 1, skewY: 0, rotateX: 0 }
-        );
-        return;
-      }
-
-      // Synchronously pre-hide before first paint so elements never blip before trigger
-      if (titleLines.length) gsap.set(titleLines, { y: 42, skewY: 2, opacity: 0 });
-      if (eyebrowBar) gsap.set(eyebrowBar, { scaleX: 0 });
-      if (leftItems.length) gsap.set(leftItems, { y: 20, opacity: 0 });
-      if (chips.length) gsap.set(chips, { y: 16, scale: 0.92, opacity: 0 });
-      if (dossierCard) gsap.set(dossierCard, { y: 26, opacity: 0 });
-      if (dossierRule) gsap.set(dossierRule, { scaleX: 0 });
-      if (formCardRef.current) {
-        gsap.set(formCardRef.current, { y: 38, rotateX: 4, scale: 0.97, opacity: 0, transformPerspective: 950 });
-      }
-      if (formReticles.length) gsap.set(formReticles, { scale: 1.5, opacity: 0 });
-      if (formBaselines.length) gsap.set(formBaselines, { scaleX: 0 });
-      if (formBody) gsap.set(formBody, { y: 14, opacity: 0 });
-
-      // 1. Scrubbed ambient spotlight parallax
-      if (bgGlowRef.current) {
-        gsap.fromTo(
-          bgGlowRef.current,
-          { y: -24 },
-          {
-            y: 24,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: 0.3,
-              invalidateOnRefresh: true,
-            },
-          }
-        );
-      }
-
-      // 2. Replayable Awwwards Header & Scope Chips Choreography
-      const headTl = gsap.timeline({
-        defaults: { force3D: true },
-        scrollTrigger: {
-          trigger: section,
-          start: 'top 90%',
-          end: 'bottom 2%',
-          toggleActions: 'play reverse play reverse',
-          invalidateOnRefresh: true,
+    if (drawerOpen) {
+      document.body.style.overflow = 'hidden';
+      gsap.set(drawer, { display: 'flex' });
+      gsap.fromTo(drawer, { yPercent: 100 }, { yPercent: 0, duration: 0.56, ease: 'expo.inOut' });
+    } else {
+      gsap.to(drawer, {
+        yPercent: 100,
+        duration: 0.42,
+        ease: 'expo.inOut',
+        onComplete: () => {
+          gsap.set(drawer, { display: 'none' });
+          document.body.style.overflow = prevOverflow || '';
         },
       });
+    }
+    return () => {
+      document.body.style.overflow = prevOverflow || '';
+    };
+  }, [drawerOpen]);
 
-      if (eyebrowBar) {
-        headTl.to(eyebrowBar, { scaleX: 1, duration: 0.55, ease: 'power3.out', transformOrigin: '0% 50%' }, 0);
-      }
-      if (leftItems.length) {
-        headTl.to(leftItems, { y: 0, opacity: 1, duration: 0.7, stagger: 0.07, ease: 'power3.out' }, 0.04);
-      }
-      if (titleLines.length) {
-        headTl.to(titleLines, { y: 0, skewY: 0, opacity: 1, duration: 0.85, stagger: 0.08, ease: 'power4.out' }, 0.06);
-      }
-      if (chips.length) {
-        headTl.to(chips, { y: 0, scale: 1, opacity: 1, duration: 0.55, stagger: 0.045, ease: 'back.out(1.35)' }, 0.14);
-      }
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawerOpen]);
 
-      // 3. Scrubbed hairline rule drawing across header
-      if (headerRuleRef.current) {
-        gsap.fromTo(
-          headerRuleRef.current,
-          { scaleX: 0 },
-          {
-            scaleX: 1,
-            ease: 'none',
-            transformOrigin: '0% 50%',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top 86%',
-              end: 'top 40%',
-              scrub: 0.3,
-              invalidateOnRefresh: true,
-            },
-          }
-        );
-      }
-
-      if (dossierCard) {
-        const dossierTl = gsap.timeline({
-          defaults: { force3D: true },
-          scrollTrigger: {
-            trigger: dossierCard,
-            start: 'top 90%',
-            end: 'bottom 10%',
-            toggleActions: 'play reverse play reverse',
-            invalidateOnRefresh: true,
-          },
-        });
-        dossierTl.to(dossierCard, { y: 0, opacity: 1, duration: 0.75, ease: 'power3.out' });
-        if (dossierRule) {
-          dossierTl.to(dossierRule, { scaleX: 1, duration: 0.65, ease: 'power3.inOut', transformOrigin: '0% 50%' }, 0.14);
-        }
-      }
-
-      // 5. Desktop counter-depth parallax wrapper around the form plate
-      const mm = gsap.matchMedia();
-      mm.add('(min-width: 1024px)', () => {
-        if (!formParallaxRef.current) return;
-        gsap.fromTo(
-          formParallaxRef.current,
-          { y: 16 },
-          {
-            y: -12,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: 0.3,
-              invalidateOnRefresh: true,
-            },
-          }
-        );
-      });
-
-      // 6. Replayable Architectural Drafting Board Form Reveal
-      if (formCardRef.current) {
-        const formTl = gsap.timeline({
-          defaults: { force3D: true },
-          scrollTrigger: {
-            trigger: formCardRef.current,
-            start: 'top 86%',
-            end: 'bottom 12%',
-            toggleActions: 'play reverse play reverse',
-            invalidateOnRefresh: true,
-          },
-        });
-
-        formTl.to(formCardRef.current, {
-          y: 0,
-          rotateX: 0,
-          scale: 1,
-          opacity: 1,
-          duration: 0.85,
-          ease: 'expo.out',
-        });
-
-        if (formReticles.length) {
-          formTl.to(
-            formReticles,
-            { scale: 1, opacity: 1, duration: 0.45, stagger: 0.05, ease: 'back.out(1.7)' },
-            0.16
-          );
-        }
-        if (formBody) {
-          formTl.to(formBody, { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out' }, 0.14);
-        }
-        if (formBaselines.length) {
-          formTl.to(
-            formBaselines,
-            { scaleX: 1, duration: 0.65, stagger: 0.06, ease: 'power3.inOut', transformOrigin: '0% 50%' },
-            0.2
-          );
-        }
-      }
-
-      return () => mm.revert();
-    },
-    { scope: sectionRef }
-  );
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleSelectTopic = (topic) => {
-    setForm((prev) => ({
-      ...prev,
-      subject: prev.subject === topic ? '' : topic,
-    }));
+  const handleCopy = async () => {
+    const ok = await copyText(email);
+    if (!ok) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
     setStatus({ type: '', text: '' });
-
     try {
       const res = await api.contact.submit(form);
-      setStatus({ type: 'success', text: res.message || 'Message sent!' });
+      setStatus({ type: 'success', text: res.message || 'Transmission received.' });
       setForm(INITIAL_FORM);
     } catch (err) {
-      setStatus({ type: 'error', text: err.message || 'Failed to send message' });
+      setStatus({ type: 'error', text: err.message || 'Failed to send message.' });
     } finally {
       setSubmitting(false);
     }
   };
 
+  const renderPosterTypography = (inverted = false) => (
+    <div className="flex min-h-[88dvh] w-full flex-col justify-between px-5 pb-10 pt-24 sm:px-8 md:px-10">
+      <div className="flex flex-wrap items-center justify-between gap-4 font-mono text-[10.5px] tracking-[0.22em] uppercase">
+        <span className={inverted ? 'text-[#090909]' : 'text-[#C46B42]'}>
+          {site.contact?.eyebrow || '07 / THE EXIT'}
+        </span>
+        <span className={inverted ? 'text-[#090909]' : 'text-[#AAA69E]'}>
+          ● {site.availability?.label || 'Available for Select Work'}
+        </span>
+      </div>
+
+      {/* Monumental Edge-to-Edge Poster Statement */}
+      <div className="my-auto py-8">
+        <h2
+          className={`font-display select-none text-[clamp(3.6rem,15.5vw,14.5rem)] leading-[0.86] tracking-[-0.02em] uppercase ${
+            inverted ? 'text-[#090909]' : 'text-[#E9E5DD]'
+          }`}
+        >
+          <span className="block">{headlineLines[0]}</span>
+          <span className="block text-right font-serif font-normal italic tracking-[-0.025em]">
+            {headlineLines[1]}
+          </span>
+          <span className="block">
+            {headlineLines[2]?.replace(/\.$/, '')}
+            <span className={inverted ? 'text-[#E9E5DD]' : 'text-[#C46B42]'}>.</span>
+          </span>
+        </h2>
+
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-6">
+          <p className={`max-w-md font-sans text-sm leading-relaxed sm:text-[15px] ${inverted ? 'text-[#090909]/85' : 'text-[#AAA69E]'}`}>
+            {site.contact?.intro}
+          </p>
+
+          <Magnetic strength={0.28} maxOffset={10}>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              data-cursor-label="WRITE"
+              className={`cursor-pointer px-7 py-4 font-mono text-xs font-semibold tracking-[0.2em] uppercase transition-transform duration-300 hover:scale-[1.03] ${
+                inverted ? 'bg-[#090909] text-[#E9E5DD]' : 'bg-[#C46B42] text-[#090909] hover:bg-[#E9E5DD]'
+              }`}
+            >
+              [ Open Transmission ↗ ]
+            </button>
+          </Magnetic>
+        </div>
+      </div>
+
+      {/* Edge-to-Edge Email & Social Horizon */}
+      <div className={`flex flex-col justify-between gap-5 border-t pt-6 md:flex-row md:items-center ${inverted ? 'border-[#090909]/30' : 'border-[rgba(233,229,221,0.14)]'}`}>
+        <div className="flex flex-wrap items-center gap-4">
+          <a
+            href={`mailto:${email}`}
+            data-cursor-label="EMAIL"
+            className="break-all font-condensed text-2xl font-semibold tracking-[0.015em] uppercase sm:text-3xl"
+          >
+            {email}
+          </a>
+          <button
+            type="button"
+            onClick={handleCopy}
+            className={`cursor-pointer font-mono text-[10px] tracking-[0.18em] uppercase underline underline-offset-4 ${
+              inverted ? 'text-[#090909]' : 'text-[#C46B42]'
+            }`}
+          >
+            {copied ? 'Copied ✓' : 'Copy'}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-x-6 gap-y-2 font-mono text-[10.5px] tracking-[0.18em] uppercase">
+          {(site.socials || []).map((social) => (
+            <a
+              key={social.name}
+              href={social.url}
+              target="_blank"
+              rel="me noopener noreferrer"
+              className="transition-opacity hover:opacity-70"
+            >
+              {social.name} ↗
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <section
       id="contact"
-      ref={sectionRef}
-      className="relative overflow-hidden border-t border-[#3E3A38] bg-[#16171A] px-6 py-24 sm:px-10 md:px-12 md:py-28"
+      ref={posterRef}
+      onPointerMove={onPosterMove}
+      onPointerLeave={onPosterLeave}
+      className="relative overflow-hidden bg-[#090909] text-[#E9E5DD]"
     >
-      {/* Subtle atmospheric spotlight */}
+      {/* Base Obsidian Poster */}
+      {renderPosterTypography(false)}
+
+      {/* Pointer-Tracked Circular Burnt-Orange Inversion Spotlight (rAF-smoothed ease) */}
       <div
-        ref={bgGlowRef}
+        ref={invertLayerRef}
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-16 -inset-y-24 z-0 bg-[radial-gradient(circle_at_14%_72%,rgba(242,239,233,0.035),transparent_52%)] will-change-transform"
-      />
+        style={{ clipPath: 'circle(0vmax at 50% 50%)' }}
+        className="pointer-events-none absolute inset-0 z-10 hidden bg-[#C46B42] will-change-[clip-path] lg:block"
+      >
+        {renderPosterTypography(true)}
+      </div>
 
-      <div className="relative z-10 mx-auto max-w-[1440px]">
-        {/* Section Header */}
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-          <div>
-            <p
-              data-contact-reveal
-              className="gsap-pre-hide inline-flex items-center gap-2.5 font-mono text-[11px] font-normal tracking-[0.18em] text-[#DC6C57] uppercase"
+      {/* Slide-Up Full-Bleed Transmission Form Sheet */}
+      <div
+        ref={drawerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Send message to Saksham"
+        style={{ display: 'none', transform: 'translateY(100%)' }}
+        className="fixed inset-0 z-[160] flex-col overflow-y-auto bg-[#171715] px-5 pb-12 pt-8 text-[#E9E5DD] sm:px-10 md:px-16"
+      >
+        <div className="mx-auto w-full max-w-[1080px]">
+          <div className="flex items-center justify-between border-b border-[rgba(233,229,221,0.16)] pb-5">
+            <span className="font-mono text-[10.5px] tracking-[0.2em] text-[#C46B42] uppercase">
+              Transmission // Direct To Archive Inbox
+            </span>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              className="cursor-pointer font-mono text-xs tracking-[0.18em] text-[#E9E5DD] uppercase hover:text-[#C46B42]"
             >
-              <span data-contact-bar className="gsap-pre-scale-x inline-block h-[1.5px] w-4 origin-left bg-[#DC6C57]" />
-              <span>Contact</span>
-            </p>
-            <h2 className="font-display mt-1.5 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:mt-2 sm:text-3xl md:text-4xl">
-              {CONTACT_HEADLINE_LINES.map((line) => (
-                <span key={line} className="block overflow-hidden">
-                  <span data-contact-line className="gsap-pre-hide inline-block origin-bottom-left will-change-transform">
-                    {line}
-                  </span>
-                </span>
-              ))}
-            </h2>
+              [ Close × ]
+            </button>
           </div>
 
-          <div
-            data-contact-reveal
-            className="gsap-pre-hide inline-flex items-center gap-2 font-mono text-[10.5px] tracking-[0.16em] text-[#ACA7A1] uppercase"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#DC6C57]" />
-            <span>Open For Select Projects</span>
-          </div>
-        </div>
+          <h3 className="mt-8 font-display text-[clamp(2.6rem,7vw,5.4rem)] leading-[0.9] uppercase">
+            Start a <span className="font-serif font-normal italic text-[#C46B42]">Dialogue.</span>
+          </h3>
 
-        <div
-          ref={headerRuleRef}
-          aria-hidden="true"
-          className="gsap-pre-scale-x mt-8 h-px w-full origin-left bg-gradient-to-r from-[#3E3A38] via-[#DC6C57]/45 to-[#3E3A38]/40"
-        />
+          <form onSubmit={handleSubmit} className="mt-10 space-y-8">
+            <input
+              type="text"
+              name="website"
+              value={form.website}
+              onChange={(e) => setForm((p) => ({ ...p, website: e.target.value }))}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="pointer-events-none absolute -left-[9999px] h-px w-px opacity-0"
+            />
 
-        <div className="mt-10 grid gap-10 lg:mt-12 lg:grid-cols-12 lg:gap-12">
-          {/* Left Column: Word-Reveal Narrative + Topic Selector + Capabilities Dossier */}
-          <div className="flex flex-col justify-between gap-8 lg:col-span-5">
-            <div className="space-y-6">
-              <ScrollRevealWords
-                text="Have an ambitious product, interactive web experience, or full-stack engineering challenge in mind? Drop a note and let's craft it properly."
-                className="max-w-md text-base leading-relaxed text-[#F2EFE9] sm:text-lg"
-                start="top 88%"
-                end="top 52%"
-              />
-
-              {/* Quick Topic Chips */}
-              <div>
-                <p
-                  data-contact-reveal
-                  className="gsap-pre-hide font-mono text-[10px] tracking-[0.16em] text-[#8E8983] uppercase"
-                >
-                  - What&apos;s on your mind?
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {QUICK_TOPICS.map((topic) => {
-                    const isSelected = form.subject === topic;
-                    return (
-                      <button
-                        key={topic}
-                        type="button"
-                        data-contact-chip
-                        onClick={() => handleSelectTopic(topic)}
-                        className={`gsap-pre-hide cursor-pointer rounded-lg border px-3 py-1.5 font-mono text-[10.5px] tracking-[0.06em] transition-colors duration-200 ${
-                          isSelected
-                            ? 'border-[#DC6C57] bg-[#DC6C57]/18 text-[#F2EFE9]'
-                            : 'border-[#4A4542] bg-[#191A1D] text-[#D8D3CE] hover:border-[#B8B3AD]/80 hover:text-[#F2EFE9]'
-                        }`}
-                      >
-                        <WaveFlipText text={topic} flipClassName="text-[#DC6C57]" />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* Capabilities & Social Connect Card */}
-            <div
-              data-contact-dossier
-              className="gsap-pre-hide max-w-md space-y-4 rounded-xl border border-[#3E3A38] bg-[#191A1D] p-5"
-            >
-              <div className="grid grid-cols-2 gap-4 pb-4">
-                <div>
-                  <p className="font-mono text-[9.5px] tracking-[0.14em] text-[#8E8983] uppercase">
-                    Status
-                  </p>
-                  <p className="mt-1 inline-flex items-center gap-1.5 font-display text-sm font-medium text-[#F2EFE9]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#DC6C57]" />
-                    <span>Available</span>
-                  </p>
-                </div>
-                <div>
-                  <p className="font-mono text-[9.5px] tracking-[0.14em] text-[#8E8983] uppercase">
-                    Say Hello
-                  </p>
-                  <p className="mt-1 font-display text-sm font-medium text-[#F2EFE9]">
-                    Anytime
-                  </p>
-                </div>
-              </div>
-
-              <div
-                data-contact-dossier-rule
-                aria-hidden="true"
-                className="gsap-pre-scale-x h-px w-full origin-left bg-white/[0.08]"
-              />
-
-              <div>
-                <p className="font-mono text-[9.5px] tracking-[0.14em] text-[#8E8983] uppercase">
-                  Connect Elsewhere
-                </p>
-                <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-2">
-                  {SOCIAL_LINKS.map((social) => (
-                    <a
-                      key={social.name}
-                      href={social.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-display text-xs font-medium text-[#E5E1DC]"
-                    >
-                      <WaveFlipText text={social.name} flipClassName="text-[#DC6C57]" />
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Interactive Spotlight Form Card */}
-          <div ref={formParallaxRef} className="lg:col-span-7 will-change-transform">
-            <form
-              ref={formCardRef}
-              onSubmit={handleSubmit}
-              onPointerMove={handleCardMove}
-              onPointerLeave={handleCardLeave}
-              className="gsap-pre-hide relative overflow-hidden rounded-2xl border border-[#3E3A38] bg-[#141517] p-6 shadow-[0_14px_34px_rgba(0,0,0,0.38)] transition-colors duration-300 hover:border-[#DC6C57]/45 sm:p-8 lg:p-10"
-            >
-              {/* Architectural corner L-reticles */}
-              <span
-                data-contact-reticle
-                aria-hidden="true"
-                className="gsap-pre-hide pointer-events-none absolute left-3 top-3 h-2.5 w-2.5 border-l border-t border-[#DC6C57]/75"
-              />
-              <span
-                data-contact-reticle
-                aria-hidden="true"
-                className="gsap-pre-hide pointer-events-none absolute right-3 top-3 h-2.5 w-2.5 border-r border-t border-[#F2EFE9]/45"
-              />
-              <span
-                data-contact-reticle
-                aria-hidden="true"
-                className="gsap-pre-hide pointer-events-none absolute bottom-3 left-3 h-2.5 w-2.5 border-b border-l border-[#F2EFE9]/45"
-              />
-              <span
-                data-contact-reticle
-                aria-hidden="true"
-                className="gsap-pre-hide pointer-events-none absolute bottom-3 right-3 h-2.5 w-2.5 border-b border-r border-[#DC6C57]/75"
-              />
-
-              {/* Pointer-tracking ambient glow */}
-              <div
-                ref={formSpotRef}
-                aria-hidden="true"
-                style={{ opacity: 0 }}
-                className="pointer-events-none absolute left-0 top-0 z-0 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(242,239,233,0.06)_0%,rgba(242,239,233,0.02)_45%,transparent_72%)] transition-opacity duration-300 will-change-transform"
-              />
-
-              <div data-contact-form-body className="gsap-pre-hide relative z-10 space-y-6">
-                {/* Invisible anti-bot honeypot */}
-                <input
-                  type="text"
-                  name="website"
-                  value={form.website}
-                  onChange={handleChange}
-                  tabIndex={-1}
-                  autoComplete="off"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -left-[9999px] h-px w-px opacity-0"
-                />
-                <div className="grid gap-6 sm:grid-cols-2">
-                  <div className="group relative">
-                    <label
-                      htmlFor="contact-name"
-                      className="block font-mono text-[10px] tracking-[0.15em] text-[#A6A19B] uppercase"
-                    >
-                      Your Name
-                    </label>
-                    <input
-                      id="contact-name"
-                      name="name"
-                      type="text"
-                      required
-                      value={form.name}
-                      onChange={handleChange}
-                      placeholder="Jane Doe"
-                      className="mt-2 w-full bg-transparent pb-2.5 text-sm text-[#F2EFE9] placeholder:text-[#6E6A65] outline-none"
-                    />
-                    <span
-                      data-contact-baseline
-                      aria-hidden="true"
-                      className="gsap-pre-scale-x pointer-events-none absolute bottom-0 left-0 h-px w-full origin-left bg-[#3E3A38]"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute bottom-0 left-0 h-[1.5px] w-full origin-left scale-x-0 bg-[#DC6C57] transition-transform duration-300 ease-out group-focus-within:scale-x-100"
-                    />
-                  </div>
-
-                  <div className="group relative">
-                    <label
-                      htmlFor="contact-email"
-                      className="block font-mono text-[10px] tracking-[0.15em] text-[#A6A19B] uppercase"
-                    >
-                      Email Address
-                    </label>
-                    <input
-                      id="contact-email"
-                      name="email"
-                      type="email"
-                      required
-                      value={form.email}
-                      onChange={handleChange}
-                      placeholder="jane@example.com"
-                      className="mt-2 w-full bg-transparent pb-2.5 text-sm text-[#F2EFE9] placeholder:text-[#6E6A65] outline-none"
-                    />
-                    <span
-                      data-contact-baseline
-                      aria-hidden="true"
-                      className="gsap-pre-scale-x pointer-events-none absolute bottom-0 left-0 h-px w-full origin-left bg-[#3E3A38]"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute bottom-0 left-0 h-[1.5px] w-full origin-left scale-x-0 bg-[#DC6C57] transition-transform duration-300 ease-out group-focus-within:scale-x-100"
-                    />
-                  </div>
-                </div>
-
-                <div className="group relative">
-                  <label
-                    htmlFor="contact-subject"
-                    className="block font-mono text-[10px] tracking-[0.15em] text-[#A6A19B] uppercase"
-                  >
-                    Project Scope
-                  </label>
-                  <input
-                    id="contact-subject"
-                    name="subject"
-                    type="text"
-                    value={form.subject}
-                    onChange={handleChange}
-                    placeholder="Interactive Web Experience, Full-Stack Build..."
-                    className="mt-2 w-full bg-transparent pb-2.5 text-sm text-[#F2EFE9] placeholder:text-[#6E6A65] outline-none"
-                  />
-                  <span
-                    data-contact-baseline
-                    aria-hidden="true"
-                    className="pointer-events-none absolute bottom-0 left-0 h-px w-full bg-[#3E3A38]"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute bottom-0 left-0 h-[1.5px] w-full origin-left scale-x-0 bg-[#DC6C57] transition-transform duration-300 ease-out group-focus-within:scale-x-100"
-                  />
-                </div>
-
-                <div className="group relative">
-                  <label
-                    htmlFor="contact-message"
-                    className="block font-mono text-[10px] tracking-[0.15em] text-[#A6A19B] uppercase"
-                  >
-                    Message
-                  </label>
-                  <textarea
-                    id="contact-message"
-                    name="message"
-                    rows={4}
-                    required
-                    value={form.message}
-                    onChange={handleChange}
-                    placeholder="Tell me about your goals, timeline, and vision..."
-                    className="mt-2 w-full resize-y bg-transparent pb-2.5 text-sm text-[#F2EFE9] placeholder:text-[#6E6A65] outline-none"
-                  />
-                  <span
-                    data-contact-baseline
-                    aria-hidden="true"
-                    className="pointer-events-none absolute bottom-0 left-0 h-px w-full bg-[#3E3A38]"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute bottom-0 left-0 h-[1.5px] w-full origin-left scale-x-0 bg-[#DC6C57] transition-transform duration-300 ease-out group-focus-within:scale-x-100"
-                  />
-                </div>
-
-                {status.text && (
-                  <p
-                    className={`rounded-lg border px-4 py-2.5 text-xs font-medium ${
-                      status.type === 'success'
-                        ? 'border-[#DC6C57]/55 bg-[#DC6C57]/15 text-[#F2EFE9]'
-                        : 'border-rose-500/35 bg-rose-950/30 text-rose-300'
+            <div className="flex flex-wrap gap-3">
+              {topics.map((topic) => {
+                const selected = form.subject === topic;
+                return (
+                  <button
+                    key={topic}
+                    type="button"
+                    onClick={() => setForm((p) => ({ ...p, subject: p.subject === topic ? '' : topic }))}
+                    className={`cursor-pointer border px-3.5 py-2 font-mono text-[10px] tracking-[0.16em] uppercase transition-colors ${
+                      selected
+                        ? 'border-[#C46B42] bg-[#C46B42] text-[#090909]'
+                        : 'border-[rgba(233,229,221,0.2)] text-[#AAA69E] hover:border-[#E9E5DD] hover:text-[#E9E5DD]'
                     }`}
                   >
-                    {status.text}
-                  </p>
-                )}
+                    {topic}
+                  </button>
+                );
+              })}
+            </div>
 
-                <div className="pt-2">
-                  <DirectionalFlipButton
-                    type="submit"
-                    disabled={submitting}
-                    label={submitting ? 'Sending...' : 'Send Message'}
-                    showArrow
-                    variant="light"
-                    ariaLabel="Send message"
-                    className="h-[38px] px-5"
-                    textClassName="text-[12px] font-medium"
-                  />
-                </div>
-              </div>
-            </form>
-          </div>
+            <div className="grid gap-8 sm:grid-cols-2">
+              <label className="block">
+                <span className="font-mono text-[10px] tracking-[0.18em] text-[#AAA69E] uppercase">
+                  Name *
+                </span>
+                <input
+                  type="text"
+                  required
+                  value={form.name}
+                  onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="Your name"
+                  className="mt-2 w-full border-b border-[rgba(233,229,221,0.26)] bg-transparent pb-3 font-sans text-base text-[#E9E5DD] placeholder:text-[#77736D] focus:border-[#C46B42] focus:outline-none"
+                />
+              </label>
+
+              <label className="block">
+                <span className="font-mono text-[10px] tracking-[0.18em] text-[#AAA69E] uppercase">
+                  Email *
+                </span>
+                <input
+                  type="email"
+                  required
+                  value={form.email}
+                  onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+                  placeholder="you@domain.com"
+                  className="mt-2 w-full border-b border-[rgba(233,229,221,0.26)] bg-transparent pb-3 font-sans text-base text-[#E9E5DD] placeholder:text-[#77736D] focus:border-[#C46B42] focus:outline-none"
+                />
+              </label>
+            </div>
+
+            <label className="block">
+              <span className="font-mono text-[10px] tracking-[0.18em] text-[#AAA69E] uppercase">
+                Subject
+              </span>
+              <input
+                type="text"
+                value={form.subject}
+                onChange={(e) => setForm((p) => ({ ...p, subject: e.target.value }))}
+                placeholder="Website, web app, creative frontend..."
+                className="mt-2 w-full border-b border-[rgba(233,229,221,0.26)] bg-transparent pb-3 font-sans text-base text-[#E9E5DD] placeholder:text-[#77736D] focus:border-[#C46B42] focus:outline-none"
+              />
+            </label>
+
+            <label className="block">
+              <span className="font-mono text-[10px] tracking-[0.18em] text-[#AAA69E] uppercase">
+                Message *
+              </span>
+              <textarea
+                rows={4}
+                required
+                value={form.message}
+                onChange={(e) => setForm((p) => ({ ...p, message: e.target.value }))}
+                placeholder="Tell me what we should build..."
+                className="mt-2 w-full resize-y border-b border-[rgba(233,229,221,0.26)] bg-transparent pb-3 font-sans text-base text-[#E9E5DD] placeholder:text-[#77736D] focus:border-[#C46B42] focus:outline-none"
+              />
+            </label>
+
+            {status.text && (
+              <p
+                role="status"
+                className={`border px-4 py-3 font-mono text-xs ${
+                  status.type === 'success'
+                    ? 'border-[#C46B42] bg-[#C46B42]/15 text-[#E9E5DD]'
+                    : 'border-rose-500/40 bg-rose-950/30 text-rose-200'
+                }`}
+              >
+                {status.text}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+              <span className="font-mono text-[10px] tracking-[0.16em] text-[#77736D] uppercase">
+                {site.contact?.responseNote}
+              </span>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="cursor-pointer bg-[#C46B42] px-8 py-4 font-mono text-xs font-semibold tracking-[0.2em] text-[#090909] uppercase transition-colors hover:bg-[#E9E5DD] disabled:opacity-60"
+              >
+                {submitting ? 'Sending...' : 'Send Transmission ↗'}
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </section>

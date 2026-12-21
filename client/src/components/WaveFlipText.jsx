@@ -10,7 +10,7 @@ export default function WaveFlipText({
   text,
   active,
   className = '',
-  flipClassName = 'text-[#C47A50]',
+  flipClassName = 'text-[var(--accent)]',
 }) {
   const containerRef = useRef(null);
   const tweenRef = useRef(null);

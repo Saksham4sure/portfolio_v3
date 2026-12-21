@@ -1,46 +1,28 @@
 import { useRef } from 'react';
 import { gsap, ScrollTrigger, useGSAP } from '../lib/gsap.js';
 
-const MARQUEE_TEXT = "IF IT WORKS, IT'S ARCHITECTURE";
-const MARQUEE_VARIANTS = ['fill', 'stroke', 'fill', 'stroke'];
+const MARQUEE_PHRASE = "IF IT WORKS, IT'S ARCHITECTURE";
+const SEQUENCE_VARIANTS = ['fill', 'outline', 'fill', 'outline'];
 
-const BASE_SPEED = 58;
-const SCROLL_GAIN = 0.45;
-const MAX_SCROLL_BOOST = 950;
-const SCROLL_STOP_GRACE_MS = 45;
+const BASE_SPEED = 56;
+const SCROLL_GAIN = 0.28;
+const MAX_SCROLL_BOOST = 460;
 
-function computeTargetRate(scrollVel) {
-  if (scrollVel > 0) {
-    // Scrolling down drives the marquee left faster
-    const boost = Math.min(scrollVel * SCROLL_GAIN, MAX_SCROLL_BOOST);
-    return -(BASE_SPEED + boost);
-  }
-  if (scrollVel < 0) {
-    // Scrolling up reverses time smoothly and drives the marquee right
-    const absVel = Math.abs(scrollVel);
-    const upMix = Math.tanh(absVel / 120);
-    const baseSigned = (-1 + 2 * upMix) * BASE_SPEED;
-    const boost = Math.min(absVel * SCROLL_GAIN, MAX_SCROLL_BOOST);
-    return baseSigned + boost;
-  }
-  return -BASE_SPEED;
-}
-
-function MarqueeSequence() {
+function MarqueeSequence({ text }) {
   return (
     <div className="flex shrink-0 items-center">
-      {MARQUEE_VARIANTS.map((variant, idx) => (
+      {SEQUENCE_VARIANTS.map((variant, idx) => (
         <div key={idx} className="flex shrink-0 items-center">
           <span
-            className={`px-5 font-display text-[19px] leading-none font-extrabold tracking-[0.035em] uppercase sm:px-7 sm:text-[24px] md:text-[26px] ${
-              variant === 'fill' ? 'text-[#F2EFE9]' : 'marquee-text-stroke'
+            className={`px-7 font-display text-[clamp(1.7rem,3.3vw,2.9rem)] leading-none tracking-[0.02em] uppercase sm:px-10 ${
+              variant === 'fill' ? 'text-[#E9E5DD]' : 'marquee-outline'
             }`}
           >
-            {MARQUEE_TEXT}
+            {text}
           </span>
           <span
             aria-hidden="true"
-            className="inline-block h-[6px] w-[6px] shrink-0 rotate-45 bg-[#DC6C57]"
+            className="inline-block h-2 w-2 shrink-0 rotate-45 bg-[#C46B42]"
           />
         </div>
       ))}
@@ -49,13 +31,16 @@ function MarqueeSequence() {
 }
 
 /**
- * Editorial statement marquee positioned immediately below the hero fold,
- * synced with ScrollTrigger velocity for smooth speedups and direction reversal.
+ * Calm, editorial brutalist marquee repeating strictly
+ * "IF IT WORKS, IT'S ARCHITECTURE". Smoothly accelerates with scroll
+ * velocity and reverses direction on upward scroll with weighted easing.
  */
-export default function MarqueeSection() {
+export default function MarqueeSection({ text }) {
   const sectionRef = useRef(null);
   const trackRef = useRef(null);
   const firstHalfRef = useRef(null);
+
+  const label = (text && text.trim()) || MARQUEE_PHRASE;
 
   useGSAP(
     () => {
@@ -69,96 +54,102 @@ export default function MarqueeSection() {
         return undefined;
       }
 
-      gsap.set(track, { x: 0, force3D: true });
       const setX = gsap.quickSetter(track, 'x', 'px');
+      const setSkew = gsap.quickSetter(track, 'skewX', 'deg');
 
       let halfWidth = firstHalf.getBoundingClientRect().width;
-      let offsetPx = 0;
+      let offset = 0;
       let currentRate = -BASE_SPEED;
-      let latestVelocity = 0;
-      let lastScrollAt = 0;
+      let smoothSkew = 0;
+      let vel = 0;
+      let lastUpdate = 0;
 
-      const measureHalf = () => {
-        const nextWidth = firstHalf.getBoundingClientRect().width;
-        if (nextWidth > 0) {
-          halfWidth = nextWidth;
-          offsetPx = gsap.utils.wrap(-halfWidth, 0, offsetPx);
-          setX(offsetPx);
+      const measure = () => {
+        const w = firstHalf.getBoundingClientRect().width;
+        if (w > 0) {
+          halfWidth = w;
+          offset = gsap.utils.wrap(-halfWidth, 0, offset);
+          setX(offset);
         }
       };
 
-      const resizeObserver =
-        typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measureHalf) : null;
-      resizeObserver?.observe(firstHalf);
-      document.fonts?.ready?.then(measureHalf);
+      const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+      ro?.observe(firstHalf);
+      document.fonts?.ready?.then(measure);
 
       const st = ScrollTrigger.create({
         trigger: section,
-        start: 'top 99%',
+        start: 'top 100%',
         end: 'bottom top',
         onUpdate: (self) => {
-          const vel = self.getVelocity();
-          if (Number.isFinite(vel)) {
-            latestVelocity = Math.max(-3000, Math.min(3000, vel));
-            lastScrollAt = performance.now();
+          const v = self.getVelocity();
+          if (Number.isFinite(v)) {
+            vel = Math.max(-2400, Math.min(2400, v));
+            lastUpdate = performance.now();
           }
         },
       });
 
-      const onTick = (_time, deltaTime) => {
+      const onTick = (_t, dtMs) => {
         if (!st.isActive) return;
-        const dt = Math.min((deltaTime || 16.67) / 1000, 0.05);
-        const now = performance.now();
+        const dt = Math.min((dtMs || 16.67) / 1000, 0.05);
 
-        if (now - lastScrollAt > SCROLL_STOP_GRACE_MS) {
-          latestVelocity *= Math.exp(-12 * dt);
-          if (Math.abs(latestVelocity) < 1) latestVelocity = 0;
+        if (performance.now() - lastUpdate > 60) {
+          vel *= Math.exp(-6.5 * dt);
+          if (Math.abs(vel) < 1) vel = 0;
         }
 
-        const targetRate = computeTargetRate(latestVelocity);
-        const isScrolling = Math.abs(latestVelocity) > 12;
-        const smoothing = isScrolling ? 10.5 : 4.5;
-        const alpha = 1 - Math.exp(-smoothing * dt);
-        currentRate += (targetRate - currentRate) * alpha;
+        let targetRate = -BASE_SPEED;
+        if (vel > 0) {
+          targetRate = -(BASE_SPEED + Math.min(vel * SCROLL_GAIN, MAX_SCROLL_BOOST));
+        } else if (vel < 0) {
+          const absV = Math.abs(vel);
+          targetRate =
+            (-1 + 2 * Math.tanh(absV / 160)) * BASE_SPEED +
+            Math.min(absV * SCROLL_GAIN, MAX_SCROLL_BOOST);
+        }
+
+        const rateAlpha = 1 - Math.exp(-(Math.abs(vel) > 10 ? 6.5 : 3.2) * dt);
+        currentRate += (targetRate - currentRate) * rateAlpha;
+
+        const targetSkew = Math.max(-3.2, Math.min(3.2, -(vel / 600)));
+        smoothSkew += (targetSkew - smoothSkew) * (1 - Math.exp(-5.5 * dt));
 
         if (halfWidth > 0) {
-          offsetPx = gsap.utils.wrap(-halfWidth, 0, offsetPx + currentRate * dt);
-          setX(offsetPx);
+          offset = gsap.utils.wrap(-halfWidth, 0, offset + currentRate * dt);
+          setX(offset);
+          setSkew(smoothSkew);
         }
       };
 
       gsap.ticker.add(onTick);
-
       return () => {
         gsap.ticker.remove(onTick);
-        resizeObserver?.disconnect();
+        ro?.disconnect();
         st.kill();
       };
     },
-    { scope: sectionRef }
+    { scope: sectionRef, dependencies: [label] }
   );
 
   return (
-    <section
+    <div
       ref={sectionRef}
-      aria-label={MARQUEE_TEXT}
-      className="relative w-full overflow-hidden border-y border-[#3E3A38] bg-[#18191B] py-4 sm:py-5"
+      aria-label={label}
+      className="relative w-full overflow-hidden border-y border-[rgba(233,229,221,0.12)] bg-[#090909] py-5 sm:py-6"
     >
-      <span className="sr-only">{MARQUEE_TEXT}</span>
       <div
         ref={trackRef}
         aria-hidden="true"
         className="flex w-max select-none items-center will-change-transform"
       >
         <div ref={firstHalfRef} className="flex shrink-0 items-center">
-          <MarqueeSequence />
-          <MarqueeSequence />
+          <MarqueeSequence text={label} />
         </div>
         <div className="flex shrink-0 items-center">
-          <MarqueeSequence />
-          <MarqueeSequence />
+          <MarqueeSequence text={label} />
         </div>
       </div>
-    </section>
+    </div>
   );
 }
