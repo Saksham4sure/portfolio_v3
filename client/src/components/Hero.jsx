@@ -250,7 +250,7 @@ export default function Hero({ ready = true }) {
       </button>
 
       {/* Main layered poster stack — typography bleeds edge to edge, portrait punctures between layers */}
-      <div className="relative z-10 flex min-h-[100dvh] w-full flex-col justify-center px-3 pb-16 pt-20 sm:px-6 md:px-10">
+      <div className="relative z-10 flex w-full flex-1 flex-col justify-center px-3 pb-6 pt-20 sm:px-6 sm:pb-8 sm:pt-24 md:px-10">
         <h1 className="sr-only">
           {site.fullName} — {lines.join(' ')} {site.role}
         </h1>
@@ -322,7 +322,7 @@ export default function Hero({ ready = true }) {
       {/* Minimal unboxed poster margin footer */}
       <div
         data-poster-meta
-        className="absolute inset-x-0 bottom-0 z-30 flex flex-wrap items-end justify-between gap-4 px-5 pb-5 sm:px-8 md:px-12 md:pb-7"
+        className="relative z-30 flex flex-wrap items-end justify-between gap-4 px-5 pb-5 pt-4 sm:px-8 md:px-12 md:pb-7"
       >
         <p className="max-w-[34ch] font-sans text-xs leading-[1.55] text-[#E9E5DD]/78 sm:text-[13.5px]">
           {site.hero?.intro}

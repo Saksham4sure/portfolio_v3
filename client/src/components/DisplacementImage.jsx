@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { bindImagePointer } from '../lib/imageTouch.js';
 
 const VS = `
   attribute vec2 a_pos;
@@ -75,8 +76,9 @@ function buildShader(gl, type, src) {
 }
 
 /**
- * Interactive project image with subtle WebGL fluid ripple displacement on desktop hover.
- * Automatically falls back to crisp CSS zoom/contrast when WebGL or CORS is unavailable.
+ * Interactive project image with WebGL fluid ripple displacement on desktop hover
+ * and mobile touch pulse. Automatically falls back to crisp CSS zoom/contrast/sheen
+ * when WebGL or CORS is unavailable.
  */
 export default function DisplacementImage({
   src,
@@ -95,8 +97,7 @@ export default function DisplacementImage({
     if (!wrap || !canvas || !src) return undefined;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isTouch = window.innerWidth < 1024;
-    if (reduced || isTouch) {
+    if (reduced) {
       setShaderReady(false);
       return undefined;
     }
@@ -104,18 +105,25 @@ export default function DisplacementImage({
     const gl =
       canvas.getContext('webgl', { alpha: false, antialias: false }) ||
       canvas.getContext('experimental-webgl');
-    if (!gl) return undefined;
+    if (!gl) {
+      setShaderReady(false);
+      return bindImagePointer(wrap);
+    }
 
     let disposed = false;
     let rafId = 0;
-    let hovered = false;
+    let active = false;
+    let touchMode = false;
     let ready = false;
     const imgSize = { w: 1, h: 1 };
     const state = { mx: 0.5, my: 0.5, tx: 0.5, ty: 0.5, h: 0, th: 0 };
 
     const vs = buildShader(gl, gl.VERTEX_SHADER, VS);
     const fs = buildShader(gl, gl.FRAGMENT_SHADER, FS);
-    if (!vs || !fs) return undefined;
+    if (!vs || !fs) {
+      setShaderReady(false);
+      return bindImagePointer(wrap);
+    }
 
     const prog = gl.createProgram();
     gl.attachShader(prog, vs);
@@ -125,7 +133,8 @@ export default function DisplacementImage({
       gl.deleteProgram(prog);
       gl.deleteShader(vs);
       gl.deleteShader(fs);
-      return undefined;
+      setShaderReady(false);
+      return bindImagePointer(wrap);
     }
 
     gl.useProgram(prog);
@@ -179,11 +188,13 @@ export default function DisplacementImage({
 
     const tick = (now) => {
       if (disposed) return;
-      state.mx += (state.tx - state.mx) * 0.1;
-      state.my += (state.ty - state.my) * 0.1;
-      state.h += (state.th - state.h) * 0.08;
+      const posEase = touchMode ? 0.18 : 0.1;
+      const hoverEase = touchMode ? (state.th > state.h ? 0.18 : 0.06) : 0.08;
+      state.mx += (state.tx - state.mx) * posEase;
+      state.my += (state.ty - state.my) * posEase;
+      state.h += (state.th - state.h) * hoverEase;
       drawFrame(now);
-      if (hovered || state.h > 0.005) {
+      if (active || state.h > 0.005) {
         rafId = requestAnimationFrame(tick);
       } else {
         rafId = 0;
@@ -227,37 +238,39 @@ export default function DisplacementImage({
     }) : null;
     ro?.observe(wrap);
 
-    const onMove = (e) => {
-      const r = wrap.getBoundingClientRect();
-      if (r.width <= 0 || r.height <= 0) return;
-      state.tx = (e.clientX - r.left) / r.width;
-      state.ty = (e.clientY - r.top) / r.height;
-      state.th = 1;
-      hovered = true;
-      ensureLoop();
-    };
-
-    const onLeave = () => {
-      state.th = 0;
-      hovered = false;
-      ensureLoop();
-    };
-
     const onContextLost = (e) => {
       e.preventDefault();
       if (!disposed) setShaderReady(false);
     };
     canvas.addEventListener('webglcontextlost', onContextLost);
-    wrap.addEventListener('pointermove', onMove, { passive: true });
-    wrap.addEventListener('pointerleave', onLeave);
+
+    const unbindPointer = bindImagePointer(wrap, {
+      onActivate: (nx, ny, isTouch) => {
+        touchMode = isTouch;
+        state.tx = nx;
+        state.ty = ny;
+        if (state.h < 0.06) {
+          state.mx = nx;
+          state.my = ny;
+        }
+        state.th = 1;
+        active = true;
+        ensureLoop();
+      },
+      onDeactivate: (isTouch) => {
+        touchMode = isTouch;
+        state.th = 0;
+        active = false;
+        ensureLoop();
+      },
+    });
 
     return () => {
       disposed = true;
       if (rafId) cancelAnimationFrame(rafId);
       ro?.disconnect();
       canvas.removeEventListener('webglcontextlost', onContextLost);
-      wrap.removeEventListener('pointermove', onMove);
-      wrap.removeEventListener('pointerleave', onLeave);
+      unbindPointer();
       gl.deleteTexture(tex);
       gl.deleteBuffer(buf);
       gl.deleteProgram(prog);
@@ -270,7 +283,7 @@ export default function DisplacementImage({
     <div
       ref={wrapRef}
       data-cursor-label={cursorLabel}
-      className={`group relative overflow-hidden bg-[#171715] ${className}`}
+      className={`group relative touch-pan-y select-none overflow-hidden bg-[#171715] ${className}`}
     >
       <img
         src={src}
@@ -280,9 +293,19 @@ export default function DisplacementImage({
         className={`h-full w-full object-cover transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           shaderReady
             ? 'opacity-0'
-            : 'opacity-100 saturate-[0.78] group-hover:scale-[1.045] group-hover:saturate-100'
+            : 'opacity-100 saturate-[0.78] group-hover:scale-[1.045] group-hover:saturate-100 group-data-[touch-active=true]:scale-[1.045] group-data-[touch-active=true]:saturate-100'
         } ${imgClassName}`}
       />
+      {!shaderReady && (
+        <div
+          aria-hidden="true"
+          style={{
+            background:
+              'radial-gradient(circle at var(--touch-x, 50%) var(--touch-y, 50%), rgba(196,107,66,0.28), transparent 56%)',
+          }}
+          className="pointer-events-none absolute inset-0 opacity-0 mix-blend-screen transition-opacity duration-500 group-data-[touch-active=true]:opacity-100"
+        />
+      )}
       <canvas
         ref={canvasRef}
         aria-hidden="true"

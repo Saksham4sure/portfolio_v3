@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { bindImagePointer } from '../lib/imageTouch.js';
 
 const VERTEX_SHADER = `
   attribute vec2 a_position;
@@ -41,11 +42,13 @@ const FRAGMENT_SHADER = `
     vec2 aspectDiff = vec2(diff.x * aspect, diff.y);
     float dist = length(aspectDiff);
 
-    float wave = sin(dist * 24.0 - u_time * 3.8) * exp(-dist * 4.5);
-    float pull = exp(-dist * 5.2);
-    vec2 offset = normalize(diff + vec2(0.0001)) * (wave * 0.012 + pull * 0.016) * u_hover;
+    float wave = sin(dist * 24.0 - u_time * 4.2) * exp(-dist * 3.8);
+    float pull = exp(-dist * 4.3);
+    vec2 offset = normalize(diff + vec2(0.0001)) * (wave * 0.019 + pull * 0.025) * u_hover;
 
-    vec2 sampleUv = coverUv(uv + offset, u_res, u_imgRes);
+    float zoom = mix(1.0, 1.038, u_hover);
+    vec2 zUv = (uv - 0.5) / zoom + 0.5;
+    vec2 sampleUv = coverUv(zUv + offset, u_res, u_imgRes);
     vec3 col = texture2D(u_tex, sampleUv).rgb;
 
     // Silver-gelatin monochrome conversion with crisp contrast
@@ -70,9 +73,9 @@ const FRAGMENT_SHADER = `
 
     // Selective burnt-orange highlight band following displaced cursor aura
     vec3 burntOrange = vec3(0.769, 0.420, 0.259);
-    float aura = exp(-dist * 3.8) * u_hover;
-    float warmMask = smoothstep(0.32, 0.72, lum) * (0.26 + 0.55 * aura);
-    outCol = mix(outCol, burntOrange, warmMask * 0.32);
+    float aura = exp(-dist * 3.2) * u_hover;
+    float warmMask = smoothstep(0.28, 0.74, lum) * (0.26 + 0.72 * aura);
+    outCol = mix(outCol, burntOrange, warmMask * 0.42);
 
     // Subtle horizontal scanline modulation
     float scan = sin(gl_FragCoord.y * 1.15) * 0.025;
@@ -99,10 +102,10 @@ function compileShader(gl, type, source) {
 }
 
 /**
- * Monochrome halftone / dot-matrix portrait with real-time WebGL cursor-reactive
- * displacement and selective burnt-orange highlight wash.
- * Gracefully degrades to a crisp CSS halftone monochrome portrait on mobile,
- * reduced motion, CORS-restricted external images, or non-WebGL browsers.
+ * Monochrome halftone / dot-matrix portrait with real-time WebGL cursor- and
+ * touch-reactive displacement and selective burnt-orange highlight wash.
+ * Gracefully degrades to a crisp CSS halftone monochrome portrait with touch
+ * pulse response on reduced motion, CORS-restricted images, or non-WebGL browsers.
  */
 export default function HalftonePortrait({ src, alt, className = '', cursorLabel = 'INSPECT' }) {
   const wrapRef = useRef(null);
@@ -115,8 +118,7 @@ export default function HalftonePortrait({ src, alt, className = '', cursorLabel
     if (!wrap || !canvas || !src) return undefined;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isSmall = window.innerWidth < 768;
-    if (reduced || isSmall) {
+    if (reduced) {
       setWebglActive(false);
       return undefined;
     }
@@ -126,13 +128,14 @@ export default function HalftonePortrait({ src, alt, className = '', cursorLabel
       canvas.getContext('experimental-webgl');
     if (!gl) {
       setWebglActive(false);
-      return undefined;
+      return bindImagePointer(wrap);
     }
 
     let disposed = false;
     let rafId = 0;
     let visible = true;
     let imgReady = false;
+    let touchMode = false;
     const imgSize = { w: 1, h: 1 };
     const mouse = { x: 0.5, y: 0.35, tx: 0.5, ty: 0.35, hover: 0, thover: 0 };
 
@@ -140,7 +143,7 @@ export default function HalftonePortrait({ src, alt, className = '', cursorLabel
     const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
     if (!vs || !fs) {
       setWebglActive(false);
-      return undefined;
+      return bindImagePointer(wrap);
     }
 
     const program = gl.createProgram();
@@ -152,7 +155,7 @@ export default function HalftonePortrait({ src, alt, className = '', cursorLabel
       gl.deleteShader(vs);
       gl.deleteShader(fs);
       setWebglActive(false);
-      return undefined;
+      return bindImagePointer(wrap);
     }
 
     gl.useProgram(program);
@@ -185,7 +188,7 @@ export default function HalftonePortrait({ src, alt, className = '', cursorLabel
 
     const resize = () => {
       const rect = wrap.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 1.75);
       const w = Math.max(1, Math.round(rect.width * dpr));
       const h = Math.max(1, Math.round(rect.height * dpr));
       if (canvas.width !== w || canvas.height !== h) {
@@ -230,25 +233,28 @@ export default function HalftonePortrait({ src, alt, className = '', cursorLabel
         : null;
     io?.observe(wrap);
 
-    const onMove = (e) => {
-      const r = wrap.getBoundingClientRect();
-      if (r.width <= 0 || r.height <= 0) return;
-      mouse.tx = (e.clientX - r.left) / r.width;
-      mouse.ty = (e.clientY - r.top) / r.height;
-      mouse.thover = 1;
-    };
-
-    const onLeave = () => {
-      mouse.thover = 0;
-    };
-
     const onContextLost = (e) => {
       e.preventDefault();
       if (!disposed) setWebglActive(false);
     };
     canvas.addEventListener('webglcontextlost', onContextLost);
-    wrap.addEventListener('pointermove', onMove, { passive: true });
-    wrap.addEventListener('pointerleave', onLeave);
+
+    const unbindPointer = bindImagePointer(wrap, {
+      onActivate: (nx, ny, isTouch) => {
+        touchMode = isTouch;
+        mouse.tx = nx;
+        mouse.ty = ny;
+        if (mouse.hover < 0.06) {
+          mouse.x = nx;
+          mouse.y = ny;
+        }
+        mouse.thover = 1;
+      },
+      onDeactivate: (isTouch) => {
+        touchMode = isTouch;
+        mouse.thover = 0;
+      },
+    });
 
     const startTime = performance.now();
     const render = (now) => {
@@ -256,9 +262,11 @@ export default function HalftonePortrait({ src, alt, className = '', cursorLabel
       rafId = requestAnimationFrame(render);
       if (!visible || !imgReady || document.hidden) return;
 
-      mouse.x += (mouse.tx - mouse.x) * 0.09;
-      mouse.y += (mouse.ty - mouse.y) * 0.09;
-      mouse.hover += (mouse.thover - mouse.hover) * 0.08;
+      const posEase = touchMode ? 0.16 : 0.1;
+      const hoverEase = touchMode ? (mouse.thover > mouse.hover ? 0.16 : 0.06) : 0.085;
+      mouse.x += (mouse.tx - mouse.x) * posEase;
+      mouse.y += (mouse.ty - mouse.y) * posEase;
+      mouse.hover += (mouse.thover - mouse.hover) * hoverEase;
 
       gl.useProgram(program);
       gl.activeTexture(gl.TEXTURE0);
@@ -280,8 +288,7 @@ export default function HalftonePortrait({ src, alt, className = '', cursorLabel
       ro?.disconnect();
       io?.disconnect();
       canvas.removeEventListener('webglcontextlost', onContextLost);
-      wrap.removeEventListener('pointermove', onMove);
-      wrap.removeEventListener('pointerleave', onLeave);
+      unbindPointer();
       gl.deleteTexture(texture);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
@@ -294,7 +301,7 @@ export default function HalftonePortrait({ src, alt, className = '', cursorLabel
     <div
       ref={wrapRef}
       data-cursor-label={cursorLabel}
-      className={`group relative overflow-hidden bg-[#111110] ${className}`}
+      className={`group relative touch-pan-y select-none overflow-hidden bg-[#111110] ${className}`}
     >
       {/* Always-mounted semantic image fallback */}
       <img
@@ -304,7 +311,7 @@ export default function HalftonePortrait({ src, alt, className = '', cursorLabel
         height={1200}
         decoding="async"
         fetchPriority="high"
-        className={`portrait-mono h-full w-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] ${
+        className={`portrait-mono h-full w-full object-cover object-top transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.055] group-data-[touch-active=true]:scale-[1.055] ${
           webglActive ? 'opacity-0' : 'opacity-100'
         }`}
       />
@@ -312,11 +319,15 @@ export default function HalftonePortrait({ src, alt, className = '', cursorLabel
         <>
           <div
             aria-hidden="true"
-            className="portrait-halftone-fallback pointer-events-none absolute inset-0 opacity-45"
+            className="portrait-halftone-fallback pointer-events-none absolute inset-0 opacity-45 transition-opacity duration-500 group-hover:opacity-60 group-data-[touch-active=true]:opacity-65"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_70%_25%,rgba(196,107,66,0.22),transparent_55%)] mix-blend-screen"
+            style={{
+              background:
+                'radial-gradient(circle at var(--touch-x, 70%) var(--touch-y, 25%), rgba(196,107,66,0.34), transparent 58%)',
+            }}
+            className="pointer-events-none absolute inset-0 opacity-75 mix-blend-screen transition-opacity duration-500 group-hover:opacity-100 group-data-[touch-active=true]:opacity-100"
           />
         </>
       )}

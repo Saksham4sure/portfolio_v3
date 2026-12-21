@@ -3,6 +3,7 @@ import sculptureArt from '../assets/hero-card-03.webp';
 import sakshamPortrait from '../assets/saksham.webp';
 import { useSite } from '../context/SiteContext.jsx';
 import { gsap, useGSAP } from '../lib/gsap.js';
+import { bindImagePointer } from '../lib/imageTouch.js';
 
 const WARP_VS = `
   attribute vec2 a_pos;
@@ -112,11 +113,11 @@ function WarpPortrait({ src, alt, className = '' }) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
 
     const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
-    if (!gl) return undefined;
+    if (!gl) return bindImagePointer(wrap);
 
     const vs = compileGl(gl, gl.VERTEX_SHADER, WARP_VS);
     const fs = compileGl(gl, gl.FRAGMENT_SHADER, WARP_FS);
-    if (!vs || !fs) return undefined;
+    if (!vs || !fs) return bindImagePointer(wrap);
 
     const prog = gl.createProgram();
     gl.attachShader(prog, vs);
@@ -124,7 +125,7 @@ function WarpPortrait({ src, alt, className = '' }) {
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
       gl.deleteProgram(prog);
-      return undefined;
+      return bindImagePointer(wrap);
     }
 
     gl.useProgram(prog);
@@ -156,6 +157,7 @@ function WarpPortrait({ src, alt, className = '' }) {
     let disposed = false;
     let loaded = false;
     let visible = true;
+    let touchMode = false;
     let rafId = 0;
     const imgSize = { w: 1, h: 1 };
     const ptr = { x: 0.5, y: 0.35, tx: 0.5, ty: 0.35, h: 0, th: 0 };
@@ -193,9 +195,11 @@ function WarpPortrait({ src, alt, className = '' }) {
     const loop = (now) => {
       rafId = requestAnimationFrame(loop);
       if (!loaded || !visible || document.hidden) return;
-      ptr.x += (ptr.tx - ptr.x) * 0.09;
-      ptr.y += (ptr.ty - ptr.y) * 0.09;
-      ptr.h += (ptr.th - ptr.h) * 0.075;
+      const posEase = touchMode ? 0.16 : 0.09;
+      const hoverEase = touchMode ? (ptr.th > ptr.h ? 0.16 : 0.06) : 0.075;
+      ptr.x += (ptr.tx - ptr.x) * posEase;
+      ptr.y += (ptr.ty - ptr.y) * posEase;
+      ptr.h += (ptr.th - ptr.h) * hoverEase;
       gl.uniform1i(uTex, 0);
       gl.uniform2f(uRes, canvas.width, canvas.height);
       gl.uniform2f(uImgRes, imgSize.w, imgSize.h);
@@ -216,22 +220,28 @@ function WarpPortrait({ src, alt, className = '' }) {
         : null;
     io?.observe(wrap);
 
-    const onMove = (e) => {
-      const r = wrap.getBoundingClientRect();
-      ptr.tx = (e.clientX - r.left) / Math.max(r.width, 1);
-      ptr.ty = (e.clientY - r.top) / Math.max(r.height, 1);
-      ptr.th = 1;
-    };
-    const onLeave = () => {
-      ptr.th = 0;
-    };
     const onContextLost = (e) => {
       e.preventDefault();
       if (!disposed) setReady(false);
     };
     canvas.addEventListener('webglcontextlost', onContextLost);
-    wrap.addEventListener('pointermove', onMove, { passive: true });
-    wrap.addEventListener('pointerleave', onLeave);
+
+    const unbindPointer = bindImagePointer(wrap, {
+      onActivate: (nx, ny, isTouch) => {
+        touchMode = isTouch;
+        ptr.tx = nx;
+        ptr.ty = ny;
+        if (ptr.h < 0.06) {
+          ptr.x = nx;
+          ptr.y = ny;
+        }
+        ptr.th = 1;
+      },
+      onDeactivate: (isTouch) => {
+        touchMode = isTouch;
+        ptr.th = 0;
+      },
+    });
 
     return () => {
       disposed = true;
@@ -239,8 +249,7 @@ function WarpPortrait({ src, alt, className = '' }) {
       ro?.disconnect();
       io?.disconnect();
       canvas.removeEventListener('webglcontextlost', onContextLost);
-      wrap.removeEventListener('pointermove', onMove);
-      wrap.removeEventListener('pointerleave', onLeave);
+      unbindPointer();
       gl.deleteTexture(tex);
       gl.deleteBuffer(buf);
       gl.deleteProgram(prog);
@@ -253,16 +262,26 @@ function WarpPortrait({ src, alt, className = '' }) {
     <div
       ref={wrapRef}
       data-cursor-label="WARP"
-      className={`relative overflow-hidden bg-[#090909] ${className}`}
+      className={`group relative touch-pan-y select-none overflow-hidden bg-[#090909] ${className}`}
     >
       <img
         src={src}
         alt={alt}
         loading="lazy"
-        className={`h-full w-full object-cover object-top grayscale contrast-125 transition-opacity duration-300 ${
+        className={`h-full w-full object-cover object-top grayscale contrast-125 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[touch-active=true]:scale-[1.045] ${
           ready ? 'opacity-0' : 'opacity-100'
         }`}
       />
+      {!ready && (
+        <div
+          aria-hidden="true"
+          style={{
+            background:
+              'radial-gradient(circle at var(--touch-x, 50%) var(--touch-y, 50%), rgba(196,107,66,0.32), transparent 58%)',
+          }}
+          className="pointer-events-none absolute inset-0 opacity-0 mix-blend-screen transition-opacity duration-500 group-data-[touch-active=true]:opacity-100"
+        />
+      )}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
