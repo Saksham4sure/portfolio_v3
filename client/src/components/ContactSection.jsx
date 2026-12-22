@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSite } from '../context/SiteContext.jsx';
 import { api } from '../lib/api.js';
-import { gsap } from '../lib/gsap.js';
+import { gsap, useGSAP } from '../lib/gsap.js';
 import { lockScroll } from '../lib/scrollLock.js';
+import { prefersReducedMotion } from '../lib/textMotion.js';
 import Magnetic from './Magnetic.jsx';
 
 const INITIAL_FORM = {
@@ -166,6 +167,92 @@ export default function ContactSection() {
     return () => window.removeEventListener('keydown', onKey);
   }, [drawerOpen]);
 
+  // Single synchronized 1:1 scrubbed timeline across base obsidian and inverted
+  // burnt-orange spotlight layers (compositor transforms + opacity only; 0.0px delta).
+  useGSAP(
+    () => {
+      const poster = posterRef.current;
+      if (!poster || prefersReducedMotion()) return;
+
+      const metaEls = poster.querySelectorAll('[data-contact-meta]');
+      const line1 = poster.querySelectorAll('[data-contact-line="0"]');
+      const line2 = poster.querySelectorAll('[data-contact-line="1"]');
+      const line3 = poster.querySelectorAll('[data-contact-line="2"]');
+      const introEls = poster.querySelectorAll('[data-contact-intro]');
+      const footerEls = poster.querySelectorAll('[data-contact-footer]');
+      const headlineBlocks = poster.querySelectorAll('[data-contact-headline]');
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: poster,
+          start: 'top 94%',
+          end: 'center 52%',
+          scrub: true,
+          invalidateOnRefresh: true,
+        },
+      });
+
+      if (metaEls.length) {
+        tl.fromTo(metaEls, { opacity: 0.3 }, { opacity: 1, duration: 0.5, ease: 'none' }, 0);
+      }
+
+      if (headlineBlocks.length) {
+        tl.fromTo(
+          headlineBlocks,
+          { scale: 1.05, transformOrigin: '50% 50%' },
+          { scale: 1, duration: 1, ease: 'none' },
+          0
+        );
+      }
+
+      if (line1.length) {
+        tl.fromTo(
+          line1,
+          { yPercent: 58, xPercent: -3 },
+          { yPercent: 0, xPercent: 0, duration: 0.82, ease: 'none' },
+          0
+        );
+      }
+
+      if (line2.length) {
+        tl.fromTo(
+          line2,
+          { yPercent: 70, xPercent: 4 },
+          { yPercent: 0, xPercent: 0, duration: 0.86, ease: 'none' },
+          0.08
+        );
+      }
+
+      if (line3.length) {
+        tl.fromTo(
+          line3,
+          { yPercent: 80, xPercent: -2 },
+          { yPercent: 0, xPercent: 0, duration: 0.88, ease: 'none' },
+          0.12
+        );
+      }
+
+      if (introEls.length) {
+        tl.fromTo(
+          introEls,
+          { opacity: 0.25, y: 12 },
+          { opacity: 1, y: 0, duration: 0.45, ease: 'none' },
+          0.52
+        );
+      }
+
+      if (footerEls.length) {
+        tl.fromTo(
+          footerEls,
+          { opacity: 0.3, y: 10 },
+          { opacity: 1, y: 0, duration: 0.45, ease: 'none' },
+          0.55
+        );
+      }
+    },
+    { scope: posterRef, dependencies: [headlineLines.join('|')] }
+  );
+
   const handleCopy = async () => {
     const ok = await copyText(email);
     if (!ok) return;
@@ -191,10 +278,10 @@ export default function ContactSection() {
   const renderPosterTypography = (inverted = false) => (
     <div className="flex min-h-[88dvh] w-full flex-col justify-between px-5 pb-10 pt-24 sm:px-8 md:px-10">
       <div className="flex flex-wrap items-center justify-between gap-4 font-mono text-[10.5px] tracking-[0.22em] uppercase">
-        <span className={inverted ? 'text-[#090909]' : 'text-[#C46B42]'}>
+        <span data-contact-meta className={inverted ? 'text-[#090909]' : 'text-[#C46B42]'}>
           {site.contact?.eyebrow || '07 / THE EXIT'}
         </span>
-        <span className={inverted ? 'text-[#090909]' : 'text-[#AAA69E]'}>
+        <span data-contact-meta className={inverted ? 'text-[#090909]' : 'text-[#AAA69E]'}>
           ● {site.availability?.label || 'Available for Select Work'}
         </span>
       </div>
@@ -202,22 +289,34 @@ export default function ContactSection() {
       {/* Monumental Edge-to-Edge Poster Statement */}
       <div className="my-auto py-8">
         <h2
+          data-contact-headline
           className={`font-display select-none text-[clamp(3.6rem,15.5vw,14.5rem)] leading-[0.86] tracking-[-0.02em] uppercase ${
             inverted ? 'text-[#090909]' : 'text-[#E9E5DD]'
           }`}
         >
-          <span className="block">{headlineLines[0]}</span>
-          <span className="block text-right font-serif font-normal italic tracking-[-0.025em]">
-            {headlineLines[1]}
+          <span className="type-reveal-mask block overflow-hidden">
+            <span data-contact-line="0" className="block">
+              {headlineLines[0]}
+            </span>
           </span>
-          <span className="block">
-            {headlineLines[2]?.replace(/\.$/, '')}
-            <span className={inverted ? 'text-[#E9E5DD]' : 'text-[#C46B42]'}>.</span>
+          <span className="type-reveal-mask block overflow-hidden text-right font-serif font-normal italic tracking-[-0.025em]">
+            <span data-contact-line="1" className="block">
+              {headlineLines[1]}
+            </span>
+          </span>
+          <span className="type-reveal-mask block overflow-hidden">
+            <span data-contact-line="2" className="block">
+              {headlineLines[2]?.replace(/\.$/, '')}
+              <span className={inverted ? 'text-[#E9E5DD]' : 'text-[#C46B42]'}>.</span>
+            </span>
           </span>
         </h2>
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-6">
-          <p className={`max-w-md font-sans text-sm leading-relaxed sm:text-[15px] ${inverted ? 'text-[#090909]/85' : 'text-[#AAA69E]'}`}>
+          <p
+            data-contact-intro
+            className={`max-w-md font-sans text-sm leading-relaxed sm:text-[15px] ${inverted ? 'text-[#090909]/85' : 'text-[#AAA69E]'}`}
+          >
             {site.contact?.intro}
           </p>
 
@@ -237,7 +336,10 @@ export default function ContactSection() {
       </div>
 
       {/* Edge-to-Edge Email & Social Horizon */}
-      <div className={`flex flex-col justify-between gap-5 border-t pt-6 md:flex-row md:items-center ${inverted ? 'border-[#090909]/30' : 'border-[rgba(233,229,221,0.14)]'}`}>
+      <div
+        data-contact-footer
+        className={`flex flex-col justify-between gap-5 border-t pt-6 md:flex-row md:items-center ${inverted ? 'border-[#090909]/30' : 'border-[rgba(233,229,221,0.14)]'}`}
+      >
         <div className="flex flex-wrap items-center gap-4">
           <a
             href={`mailto:${email}`}

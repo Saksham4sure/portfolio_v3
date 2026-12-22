@@ -84,7 +84,7 @@ export function LenisProvider({ children }) {
       !getDragOwner() &&
       getScrollLimit() > 20;
 
-    // Keep ScrollTrigger and Lenis synced when dynamic content, fonts, or mobile viewports resize
+    // Keep ScrollTrigger and Lenis synced via a single debounced refresh
     let refreshTimer = 0;
     let lastDocHeight = document.documentElement.scrollHeight;
     const scheduleScrollSync = () => {
@@ -93,7 +93,7 @@ export function LenisProvider({ children }) {
         refreshTimer = 0;
         lenis.resize();
         ScrollTrigger.refresh();
-      }, 120);
+      }, 150);
     };
 
     const ro =
@@ -108,9 +108,12 @@ export function LenisProvider({ children }) {
         : null;
     if (ro && rubberEl) ro.observe(rubberEl);
 
-    document.fonts?.ready?.then(() => {
-      scheduleScrollSync();
-    });
+    document.fonts?.ready?.then(scheduleScrollSync);
+
+    const onWindowLoad = () => scheduleScrollSync();
+    if (document.readyState !== 'complete') {
+      window.addEventListener('load', onWindowLoad, { once: true });
+    }
 
     const onVirtualScroll = ({ deltaY, event }) => {
       if (!canRubberBand()) return;
@@ -286,6 +289,7 @@ export function LenisProvider({ children }) {
       if (refreshTimer) clearTimeout(refreshTimer);
       if (wheelTimer) clearTimeout(wheelTimer);
       ro?.disconnect();
+      window.removeEventListener('load', onWindowLoad);
       lenis.off('virtual-scroll', onVirtualScroll);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);

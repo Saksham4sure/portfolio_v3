@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { FALLBACK_PROJECTS } from '../data/defaultSite.js';
 import { api } from '../lib/api.js';
 import { gsap, useGSAP } from '../lib/gsap.js';
+import { prefersReducedMotion } from '../lib/textMotion.js';
 import DisplacementImage from './DisplacementImage.jsx';
 import Magnetic from './Magnetic.jsx';
 import TransitionLink from './TransitionLink.jsx';
+import TypeReveal from './TypeReveal.jsx';
 
 function cleanSummary(raw) {
   if (!raw || typeof raw !== 'string') return '';
@@ -53,6 +55,7 @@ function FallbackPoster({ project, num }) {
 function FullBleedCollisionPoster({ project, index }) {
   const wrapRef = useRef(null);
   const titleRef = useRef(null);
+  const mediaInnerRef = useRef(null);
   const isRight = index % 2 === 1;
   const num = String(index + 1).padStart(2, '0');
   const detailPath = `/projects/${encodeURIComponent(project.slug)}`;
@@ -62,19 +65,41 @@ function FullBleedCollisionPoster({ project, index }) {
 
   useGSAP(
     () => {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (prefersReducedMotion()) return;
+      const trigger = wrapRef.current;
+      if (!trigger) return;
+
       if (titleRef.current) {
         gsap.fromTo(
           titleRef.current,
-          { xPercent: isRight ? -6 : 6 },
+          { xPercent: isRight ? -4 : 4, y: 24 },
           {
-            xPercent: isRight ? 6 : -6,
+            xPercent: isRight ? 4 : -4,
+            y: -12,
             ease: 'none',
             scrollTrigger: {
-              trigger: wrapRef.current,
+              trigger,
               start: 'top bottom',
               end: 'bottom top',
-              scrub: 0.35,
+              scrub: true,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
+      }
+      if (mediaInnerRef.current) {
+        gsap.fromTo(
+          mediaInnerRef.current,
+          { scale: 1.07 },
+          {
+            scale: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+              invalidateOnRefresh: true,
             },
           }
         );
@@ -95,12 +120,24 @@ function FullBleedCollisionPoster({ project, index }) {
           isRight ? 'flex-row-reverse' : ''
         }`}
       >
-        <span className="text-[#C46B42]">
-          PLATE {num} / {project.category || 'ARCHIVE'}
-        </span>
-        <span className="text-[#AAA69E]">
-          {project.year || '2026'} · {(project.techStack || []).slice(0, 4).join(' / ')}
-        </span>
+        <TypeReveal
+          as="span"
+          variant="settle"
+          contentKey={`${project.slug}-plate`}
+          options={{ mode: 'toggle', x: isRight ? 10 : -10, y: 0, start: 'top 92%' }}
+          className="text-[#C46B42]"
+        >
+          {`PLATE ${num} / ${project.category || 'ARCHIVE'}`}
+        </TypeReveal>
+        <TypeReveal
+          as="span"
+          variant="settle"
+          contentKey={`${project.slug}-meta`}
+          options={{ mode: 'toggle', x: isRight ? -10 : 10, y: 0, start: 'top 92%' }}
+          className="text-[#AAA69E]"
+        >
+          {`${project.year || '2026'} · ${(project.techStack || []).slice(0, 4).join(' / ')}`}
+        </TypeReveal>
       </div>
 
       {/* Full-bleed 100vw photograph colliding with oversized mix-blend-difference title */}
@@ -115,22 +152,24 @@ function FullBleedCollisionPoster({ project, index }) {
             data-exhibit-clip
             className="relative aspect-[4/3] w-full overflow-hidden bg-[#171715] sm:aspect-[16/9] lg:h-[78dvh] lg:aspect-auto"
           >
-            {project.imageUrl ? (
-              <DisplacementImage
-                src={project.imageUrl}
-                alt={project.title}
-                cursorLabel="ENTER"
-                className="h-full w-full"
-              />
-            ) : (
-              <FallbackPoster project={project} num={num} />
-            )}
+            <div ref={mediaInnerRef} className="h-full w-full">
+              {project.imageUrl ? (
+                <DisplacementImage
+                  src={project.imageUrl}
+                  alt={project.title}
+                  cursorLabel="ENTER"
+                  className="h-full w-full"
+                />
+              ) : (
+                <FallbackPoster project={project} num={num} />
+              )}
+            </div>
           </div>
         </TransitionLink>
 
         <h3
           ref={titleRef}
-          className={`pointer-events-none relative z-20 -mt-[0.44em] whitespace-nowrap font-display text-[clamp(3.6rem,16vw,15.5rem)] leading-[0.88] tracking-[-0.02em] text-[#E9E5DD] uppercase mix-blend-difference will-change-transform ${
+          className={`pointer-events-none relative z-20 -mt-[0.44em] whitespace-nowrap font-display text-[clamp(3.6rem,16vw,15.5rem)] leading-[0.88] tracking-[-0.02em] text-[#E9E5DD] uppercase mix-blend-difference ${
             isRight ? 'pr-4 text-right sm:pr-8' : 'pl-4 text-left sm:pl-8'
           }`}
         >
@@ -144,13 +183,17 @@ function FullBleedCollisionPoster({ project, index }) {
           isRight ? 'md:flex-row-reverse' : 'md:flex-row'
         }`}
       >
-        <p
+        <TypeReveal
+          as="p"
+          variant="line"
+          contentKey={`${project.slug}-${cleanSummary(project.summary)}`}
+          options={{ mode: 'toggle', start: 'top 92%', duration: 0.62, stagger: 0.05, yPercent: 90, fromOpacity: 0.15 }}
           className={`max-w-xl font-sans text-[14.5px] leading-[1.68] text-[#AAA69E] sm:text-[15.5px] ${
             isRight ? 'md:text-right' : 'md:text-left'
           }`}
         >
           {cleanSummary(project.summary)}
-        </p>
+        </TypeReveal>
 
         <div className="flex flex-wrap items-center gap-6 font-mono text-[11px] tracking-[0.18em] uppercase">
           <Magnetic strength={0.25} maxOffset={6}>
@@ -193,6 +236,7 @@ function FullBleedCollisionPoster({ project, index }) {
 
 export default function ProjectsSection({ onProjectsLoaded }) {
   const sectionRef = useRef(null);
+  const filterAnimatedRef = useRef(false);
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [usedFallback, setUsedFallback] = useState(false);
@@ -246,20 +290,44 @@ export default function ProjectsSection({ onProjectsLoaded }) {
     () => {
       const section = sectionRef.current;
       if (!section || loading) return;
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (prefersReducedMotion()) return;
+
+      const filterTabs = section.querySelectorAll('[data-filter-tab]');
+      if (filterTabs.length && !filterAnimatedRef.current) {
+        filterAnimatedRef.current = true;
+        gsap.fromTo(
+          filterTabs,
+          { clipPath: 'inset(0% 100% 0% 0%)', opacity: 0.35 },
+          {
+            clipPath: 'inset(0% 0% 0% 0%)',
+            opacity: 1,
+            duration: 0.52,
+            stagger: 0.05,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: section,
+              start: 'top 90%',
+              end: 'bottom 8%',
+              toggleActions: 'play reverse play reverse',
+              invalidateOnRefresh: true,
+            },
+          }
+        );
+      }
 
       section.querySelectorAll('[data-exhibit-clip]').forEach((el) => {
         gsap.fromTo(
           el,
-          { clipPath: 'inset(14% 0% 0% 0%)' },
+          { clipPath: 'inset(7% 0% 0% 0%)' },
           {
             clipPath: 'inset(0% 0% 0% 0%)',
-            duration: 1.0,
-            ease: 'expo.out',
+            ease: 'none',
             scrollTrigger: {
               trigger: el,
-              start: 'top 86%',
-              toggleActions: 'play none none reverse',
+              start: 'top 95%',
+              end: 'top 42%',
+              scrub: true,
+              invalidateOnRefresh: true,
             },
           }
         );
@@ -276,12 +344,30 @@ export default function ProjectsSection({ onProjectsLoaded }) {
     >
       <div className="flex flex-col justify-between gap-6 px-5 pb-12 pt-20 sm:px-8 md:px-10 lg:flex-row lg:items-end lg:pb-14 lg:pt-28">
         <div>
-          <p className="font-mono text-[10.5px] tracking-[0.22em] text-[#C46B42] uppercase">
-            03 / Selected Exhibitions ({String(visibleProjects.length).padStart(2, '0')})
-          </p>
-          <h2 className="font-display mt-2 text-[clamp(3.2rem,10vw,8.8rem)] leading-[0.9] tracking-[-0.02em] text-[#E9E5DD] uppercase">
+          <TypeReveal
+            as="p"
+            variant="settle"
+            contentKey={`03-exhibitions-${visibleProjects.length}`}
+            options={{ mode: 'toggle', y: 8, start: 'top 92%' }}
+            className="font-mono text-[10.5px] tracking-[0.22em] text-[#C46B42] uppercase"
+          >
+            {`03 / Selected Exhibitions (${String(visibleProjects.length).padStart(2, '0')})`}
+          </TypeReveal>
+          <TypeReveal
+            as="h2"
+            variant="continuous"
+            contentKey="archive-plates-heading"
+            options={{
+              start: 'top 95%',
+              end: 'top 45%',
+              scrub: true,
+              from: { scale: 1.07, yPercent: 12, transformOrigin: '0% 100%' },
+              to: { scale: 1, yPercent: 0 },
+            }}
+            className="font-display mt-2 text-[clamp(3.2rem,10vw,8.8rem)] leading-[0.9] tracking-[-0.02em] text-[#E9E5DD] uppercase"
+          >
             Archive <span className="font-serif font-normal italic text-[#C46B42]">Plates.</span>
-          </h2>
+          </TypeReveal>
         </div>
 
         {categories.length > 2 && (
@@ -297,6 +383,7 @@ export default function ProjectsSection({ onProjectsLoaded }) {
                   key={cat}
                   type="button"
                   role="tab"
+                  data-filter-tab
                   aria-selected={active}
                   onClick={() => setActiveCategory(cat)}
                   className={`cursor-pointer border-b pb-1 transition-colors ${
@@ -328,7 +415,7 @@ export default function ProjectsSection({ onProjectsLoaded }) {
       ) : (
         visibleProjects.map((project, idx) => (
           <FullBleedCollisionPoster
-            key={project._id || project.slug}
+            key={`${project._id || project.slug}-${activeCategory}`}
             project={project}
             index={idx}
           />

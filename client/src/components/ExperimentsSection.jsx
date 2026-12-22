@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSite } from '../context/SiteContext.jsx';
+import TypeReveal from './TypeReveal.jsx';
 
 function measureTracked(ctx, text, tracking) {
   const chars = Array.from(text);
@@ -334,11 +335,33 @@ export default function ExperimentsSection() {
       <div className="relative z-20 flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(233,229,221,0.12)] px-5 py-4 font-mono text-[10px] tracking-[0.2em] uppercase sm:px-8 md:px-10">
         <div className="flex items-center gap-3">
           <span className="h-2 w-2 rounded-full bg-[#C46B42]" />
-          <span className="text-[#E9E5DD]">06 / LAB — PARTICLES</span>
-          <span className="hidden text-[#77736D] md:inline">{phrase}</span>
+          <TypeReveal
+            as="span"
+            variant="settle"
+            options={{ mode: 'toggle', y: 6, start: 'top 94%' }}
+            className="text-[#E9E5DD]"
+          >
+            06 / LAB — PARTICLES
+          </TypeReveal>
+          <TypeReveal
+            as="span"
+            variant="settle"
+            contentKey={phrase}
+            options={{ mode: 'toggle', y: 6, start: 'top 94%' }}
+            className="hidden text-[#77736D] md:inline"
+          >
+            {phrase}
+          </TypeReveal>
         </div>
 
-        <span className="text-[#77736D]">Move pointer or drag to disrupt glyphs</span>
+        <TypeReveal
+          as="span"
+          variant="settle"
+          options={{ mode: 'toggle', y: 6, start: 'top 94%' }}
+          className="text-[#77736D]"
+        >
+          Move pointer or drag to disrupt glyphs
+        </TypeReveal>
       </div>
 
       <div className="relative h-[230px] w-full sm:h-[300px] md:h-[68dvh] md:min-h-[420px] md:flex-1">
@@ -346,7 +369,14 @@ export default function ExperimentsSection() {
       </div>
 
       <div className="relative z-20 flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(233,229,221,0.12)] px-5 py-3.5 font-mono text-[10px] tracking-[0.18em] text-[#77736D] uppercase sm:px-8 md:px-10">
-        <span>{site.experiments?.description}</span>
+        <TypeReveal
+          as="span"
+          variant="settle"
+          contentKey={site.experiments?.description || 'lab-description'}
+          options={{ mode: 'toggle', y: 6, start: 'top 98%' }}
+        >
+          {site.experiments?.description}
+        </TypeReveal>
 
         <label className="flex items-center gap-3 text-[#AAA69E]">
           <span>Force</span>

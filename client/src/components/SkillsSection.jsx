@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { useSite } from '../context/SiteContext.jsx';
 import { gsap, useGSAP } from '../lib/gsap.js';
+import { prefersReducedMotion } from '../lib/textMotion.js';
+import TypeReveal from './TypeReveal.jsx';
 
 /**
  * Full-Width Expanding Typographic Capability Wall.
@@ -17,25 +19,74 @@ export default function SkillsSection() {
   useGSAP(
     () => {
       const section = sectionRef.current;
-      if (!section || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (!section || prefersReducedMotion()) return;
+      const rows = section.querySelectorAll('[data-wall-row]');
+      const numerals = section.querySelectorAll('[data-wall-ghost-num]');
+      const isMobile = window.innerWidth < 768;
+
+      rows.forEach((row, idx) => {
+        const dir = idx % 2 === 0 ? -1 : 1;
+        gsap.fromTo(
+          row,
+          { x: dir * (isMobile ? 12 : 20), opacity: 0.45 },
+          {
+            x: 0,
+            opacity: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: row,
+              start: 'top 96%',
+              end: 'top 68%',
+              scrub: true,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
+      });
+
+      numerals.forEach((numEl) => {
+        gsap.fromTo(
+          numEl,
+          { yPercent: -10 },
+          {
+            yPercent: 10,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: numEl.closest('[data-wall-row]') || section,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
+      });
+    },
+    { scope: sectionRef, dependencies: [categories.length] }
+  );
+
+  useGSAP(
+    () => {
+      const section = sectionRef.current;
+      if (!section || openIdx < 0 || prefersReducedMotion()) return;
+      const openBand = section.querySelector(`[data-wall-index="${openIdx}"]`);
+      const chips = openBand?.querySelectorAll('[data-tech-chip]');
+      if (!chips?.length) return;
       gsap.fromTo(
-        section.querySelectorAll('[data-wall-row]'),
-        { x: -30, opacity: 0 },
+        chips,
+        { y: 12, opacity: 0 },
         {
-          x: 0,
+          y: 0,
           opacity: 1,
-          duration: 0.72,
-          stagger: 0.08,
-          ease: 'expo.out',
-          scrollTrigger: {
-            trigger: section,
-            start: 'top 80%',
-            toggleActions: 'play none none reverse',
-          },
+          duration: 0.42,
+          stagger: { each: 0.022, amount: 0.2 },
+          ease: 'power3.out',
+          overwrite: 'auto',
+          onComplete: () => gsap.set(chips, { clearProps: 'transform,opacity,willChange' }),
         }
       );
     },
-    { scope: sectionRef, dependencies: [categories.length] }
+    { scope: sectionRef, dependencies: [openIdx] }
   );
 
   return (
@@ -46,12 +97,24 @@ export default function SkillsSection() {
     >
       {/* Edge-hugged minimal header */}
       <div className="flex flex-wrap items-end justify-between gap-4 px-5 pb-10 pt-24 sm:px-8 md:px-10 lg:pt-32">
-        <p className="font-mono text-[10.5px] tracking-[0.22em] text-[#C46B42] uppercase">
-          {site.skills?.eyebrow || '04 / CAPABILITY INDEX'} — CLICK OR TAP TO EXPAND
-        </p>
-        <p className="max-w-sm font-sans text-xs leading-relaxed text-[#AAA69E] sm:text-right">
+        <TypeReveal
+          as="p"
+          variant="settle"
+          contentKey={site.skills?.eyebrow || '04 / CAPABILITY INDEX'}
+          options={{ mode: 'toggle', y: 8, start: 'top 92%' }}
+          className="font-mono text-[10.5px] tracking-[0.22em] text-[#C46B42] uppercase"
+        >
+          {`${site.skills?.eyebrow || '04 / CAPABILITY INDEX'} — CLICK OR TAP TO EXPAND`}
+        </TypeReveal>
+        <TypeReveal
+          as="p"
+          variant="line"
+          contentKey={site.skills?.subtitle || 'skills-subtitle'}
+          options={{ mode: 'toggle', start: 'top 92%', duration: 0.62, yPercent: 90, fromOpacity: 0.15 }}
+          className="max-w-sm font-sans text-xs leading-relaxed text-[#AAA69E] sm:text-right"
+        >
           {site.skills?.subtitle}
-        </p>
+        </TypeReveal>
       </div>
 
       {/* Stacked 100vw Expanding Bands */}
@@ -65,6 +128,7 @@ export default function SkillsSection() {
             <div
               key={cat.id || cat.title}
               data-wall-row
+              data-wall-index={idx}
               className={`relative border-b border-[rgba(233,229,221,0.16)] transition-colors duration-500 ${
                 isOpen ? 'bg-[#C46B42] text-[#090909]' : 'bg-[#171715] text-[#E9E5DD] hover:bg-[#1E1E1B]'
               }`}
@@ -112,6 +176,7 @@ export default function SkillsSection() {
                   <div className="relative px-5 pb-10 pt-2 sm:px-8 sm:pb-12 md:px-10">
                     {/* Giant ghost numeral behind technologies */}
                     <span
+                      data-wall-ghost-num
                       aria-hidden="true"
                       className="pointer-events-none absolute -bottom-10 right-4 select-none font-display text-[32vw] leading-none text-[#090909]/[0.08] sm:text-[22vw]"
                     >
@@ -129,6 +194,7 @@ export default function SkillsSection() {
                       {items.map((tech, tIdx) => (
                         <span
                           key={tech}
+                          data-tech-chip
                           className="group/tech inline-flex items-baseline gap-2 font-condensed text-[clamp(1.65rem,4vw,3.4rem)] leading-[0.98] font-bold tracking-[0.005em] uppercase transition-transform duration-200 hover:-translate-y-1"
                         >
                           <span className={tIdx % 3 === 1 ? 'font-serif font-normal italic text-[#E9E5DD]' : 'text-[#090909]'}>

@@ -3,10 +3,12 @@ import { useLocation, useParams } from 'react-router-dom';
 import ArchiveButton from '../components/ArchiveButton.jsx';
 import DisplacementImage from '../components/DisplacementImage.jsx';
 import TransitionLink from '../components/TransitionLink.jsx';
+import TypeReveal from '../components/TypeReveal.jsx';
 import { useLenis } from '../context/LenisContext.jsx';
 import { api } from '../lib/api.js';
-import { gsap, useGSAP } from '../lib/gsap.js';
+import { ARCHIVE_EASES, gsap, useGSAP } from '../lib/gsap.js';
 import { lockScroll } from '../lib/scrollLock.js';
+import { prefersReducedMotion } from '../lib/textMotion.js';
 import {
   SITE_PROFILE,
   applyPageSeo,
@@ -177,36 +179,123 @@ export default function ProjectDetailPage() {
     () => {
       const root = pageRef.current;
       if (!root || loading || !project) return;
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (prefersReducedMotion()) return;
 
-      gsap.fromTo(
-        root.querySelectorAll('[data-pd-enter]'),
-        { y: 28, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.78, stagger: 0.06, ease: 'expo.out' }
-      );
+      const wipes = root.querySelectorAll('[data-pd-wipe]');
+      if (wipes.length) {
+        gsap.fromTo(
+          wipes,
+          { clipPath: 'inset(0% 100% 0% 0%)', opacity: 0.4 },
+          {
+            clipPath: 'inset(0% 0% 0% 0%)',
+            opacity: 1,
+            duration: 0.64,
+            stagger: 0.08,
+            ease: ARCHIVE_EASES.veil,
+            onComplete: () => gsap.set(wipes, { clearProps: 'clipPath,opacity,willChange' }),
+          }
+        );
+      }
+
+      const heroTitle = root.querySelector('[data-pd-hero-title]');
+      if (heroTitle) {
+        gsap.fromTo(
+          heroTitle,
+          { scale: 1, yPercent: 0, transformOrigin: '0% 50%' },
+          {
+            scale: 0.96,
+            yPercent: 8,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: heroTitle,
+              start: 'top 25%',
+              end: 'bottom top',
+              scrub: true,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
+      }
+
+      const ledgerItems = root.querySelectorAll('[data-pd-ledger]');
+      if (ledgerItems.length) {
+        gsap.fromTo(
+          ledgerItems,
+          { y: 14, opacity: 0.25 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.56,
+            stagger: 0.06,
+            ease: ARCHIVE_EASES.editorial,
+            scrollTrigger: {
+              trigger: ledgerItems[0].parentElement || root,
+              start: 'top 95%',
+              end: 'bottom 4%',
+              toggleActions: 'play reverse play reverse',
+              invalidateOnRefresh: true,
+            },
+          }
+        );
+      }
 
       const media = root.querySelector('[data-pd-media]');
       if (media) {
         gsap.fromTo(
           media,
-          { clipPath: 'inset(100% 0% 0% 0%)' },
-          { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.95, delay: 0.14, ease: 'expo.inOut' }
+          { clipPath: 'inset(8% 0% 0% 0%)' },
+          {
+            clipPath: 'inset(0% 0% 0% 0%)',
+            ease: 'none',
+            scrollTrigger: {
+              trigger: media,
+              start: 'top 95%',
+              end: 'top 40%',
+              scrub: true,
+              invalidateOnRefresh: true,
+            },
+          }
         );
       }
+
+      root.querySelectorAll('[data-pd-stagger-list]').forEach((list) => {
+        const items = list.querySelectorAll('li');
+        if (!items.length) return;
+        gsap.fromTo(
+          items,
+          { x: -16, opacity: 0.25 },
+          {
+            x: 0,
+            opacity: 1,
+            duration: 0.48,
+            stagger: 0.045,
+            ease: ARCHIVE_EASES.editorial,
+            scrollTrigger: {
+              trigger: list,
+              start: 'top 92%',
+              end: 'bottom 6%',
+              toggleActions: 'play reverse play reverse',
+              invalidateOnRefresh: true,
+            },
+          }
+        );
+      });
 
       root.querySelectorAll('[data-pd-scroll]').forEach((el) => {
         gsap.fromTo(
           el,
-          { y: 24, opacity: 0 },
+          { y: 24, opacity: 0.3 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.7,
+            duration: 0.68,
             ease: 'power3.out',
             scrollTrigger: {
               trigger: el,
-              start: 'top 88%',
-              toggleActions: 'play none none reverse',
+              start: 'top 92%',
+              end: 'bottom 6%',
+              toggleActions: 'play reverse play reverse',
+              invalidateOnRefresh: true,
             },
           }
         );
@@ -254,58 +343,70 @@ export default function ProjectDetailPage() {
     <main ref={pageRef} className="overflow-x-clip bg-[#090909] pb-20 pt-24 text-[#E9E5DD] sm:pt-28">
       <div className="mx-auto max-w-[1680px] px-5 sm:px-8 md:px-10">
         {/* Back Breadcrumb */}
-        <div data-pd-enter className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(233,229,221,0.12)] pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(233,229,221,0.12)] pb-5">
           <TransitionLink
             to="/"
             state={{ scrollTo: '#projects' }}
             transitionLabel="SELECTED ARCHIVES"
+            data-pd-wipe
             className="inline-flex items-center gap-2.5 font-mono text-[10.5px] tracking-[0.16em] text-[#AAA69E] uppercase transition-colors hover:text-[#C46B42]"
           >
             <span aria-hidden="true">←</span>
             <span>Back to Selected Archives</span>
           </TransitionLink>
-          <span className="font-mono text-[10px] tracking-[0.16em] text-[#77736D] uppercase">
+          <span data-pd-wipe className="font-mono text-[10px] tracking-[0.16em] text-[#77736D] uppercase">
             ENTRY // {project.slug}
           </span>
         </div>
 
         {/* Hero Title & Summary */}
         <header className="mt-10 sm:mt-14">
-          <p data-pd-enter className="font-mono text-[10.5px] tracking-[0.18em] text-[#C46B42] uppercase">
-            {project.category || 'Case Study'} {project.year ? `· ${project.year}` : ''}
-          </p>
-          <h1
-            data-pd-enter
-            className="font-display mt-3 text-[clamp(2.8rem,8.2vw,6.8rem)] leading-[1.03] tracking-[0.005em] text-[#E9E5DD] uppercase"
+          <TypeReveal
+            as="p"
+            variant="settle"
+            contentKey={`${project.slug}-cat`}
+            options={{ mode: 'toggle', y: 8, start: 'top 95%' }}
+            className="font-mono text-[10.5px] tracking-[0.18em] text-[#C46B42] uppercase"
           >
-            {project.title}
-          </h1>
+            {`${project.category || 'Case Study'}${project.year ? ` · ${project.year}` : ''}`}
+          </TypeReveal>
+          <div data-pd-hero-title>
+            <h1 className="font-display mt-3 text-[clamp(2.8rem,8.2vw,6.8rem)] leading-[1.03] tracking-[0.005em] text-[#E9E5DD] uppercase">
+              {project.title}
+            </h1>
+          </div>
 
-          <div data-pd-enter className="mt-8 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <p className="max-w-2xl font-sans text-base leading-[1.68] text-[#AAA69E] sm:text-lg">
+          <div className="mt-8 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <TypeReveal
+              as="p"
+              variant="line"
+              contentKey={cleanText(project.summary)}
+              options={{ mode: 'toggle', start: 'top 95%', duration: 0.68, yPercent: 90 }}
+              className="max-w-2xl font-sans text-base leading-[1.68] text-[#AAA69E] sm:text-lg"
+            >
               {cleanText(project.summary)}
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
+            </TypeReveal>
+            <div data-pd-wipe className="flex flex-wrap items-center gap-3">
               {liveHref && <ArchiveButton label="Live Site" href={liveHref} variant="accent" cursorLabel="LAUNCH" />}
               {repoHref && <ArchiveButton label="Source Code" href={repoHref} variant="outline" cursorLabel="CODE" />}
             </div>
           </div>
 
           {/* Spec Ledger */}
-          <div data-pd-enter className="mt-10 grid grid-cols-2 gap-6 border-y border-[rgba(233,229,221,0.12)] py-6 sm:grid-cols-4">
-            <div>
+          <div className="mt-10 grid grid-cols-2 gap-6 border-y border-[rgba(233,229,221,0.12)] py-6 sm:grid-cols-4">
+            <div data-pd-ledger>
               <p className="font-mono text-[9.5px] tracking-[0.16em] text-[#77736D] uppercase">Role</p>
               <p className="mt-1.5 font-sans text-sm text-[#E9E5DD]">{project.role || 'Design & Engineering'}</p>
             </div>
-            <div>
+            <div data-pd-ledger>
               <p className="font-mono text-[9.5px] tracking-[0.16em] text-[#77736D] uppercase">Client</p>
               <p className="mt-1.5 font-sans text-sm text-[#E9E5DD]">{project.client || 'Independent'}</p>
             </div>
-            <div>
+            <div data-pd-ledger>
               <p className="font-mono text-[9.5px] tracking-[0.16em] text-[#77736D] uppercase">Discipline</p>
               <p className="mt-1.5 font-sans text-sm text-[#C46B42]">{project.category || 'Creative Dev'}</p>
             </div>
-            <div>
+            <div data-pd-ledger>
               <p className="font-mono text-[9.5px] tracking-[0.16em] text-[#77736D] uppercase">Year</p>
               <p className="mt-1.5 font-mono text-sm tabular-nums text-[#E9E5DD]">{project.year || '2026'}</p>
             </div>
@@ -341,16 +442,30 @@ export default function ProjectDetailPage() {
             </div>
             <div className="space-y-14 lg:col-span-8">
               {narrativeSections.map((sec) => (
-                <article key={sec.id} data-pd-scroll className="border-b border-[rgba(233,229,221,0.1)] pb-12 last:border-b-0">
+                <article key={sec.id} className="border-b border-[rgba(233,229,221,0.1)] pb-12 last:border-b-0">
                   <div className="flex items-baseline gap-4">
                     <span className="font-serif text-3xl italic text-[#C46B42]">{sec.num}</span>
-                    <h2 className="font-condensed text-3xl font-semibold text-[#E9E5DD] uppercase sm:text-4xl">
+                    <TypeReveal
+                      as="h2"
+                      variant="line"
+                      contentKey={`${project.slug}-${sec.id}`}
+                      options={{ mode: 'toggle', start: 'top 92%', duration: 0.68, yPercent: 95 }}
+                      className="font-condensed text-3xl font-semibold text-[#E9E5DD] uppercase sm:text-4xl"
+                    >
                       {sec.title}
-                    </h2>
+                    </TypeReveal>
                   </div>
                   <div className="mt-5 space-y-4 font-sans text-[15.5px] leading-[1.74] text-[#AAA69E]">
                     {sec.paragraphs.map((p, i) => (
-                      <p key={i}>{p}</p>
+                      <TypeReveal
+                        key={i}
+                        as="p"
+                        variant="settle"
+                        contentKey={`${project.slug}-${sec.id}-p-${i}`}
+                        options={{ mode: 'toggle', start: 'top 92%', y: 12, duration: 0.56 }}
+                      >
+                        {p}
+                      </TypeReveal>
                     ))}
                   </div>
                 </article>
@@ -363,11 +478,17 @@ export default function ProjectDetailPage() {
         {(highlights.length > 0 || techStack.length > 0) && (
           <section className="mt-16 grid gap-14 border-t border-[rgba(233,229,221,0.12)] pt-14 lg:grid-cols-12">
             {highlights.length > 0 && (
-              <div data-pd-scroll className={techStack.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'}>
-                <h2 className="font-condensed text-3xl font-semibold text-[#E9E5DD] uppercase">
+              <div className={techStack.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'}>
+                <TypeReveal
+                  as="h2"
+                  variant="line"
+                  contentKey={`${project.slug}-outcomes`}
+                  options={{ mode: 'toggle', start: 'top 92%', duration: 0.64, yPercent: 90 }}
+                  className="font-condensed text-3xl font-semibold text-[#E9E5DD] uppercase"
+                >
                   Key Outcomes
-                </h2>
-                <ul className="mt-6 divide-y divide-[rgba(233,229,221,0.1)] border-y border-[rgba(233,229,221,0.1)]">
+                </TypeReveal>
+                <ul data-pd-stagger-list className="mt-6 divide-y divide-[rgba(233,229,221,0.1)] border-y border-[rgba(233,229,221,0.1)]">
                   {highlights.map((item, idx) => (
                     <li key={idx} className="flex items-baseline gap-5 py-4">
                       <span className="font-mono text-[10.5px] text-[#C46B42]">
@@ -381,11 +502,17 @@ export default function ProjectDetailPage() {
             )}
 
             {techStack.length > 0 && (
-              <div data-pd-scroll className={highlights.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'}>
-                <h2 className="font-condensed text-3xl font-semibold text-[#E9E5DD] uppercase">
+              <div className={highlights.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'}>
+                <TypeReveal
+                  as="h2"
+                  variant="line"
+                  contentKey={`${project.slug}-tech`}
+                  options={{ mode: 'toggle', start: 'top 92%', duration: 0.64, yPercent: 90 }}
+                  className="font-condensed text-3xl font-semibold text-[#E9E5DD] uppercase"
+                >
                   Technologies
-                </h2>
-                <ul className="mt-6 divide-y divide-[rgba(233,229,221,0.1)] border-y border-[rgba(233,229,221,0.1)]">
+                </TypeReveal>
+                <ul data-pd-stagger-list className="mt-6 divide-y divide-[rgba(233,229,221,0.1)] border-y border-[rgba(233,229,221,0.1)]">
                   {techStack.map((tech, idx) => (
                     <li key={tech} className="flex items-center justify-between py-3.5 font-mono text-xs tracking-[0.12em] uppercase">
                       <span className="text-[#E9E5DD]">{tech}</span>
@@ -402,12 +529,23 @@ export default function ProjectDetailPage() {
         {gallery.length > 0 && (
           <section className="mt-20 border-t border-[rgba(233,229,221,0.12)] pt-14">
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-              <h2 className="font-condensed text-3xl font-semibold text-[#E9E5DD] uppercase sm:text-4xl">
+              <TypeReveal
+                as="h2"
+                variant="line"
+                contentKey={`${project.slug}-frames`}
+                options={{ mode: 'toggle', start: 'top 92%', duration: 0.64, yPercent: 90 }}
+                className="font-condensed text-3xl font-semibold text-[#E9E5DD] uppercase sm:text-4xl"
+              >
                 Exhibition Frames
-              </h2>
-              <span className="font-mono text-[10px] tracking-[0.16em] text-[#77736D] uppercase">
+              </TypeReveal>
+              <TypeReveal
+                as="span"
+                variant="settle"
+                options={{ mode: 'toggle', y: 6, start: 'top 92%' }}
+                className="font-mono text-[10px] tracking-[0.16em] text-[#77736D] uppercase"
+              >
                 Click any frame to expand
-              </span>
+              </TypeReveal>
             </div>
 
             <div className="grid gap-6 md:grid-cols-12">
@@ -479,9 +617,21 @@ export default function ProjectDetailPage() {
                 <p className="font-mono text-[10px] tracking-[0.18em] text-[#77736D] uppercase">
                   Next Entry · {nextProject.category || 'Archive'}
                 </p>
-                <p className="font-display mt-2 text-[clamp(2rem,4.6vw,3.6rem)] leading-[1.04] text-[#E9E5DD] uppercase transition-colors group-hover:text-[#C46B42]">
+                <TypeReveal
+                  as="p"
+                  variant="continuous"
+                  contentKey={`next-${nextProject.slug}`}
+                  options={{
+                    start: 'top 96%',
+                    end: 'top 58%',
+                    scrub: true,
+                    from: { x: -16, opacity: 0.35 },
+                    to: { x: 0, opacity: 1 },
+                  }}
+                  className="font-display mt-2 text-[clamp(2rem,4.6vw,3.6rem)] leading-[1.04] text-[#E9E5DD] uppercase transition-colors group-hover:text-[#C46B42]"
+                >
                   {nextProject.title}
-                </p>
+                </TypeReveal>
               </div>
               <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center border border-[rgba(233,229,221,0.2)] text-lg text-[#E9E5DD] transition-colors group-hover:border-[#C46B42] group-hover:bg-[#C46B42] group-hover:text-[#090909]">
                 ↗

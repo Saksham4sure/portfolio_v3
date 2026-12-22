@@ -4,6 +4,8 @@ import sakshamPortrait from '../assets/saksham.webp';
 import { useSite } from '../context/SiteContext.jsx';
 import { gsap, useGSAP } from '../lib/gsap.js';
 import { bindImagePointer } from '../lib/imageTouch.js';
+import { prefersReducedMotion } from '../lib/textMotion.js';
+import TypeReveal from './TypeReveal.jsx';
 
 const WARP_VS = `
   attribute vec2 a_pos;
@@ -322,7 +324,7 @@ export default function AboutSection() {
           {
             y: -28,
             ease: 'none',
-            scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: 0.35 },
+            scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true },
           }
         );
       }
@@ -334,7 +336,7 @@ export default function AboutSection() {
             y: 44,
             rotate: 2,
             ease: 'none',
-            scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: 0.35 },
+            scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true },
           }
         );
       }
@@ -346,23 +348,51 @@ export default function AboutSection() {
             y: -36,
             rotate: -1.5,
             ease: 'none',
-            scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: 0.35 },
+            scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true },
           }
         );
       }
       if (bgWordRef.current) {
         gsap.fromTo(
           bgWordRef.current,
-          { xPercent: -10 },
+          { xPercent: -8 },
           {
             xPercent: 8,
             ease: 'none',
-            scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: 0.3 },
+            scrollTrigger: {
+              trigger: section,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+              invalidateOnRefresh: true,
+            },
           }
         );
       }
+
+      const steps = section.querySelectorAll('[data-journey-step]');
+      if (steps.length && !prefersReducedMotion()) {
+        steps.forEach((step, idx) => {
+          gsap.fromTo(
+            step,
+            { y: 20 + idx * 6, opacity: 0.35 },
+            {
+              y: 0,
+              opacity: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: step.parentElement || section,
+                start: 'top 95%',
+                end: `top ${Math.max(48, 66 - idx * 4)}%`,
+                scrub: true,
+                invalidateOnRefresh: true,
+              },
+            }
+          );
+        });
+      }
     },
-    { scope: sectionRef }
+    { scope: sectionRef, dependencies: [journey.length] }
   );
 
   return (
@@ -374,24 +404,48 @@ export default function AboutSection() {
       <div
         ref={bgWordRef}
         aria-hidden="true"
-        className="pointer-events-none absolute left-0 top-[6%] select-none whitespace-nowrap font-display text-[26vw] leading-none text-[#090909]/[0.055] will-change-transform uppercase"
+        className="pointer-events-none absolute left-0 top-[6%] select-none whitespace-nowrap font-display text-[26vw] leading-none text-[#090909]/[0.055] uppercase"
       >
         {site.fullName || 'SAKSHAM SHRESTHA'}
       </div>
 
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 px-5 sm:px-8 md:px-10">
-        <p className="font-mono text-[10.5px] font-semibold tracking-[0.22em] text-[#C46B42] uppercase">
+        <TypeReveal
+          as="p"
+          variant="settle"
+          contentKey={site.about?.eyebrow || '05 / THE HUMAN BEHIND THE CODE'}
+          options={{ mode: 'toggle', y: 8, start: 'top 92%' }}
+          className="font-mono text-[10.5px] font-semibold tracking-[0.22em] text-[#C46B42] uppercase"
+        >
           {site.about?.eyebrow || '05 / THE HUMAN BEHIND THE CODE'}
-        </p>
-        <p className="font-mono text-[10.5px] tracking-[0.18em] text-[#090909]/60 uppercase">
-          {site.location} · {site.coordinates}
-        </p>
+        </TypeReveal>
+        <TypeReveal
+          as="p"
+          variant="settle"
+          contentKey={`${site.location}-${site.coordinates}`}
+          options={{ mode: 'toggle', y: 8, start: 'top 92%' }}
+          className="font-mono text-[10.5px] tracking-[0.18em] text-[#090909]/60 uppercase"
+        >
+          {`${site.location} · ${site.coordinates}`}
+        </TypeReveal>
       </div>
 
       <div className="relative z-10 mx-auto mt-10 max-w-[1680px] px-5 sm:px-8 md:px-10">
-        <h2 className="font-display text-[clamp(3.2rem,12vw,10.5rem)] leading-[0.88] tracking-[-0.02em] text-[#090909] uppercase">
+        <TypeReveal
+          as="h2"
+          variant="continuous"
+          contentKey="about-heading-saksham"
+          options={{
+            start: 'top 94%',
+            end: 'top 46%',
+            scrub: true,
+            from: { yPercent: 22, opacity: 0.25 },
+            to: { yPercent: 0, opacity: 1 },
+          }}
+          className="font-display text-[clamp(3.2rem,12vw,10.5rem)] leading-[0.88] tracking-[-0.02em] text-[#090909] uppercase"
+        >
           Saksham <span className="font-serif font-normal italic text-[#C46B42]">Shrestha</span>
-        </h2>
+        </TypeReveal>
 
         <div className="relative mt-10 grid gap-8 lg:mt-6 lg:min-h-[680px] lg:grid-cols-12 lg:gap-0">
           {/* Plate 01: Interactive GLSL Warp Portrait */}
@@ -454,9 +508,21 @@ export default function AboutSection() {
 
           {site.about?.philosophy && (
             <blockquote className="relative z-30 mt-6 lg:col-span-7 lg:col-start-5 lg:-mt-40 lg:self-end">
-              <p className="bg-[#090909] px-5 py-4 font-serif text-[clamp(1.6rem,3.4vw,2.9rem)] leading-[1.12] italic text-[#E9E5DD] sm:px-7 sm:py-5">
-                &ldquo;{site.about.philosophy}&rdquo;
-              </p>
+              <TypeReveal
+                as="p"
+                variant="line"
+                contentKey={site.about.philosophy}
+                options={{
+                  start: 'top 94%',
+                  end: 'center 58%',
+                  scrub: true,
+                  yPercent: 92,
+                  fromOpacity: 0.15,
+                }}
+                className="bg-[#090909] px-5 py-4 font-serif text-[clamp(1.6rem,3.4vw,2.9rem)] leading-[1.12] italic text-[#E9E5DD] sm:px-7 sm:py-5"
+              >
+                {`“${site.about.philosophy}”`}
+              </TypeReveal>
             </blockquote>
           )}
         </div>
@@ -471,12 +537,31 @@ export default function AboutSection() {
                   : 'lg:col-span-4 lg:col-start-9 lg:mt-20';
             return (
               <div key={idx} className={colClass}>
-                <p className="mb-3 font-mono text-[10px] font-semibold tracking-[0.2em] text-[#C46B42] uppercase">
-                  NOTE 0{idx + 1}
-                </p>
-                <p className="font-sans text-[15px] leading-[1.7] text-[#090909]/85 sm:text-[15.5px]">
+                <TypeReveal
+                  as="p"
+                  variant="settle"
+                  contentKey={`about-note-label-${idx}`}
+                  options={{ mode: 'toggle', y: 8, start: 'top 92%' }}
+                  className="mb-3 font-mono text-[10px] font-semibold tracking-[0.2em] text-[#C46B42] uppercase"
+                >
+                  {`NOTE 0${idx + 1}`}
+                </TypeReveal>
+                <TypeReveal
+                  as="p"
+                  variant="line"
+                  contentKey={`about-note-${idx}-${paragraph}`}
+                  options={{
+                    mode: 'toggle',
+                    start: 'top 92%',
+                    duration: 0.64 + idx * 0.05,
+                    stagger: 0.045,
+                    yPercent: 85,
+                    fromOpacity: 0.15,
+                  }}
+                  className="font-sans text-[15px] leading-[1.7] text-[#090909]/85 sm:text-[15.5px]"
+                >
                   {paragraph}
-                </p>
+                </TypeReveal>
               </div>
             );
           })}
@@ -484,31 +569,62 @@ export default function AboutSection() {
 
         <div className="mt-20 grid gap-10 border-t border-[#090909]/18 pt-10 md:grid-cols-2">
           <div>
-            <p className="font-mono text-[10px] font-semibold tracking-[0.2em] text-[#C46B42] uppercase">
+            <TypeReveal
+              as="p"
+              variant="settle"
+              options={{ mode: 'toggle', y: 8, start: 'top 92%' }}
+              className="font-mono text-[10px] font-semibold tracking-[0.2em] text-[#C46B42] uppercase"
+            >
               Technical Focus
-            </p>
-            <p className="mt-3 font-condensed text-2xl leading-[1.2] font-semibold text-[#090909] uppercase sm:text-3xl">
+            </TypeReveal>
+            <TypeReveal
+              as="p"
+              variant="line"
+              contentKey={techInterests.join('|')}
+              options={{ mode: 'toggle', start: 'top 90%', duration: 0.68, stagger: 0.05, yPercent: 95 }}
+              className="mt-3 font-condensed text-2xl leading-[1.2] font-semibold text-[#090909] uppercase sm:text-3xl"
+            >
               {techInterests.join('  /  ')}
-            </p>
+            </TypeReveal>
           </div>
           <div>
-            <p className="font-mono text-[10px] font-semibold tracking-[0.2em] text-[#C46B42] uppercase">
+            <TypeReveal
+              as="p"
+              variant="settle"
+              options={{ mode: 'toggle', y: 8, start: 'top 92%' }}
+              className="font-mono text-[10px] font-semibold tracking-[0.2em] text-[#C46B42] uppercase"
+            >
               Personal Curiosities
-            </p>
-            <p className="mt-3 font-serif text-2xl leading-[1.25] italic text-[#090909] sm:text-3xl">
+            </TypeReveal>
+            <TypeReveal
+              as="p"
+              variant="line"
+              contentKey={personalInterests.join('|')}
+              options={{ mode: 'toggle', start: 'top 90%', duration: 0.72, stagger: 0.06, yPercent: 95 }}
+              className="mt-3 font-serif text-2xl leading-[1.25] italic text-[#090909] sm:text-3xl"
+            >
               {personalInterests.join('  ·  ')}
-            </p>
+            </TypeReveal>
           </div>
         </div>
 
         {journey.length > 0 && (
           <div className="mt-20 border-t-2 border-[#090909] pt-8">
-            <p className="mb-8 font-mono text-[10px] font-semibold tracking-[0.22em] text-[#090909] uppercase">
+            <TypeReveal
+              as="p"
+              variant="settle"
+              options={{ mode: 'toggle', y: 8, start: 'top 92%' }}
+              className="mb-8 font-mono text-[10px] font-semibold tracking-[0.22em] text-[#090909] uppercase"
+            >
               Trajectory / Development Ruler
-            </p>
+            </TypeReveal>
             <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
               {journey.map((step, idx) => (
-                <div key={`${step.year}-${idx}`} className="relative border-l border-[#090909]/30 pl-5">
+                <div
+                  key={`${step.year}-${idx}`}
+                  data-journey-step
+                  className="relative border-l border-[#090909]/30 pl-5"
+                >
                   <span
                     aria-hidden="true"
                     className="absolute -left-[5px] top-0 h-2.5 w-2.5 bg-[#C46B42]"

@@ -3,7 +3,7 @@ import { gsap, ScrollTrigger } from '../lib/gsap.js';
 
 /**
  * Unobtrusive 2px burnt-orange scroll progress hairline along the top edge.
- * Avoids floating HUD badges that overlap exhibition imagery or controls.
+ * Uses gsap.quickSetter for zero-allocation updates during smooth scroll.
  */
 export default function ScrollProgress() {
   const barRef = useRef(null);
@@ -11,13 +11,13 @@ export default function ScrollProgress() {
   useEffect(() => {
     const bar = barRef.current;
     if (!bar) return undefined;
+    const setScaleX = gsap.quickSetter(bar, 'scaleX');
 
     const st = ScrollTrigger.create({
       start: 0,
       end: 'max',
       onUpdate: (self) => {
-        const p = Math.max(0, Math.min(1, self.progress || 0));
-        gsap.set(bar, { scaleX: p });
+        setScaleX(Math.max(0, Math.min(1, self.progress || 0)));
       },
     });
 

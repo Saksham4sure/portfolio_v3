@@ -163,6 +163,18 @@ html.lenis body {
   border-color: rgba(233, 229, 221, 0.12);
 }
 
+/* SplitText line mask padding so descenders and italic overhangs never clip (zero layout shift) */
+.type-reveal-mask {
+  padding-top: 0.08em;
+  margin-top: -0.08em;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+  padding-right: 0.08em;
+  margin-right: -0.08em;
+  padding-left: 0.04em;
+  margin-left: -0.04em;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .gsap-pre-hide {
     opacity: 0;
