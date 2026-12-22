@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useSite } from '../context/SiteContext.jsx';
 import { gsap } from '../lib/gsap.js';
+import { lockScroll } from '../lib/scrollLock.js';
 import StarMark from './StarMark.jsx';
 
 /**
@@ -35,14 +36,13 @@ export default function Preloader({ onReveal, onComplete }) {
       return undefined;
     }
 
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const releaseScroll = lockScroll();
 
     let finished = false;
     const finish = () => {
       if (finished) return;
       finished = true;
-      document.body.style.overflow = prevOverflow;
+      releaseScroll();
       cbRef.current.onReveal?.();
       cbRef.current.onComplete?.();
     };
@@ -131,7 +131,7 @@ export default function Preloader({ onReveal, onComplete }) {
 
     return () => {
       clearTimeout(failsafe);
-      document.body.style.overflow = prevOverflow;
+      releaseScroll();
       ctx.revert();
     };
   }, []);

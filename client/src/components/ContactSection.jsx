@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSite } from '../context/SiteContext.jsx';
 import { api } from '../lib/api.js';
 import { gsap } from '../lib/gsap.js';
+import { lockScroll } from '../lib/scrollLock.js';
 import Magnetic from './Magnetic.jsx';
 
 const INITIAL_FORM = {
@@ -47,6 +48,7 @@ export default function ContactSection() {
   const posterRef = useRef(null);
   const invertLayerRef = useRef(null);
   const drawerRef = useRef(null);
+  const hasOpenedRef = useRef(false);
   const spotStateRef = useRef({ x: 50, y: 50, tx: 50, ty: 50, r: 0, tr: 0, raf: 0 });
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -124,27 +126,34 @@ export default function ContactSection() {
   };
 
   useEffect(() => {
+    if (!drawerOpen) return undefined;
+    return lockScroll();
+  }, [drawerOpen]);
+
+  useEffect(() => {
     const drawer = drawerRef.current;
     if (!drawer) return undefined;
-    const prevOverflow = document.body.style.overflow;
+    gsap.killTweensOf(drawer);
 
     if (drawerOpen) {
-      document.body.style.overflow = 'hidden';
-      gsap.set(drawer, { display: 'flex' });
+      hasOpenedRef.current = true;
+      gsap.set(drawer, { display: 'flex', pointerEvents: 'auto' });
       gsap.fromTo(drawer, { yPercent: 100 }, { yPercent: 0, duration: 0.56, ease: 'expo.inOut' });
-    } else {
+    } else if (hasOpenedRef.current) {
+      gsap.set(drawer, { pointerEvents: 'none' });
       gsap.to(drawer, {
         yPercent: 100,
         duration: 0.42,
         ease: 'expo.inOut',
         onComplete: () => {
           gsap.set(drawer, { display: 'none' });
-          document.body.style.overflow = prevOverflow || '';
         },
       });
+    } else {
+      gsap.set(drawer, { display: 'none', pointerEvents: 'none', yPercent: 100 });
     }
     return () => {
-      document.body.style.overflow = prevOverflow || '';
+      gsap.killTweensOf(drawer);
     };
   }, [drawerOpen]);
 
@@ -292,8 +301,9 @@ export default function ContactSection() {
         role="dialog"
         aria-modal="true"
         aria-label="Send message to Saksham"
+        data-lenis-prevent
         style={{ display: 'none', transform: 'translateY(100%)' }}
-        className="fixed inset-0 z-[160] flex-col overflow-y-auto bg-[#171715] px-5 pb-12 pt-8 text-[#E9E5DD] sm:px-10 md:px-16"
+        className="fixed inset-0 z-[160] flex-col overflow-y-auto overscroll-contain bg-[#171715] px-5 pb-12 pt-8 text-[#E9E5DD] sm:px-10 md:px-16"
       >
         <div className="mx-auto w-full max-w-[1080px]">
           <div className="flex items-center justify-between border-b border-[rgba(233,229,221,0.16)] pb-5">

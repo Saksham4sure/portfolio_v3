@@ -4,6 +4,7 @@ import { useLenis } from '../context/LenisContext.jsx';
 import { usePageTransition } from '../context/NavigationContext.jsx';
 import { useSite } from '../context/SiteContext.jsx';
 import { gsap } from '../lib/gsap.js';
+import { lockScroll } from '../lib/scrollLock.js';
 import Magnetic from './Magnetic.jsx';
 import StarMark from './StarMark.jsx';
 import TransitionLink from './TransitionLink.jsx';
@@ -47,6 +48,7 @@ export default function Navbar({ ready = true }) {
   const headerRef = useRef(null);
   const drawerRef = useRef(null);
   const drawerContentRef = useRef(null);
+  const hasOpenedRef = useRef(false);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [clock, setClock] = useState(() => getLocalClock(site.timezone));
@@ -74,16 +76,26 @@ export default function Navbar({ ready = true }) {
   }, [ready]);
 
   useEffect(() => {
+    if (!menuOpen) return undefined;
+    return lockScroll();
+  }, [menuOpen]);
+
+  useEffect(() => {
     const drawer = drawerRef.current;
     const content = drawerContentRef.current;
     if (!drawer || !content) return undefined;
 
-    const prevOverflow = document.body.style.overflow;
     const items = content.querySelectorAll('[data-drawer-item]');
+    gsap.killTweensOf(drawer);
+    gsap.killTweensOf(items);
 
     if (menuOpen) {
-      document.body.style.overflow = 'hidden';
-      gsap.set(drawer, { display: 'flex', clipPath: 'inset(0% 0% 100% 0%)' });
+      hasOpenedRef.current = true;
+      gsap.set(drawer, {
+        display: 'flex',
+        pointerEvents: 'auto',
+        clipPath: 'inset(0% 0% 100% 0%)',
+      });
       gsap.set(items, { y: 40, opacity: 0 });
 
       gsap.to(drawer, {
@@ -99,7 +111,8 @@ export default function Navbar({ ready = true }) {
         delay: 0.14,
         ease: 'expo.out',
       });
-    } else {
+    } else if (hasOpenedRef.current) {
+      gsap.set(drawer, { pointerEvents: 'none' });
       gsap.to(items, { y: -18, opacity: 0, duration: 0.16, ease: 'power2.in' });
       gsap.to(drawer, {
         clipPath: 'inset(0% 0% 100% 0%)',
@@ -108,13 +121,19 @@ export default function Navbar({ ready = true }) {
         ease: 'expo.inOut',
         onComplete: () => {
           gsap.set(drawer, { display: 'none' });
-          document.body.style.overflow = prevOverflow || '';
         },
+      });
+    } else {
+      gsap.set(drawer, {
+        display: 'none',
+        pointerEvents: 'none',
+        clipPath: 'inset(0% 0% 100% 0%)',
       });
     }
 
     return () => {
-      document.body.style.overflow = prevOverflow || '';
+      gsap.killTweensOf(drawer);
+      gsap.killTweensOf(items);
     };
   }, [menuOpen]);
 
@@ -222,8 +241,9 @@ export default function Navbar({ ready = true }) {
         role="dialog"
         aria-modal="true"
         aria-label="Site navigation index"
+        data-lenis-prevent
         style={{ display: 'none', clipPath: 'inset(0% 0% 100% 0%)' }}
-        className="fixed inset-0 z-[100] flex-col justify-between overflow-y-auto bg-[#090909] px-5 pb-6 pt-20 text-[#E9E5DD] sm:px-10 md:px-14"
+        className="fixed inset-0 z-[100] flex-col justify-between overflow-y-auto overscroll-contain bg-[#090909] px-5 pb-6 pt-20 text-[#E9E5DD] sm:px-10 md:px-14"
       >
         <div
           ref={drawerContentRef}
@@ -235,7 +255,7 @@ export default function Navbar({ ready = true }) {
                 data-drawer-item
                 className="mb-3 font-mono text-[10px] tracking-[0.22em] text-[#C46B42] uppercase"
               >
-                DIRECTORY // 05 EXHIBITION CHAPTERS
+                DIRECTORY
               </p>
               <ul className="divide-y divide-[rgba(233,229,221,0.12)] border-y border-[rgba(233,229,221,0.12)]">
                 {NAV_ITEMS.map((item) => (
@@ -305,21 +325,6 @@ export default function Navbar({ ready = true }) {
                 ))}
               </div>
             </div>
-          </div>
-
-          <div
-            data-drawer-item
-            className="flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(233,229,221,0.12)] pt-4 font-mono text-[10px] tracking-[0.16em] text-[#77736D] uppercase"
-          >
-            <span>{site.hero?.archiveTag || 'DIGITAL ARCHIVE — 2026'}</span>
-            <TransitionLink
-              to="/admin"
-              transitionLabel="ADMIN // WORKSPACE"
-              onClick={() => setMenuOpen(false)}
-              className="text-[#E9E5DD] transition-colors hover:text-[#C46B42]"
-            >
-              [ Admin Console ]
-            </TransitionLink>
           </div>
         </div>
       </div>

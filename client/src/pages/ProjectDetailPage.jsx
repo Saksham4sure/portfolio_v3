@@ -6,6 +6,7 @@ import TransitionLink from '../components/TransitionLink.jsx';
 import { useLenis } from '../context/LenisContext.jsx';
 import { api } from '../lib/api.js';
 import { gsap, useGSAP } from '../lib/gsap.js';
+import { lockScroll } from '../lib/scrollLock.js';
 import {
   SITE_PROFILE,
   applyPageSeo,
@@ -135,6 +136,11 @@ export default function ProjectDetailPage() {
     () => (Array.isArray(project?.gallery) ? project.gallery.filter((g) => g?.imageUrl) : []),
     [project]
   );
+
+  useEffect(() => {
+    if (lightboxIdx === null || gallery.length === 0) return undefined;
+    return lockScroll();
+  }, [lightboxIdx, gallery.length]);
 
   useEffect(() => {
     if (lightboxIdx === null || gallery.length === 0) return undefined;
@@ -491,8 +497,9 @@ export default function ProjectDetailPage() {
           role="dialog"
           aria-modal="true"
           aria-label="Gallery preview"
+          data-lenis-prevent
           onClick={() => setLightboxIdx(null)}
-          className="fixed inset-0 z-[200] flex items-center justify-center bg-[#090909]/92 p-4 backdrop-blur-sm sm:p-8"
+          className="fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto overscroll-contain bg-[#090909]/92 p-4 backdrop-blur-sm sm:p-8"
         >
           <div
             onClick={(e) => e.stopPropagation()}
