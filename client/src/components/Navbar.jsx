@@ -52,6 +52,10 @@ export default function Navbar({ ready = true }) {
   const layerMidRef = useRef(null);
   const drawerRef = useRef(null);
   const drawerContentRef = useRef(null);
+  const quickNavRef = useRef(null);
+  const menuLabelRef = useRef(null);
+  const closeLabelRef = useRef(null);
+  const closeIconRef = useRef(null);
   const tlRef = useRef(null);
   const hasOpenedRef = useRef(false);
 
@@ -96,10 +100,17 @@ export default function Navbar({ ready = true }) {
 
     const items = content.querySelectorAll('[data-drawer-item]');
     const rules = content.querySelectorAll('[data-drawer-rule]');
+    const quickLinks = quickNavRef.current
+      ? Array.from(quickNavRef.current.querySelectorAll('[data-quick-nav-link]'))
+      : [];
+    const menuLabel = menuLabelRef.current;
+    const closeLabel = closeLabelRef.current;
+    const closeIcon = closeIconRef.current;
     const layers = [layerAccent, layerMid, drawer];
+    const extraTargets = [menuLabel, closeLabel, closeIcon, ...quickLinks].filter(Boolean);
 
     tlRef.current?.kill();
-    gsap.killTweensOf([...layers, ...items, ...rules]);
+    gsap.killTweensOf([...layers, ...items, ...rules, ...extraTargets]);
 
     if (prefersReducedMotion()) {
       if (menuOpen) {
@@ -108,9 +119,17 @@ export default function Navbar({ ready = true }) {
         gsap.set(layers, { yPercent: 0 });
         gsap.set(items, { y: 0, opacity: 1 });
         gsap.set(rules, { scaleX: 1 });
+        if (quickLinks.length) gsap.set(quickLinks, { yPercent: -115, opacity: 0 });
+        if (menuLabel) gsap.set(menuLabel, { yPercent: -115, opacity: 0 });
+        if (closeLabel) gsap.set(closeLabel, { yPercent: 0, opacity: 1 });
+        if (closeIcon) gsap.set(closeIcon, { rotation: 0 });
       } else {
         gsap.set(overlay, { display: 'none', pointerEvents: 'none' });
         gsap.set(layers, { yPercent: -100 });
+        if (quickLinks.length) gsap.set(quickLinks, { yPercent: 0, opacity: 1 });
+        if (menuLabel) gsap.set(menuLabel, { yPercent: 0, opacity: 1 });
+        if (closeLabel) gsap.set(closeLabel, { yPercent: 115, opacity: 0 });
+        if (closeIcon) gsap.set(closeIcon, { rotation: -90 });
       }
       return undefined;
     }
@@ -129,6 +148,46 @@ export default function Navbar({ ready = true }) {
           gsap.set(rules, { clearProps: 'transform' });
         },
       });
+
+      // Pull desktop quick-nav links cleanly upward into their masks
+      if (quickLinks.length) {
+        tl.to(
+          quickLinks,
+          {
+            yPercent: -115,
+            opacity: 0,
+            duration: 0.42,
+            stagger: 0.032,
+            ease: 'power3.inOut',
+          },
+          0
+        );
+      }
+
+      // Roll button text MENU ↑ CLOSE × with gentle icon rotation
+      if (menuLabel) {
+        tl.to(
+          menuLabel,
+          { yPercent: -115, opacity: 0, duration: 0.42, ease: 'power3.inOut' },
+          0
+        );
+      }
+      if (closeLabel) {
+        tl.fromTo(
+          closeLabel,
+          { yPercent: 115, opacity: 0 },
+          { yPercent: 0, opacity: 1, duration: 0.54, ease: 'expo.out' },
+          0.08
+        );
+      }
+      if (closeIcon) {
+        tl.fromTo(
+          closeIcon,
+          { rotation: -90 },
+          { rotation: 0, duration: 0.56, ease: 'expo.out' },
+          0.08
+        );
+      }
 
       tl.to(layerAccent, { yPercent: 0, duration: 0.92 }, 0)
         .to(layerMid, { yPercent: 0, duration: 0.98 }, 0.11)
@@ -162,6 +221,26 @@ export default function Navbar({ ready = true }) {
         },
       });
 
+      // Roll button text CLOSE × ↓ MENU
+      if (closeLabel) {
+        tl.to(
+          closeLabel,
+          { yPercent: 115, opacity: 0, duration: 0.38, ease: 'power3.inOut' },
+          0
+        );
+      }
+      if (closeIcon) {
+        tl.to(closeIcon, { rotation: 90, duration: 0.36, ease: 'power2.in' }, 0);
+      }
+      if (menuLabel) {
+        tl.fromTo(
+          menuLabel,
+          { yPercent: -115, opacity: 0 },
+          { yPercent: 0, opacity: 1, duration: 0.52, ease: 'expo.out' },
+          0.08
+        );
+      }
+
       tl.to(
         items,
         { y: -18, opacity: 0, duration: 0.28, stagger: 0.02, ease: 'power2.inOut' },
@@ -176,15 +255,35 @@ export default function Navbar({ ready = true }) {
         .to(layerMid, { yPercent: -100, duration: 0.74 }, 0.24)
         .to(layerAccent, { yPercent: -100, duration: 0.76 }, 0.34);
 
+      // Lower desktop quick-nav links cleanly back into view as the curtains exit
+      if (quickLinks.length) {
+        tl.fromTo(
+          quickLinks,
+          { yPercent: -115, opacity: 0 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            duration: 0.54,
+            stagger: 0.036,
+            ease: 'expo.out',
+          },
+          0.62
+        );
+      }
+
       tlRef.current = tl;
     } else {
       gsap.set(overlay, { display: 'none', pointerEvents: 'none' });
       gsap.set(layers, { yPercent: -100 });
+      if (quickLinks.length) gsap.set(quickLinks, { yPercent: 0, opacity: 1 });
+      if (menuLabel) gsap.set(menuLabel, { yPercent: 0, opacity: 1 });
+      if (closeLabel) gsap.set(closeLabel, { yPercent: 115, opacity: 0 });
+      if (closeIcon) gsap.set(closeIcon, { rotation: -90 });
     }
 
     return () => {
       tlRef.current?.kill();
-      gsap.killTweensOf([...layers, ...items, ...rules]);
+      gsap.killTweensOf([...layers, ...items, ...rules, ...extraTargets]);
     };
   }, [menuOpen]);
 
@@ -243,25 +342,34 @@ export default function Navbar({ ready = true }) {
             </span>
           </TransitionLink>
 
-          {!menuOpen && (
-            <nav aria-label="Primary navigation" className="hidden items-center gap-7 lg:flex">
-              {QUICK_NAV.map((item) => (
-                <Magnetic key={item.target} strength={0.2} maxOffset={5}>
-                  <a
-                    href={item.target}
-                    onClick={(e) => jumpTo(e, item.target)}
-                    className="group relative py-1 font-mono text-[10.5px] tracking-[0.2em] uppercase"
+          <nav
+            ref={quickNavRef}
+            aria-label="Primary navigation"
+            aria-hidden={menuOpen}
+            className={`hidden items-center gap-7 lg:flex ${menuOpen ? 'pointer-events-none' : ''}`}
+          >
+            {QUICK_NAV.map((item) => (
+              <Magnetic key={item.target} strength={0.2} maxOffset={5}>
+                <a
+                  href={item.target}
+                  tabIndex={menuOpen ? -1 : 0}
+                  onClick={(e) => jumpTo(e, item.target)}
+                  className="group relative inline-block overflow-hidden py-1 font-mono text-[10.5px] tracking-[0.2em] uppercase"
+                >
+                  <span
+                    data-quick-nav-link
+                    className="inline-block will-change-transform"
                   >
                     {item.label}
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-current transition-transform duration-300 group-hover:scale-x-100"
-                    />
-                  </a>
-                </Magnetic>
-              ))}
-            </nav>
-          )}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-current transition-transform duration-300 group-hover:scale-x-100"
+                  />
+                </a>
+              </Magnetic>
+            ))}
+          </nav>
 
           <div className="flex items-center gap-5">
             <span className="hidden font-mono text-[10px] tracking-[0.18em] uppercase tabular-nums sm:inline">
@@ -276,9 +384,30 @@ export default function Navbar({ ready = true }) {
                 aria-controls="archive-menu-overlay"
                 aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                 data-cursor-label={menuOpen ? 'CLOSE' : 'MENU'}
-                className="cursor-pointer py-1 font-mono text-[11px] font-medium tracking-[0.2em] uppercase"
+                className="inline-flex cursor-pointer items-center gap-1.5 py-1 font-mono text-[11px] font-medium tracking-[0.2em] uppercase"
               >
-                {menuOpen ? '[ CLOSE × ]' : '[ MENU ]'}
+                <span aria-hidden="true">[</span>
+                <span className="relative inline-grid h-[1.25em] overflow-hidden align-middle">
+                  <span
+                    ref={menuLabelRef}
+                    data-menu-label
+                    className="col-start-1 row-start-1 flex items-center justify-center whitespace-nowrap will-change-transform"
+                  >
+                    MENU
+                  </span>
+                  <span
+                    ref={closeLabelRef}
+                    data-close-label
+                    aria-hidden="true"
+                    className="col-start-1 row-start-1 flex items-center justify-center gap-1.5 whitespace-nowrap opacity-0 will-change-transform"
+                  >
+                    <span>CLOSE</span>
+                    <span ref={closeIconRef} className="inline-block leading-none">
+                      ×
+                    </span>
+                  </span>
+                </span>
+                <span aria-hidden="true">]</span>
               </button>
             </Magnetic>
           </div>
