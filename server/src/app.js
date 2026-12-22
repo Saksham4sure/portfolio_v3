@@ -4,6 +4,7 @@ import cors from 'cors';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
+import mongoose from 'mongoose';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,6 +51,40 @@ app.use(
 );
 
 app.use(compression());
+
+// Lightweight, un-rate-limited health endpoints for Render probes & external
+// keep-alive monitors (supports HEAD and GET without querying MongoDB).
+const setHealthHeaders = (res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+};
+
+app.head(['/health', '/healthz'], (_req, res) => {
+  setHealthHeaders(res);
+  res.status(200).end();
+});
+
+app.get('/healthz', (_req, res) => {
+  setHealthHeaders(res);
+  res.status(200).json({
+    success: true,
+    status: 'ok',
+    uptime: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.get('/health', (_req, res) => {
+  const dbReady = mongoose.connection.readyState === 1;
+  setHealthHeaders(res);
+  res.status(dbReady ? 200 : 503).json({
+    success: dbReady,
+    status: dbReady ? 'ok' : 'degraded',
+    database: dbReady ? 'connected' : 'disconnected',
+    uptime: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
+});
 
 app.use(
   cors({
