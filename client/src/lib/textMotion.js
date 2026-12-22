@@ -274,6 +274,168 @@ export function animateWordMask(el, options = {}) {
 }
 
 /**
+ * Split-Character Masked Reveal (scrubbed to scroll progress).
+ * Wraps each character in a descender-safe overflow-hidden mask and glides
+ * characters upward in sequence as the visitor scrolls — fully reversible.
+ */
+export function animateCharMask(el, options = {}) {
+  if (!el || prefersReducedMotion()) return () => {};
+
+  const {
+    start = 'top 94%',
+    end = 'top 44%',
+    scrub = 0.2,
+    trigger = el,
+    yPercent = 112,
+    fromOpacity = 0.12,
+    staggerSpan = 0.56,
+  } = options;
+
+  const state = { tl: null, tween: null };
+  let split;
+
+  try {
+    split = SplitText.create(el, {
+      type: 'words,chars',
+      mask: 'chars',
+      deepSlice: true,
+      smartWrap: true,
+      autoSplit: true,
+      aria: 'auto',
+      onSplit(self) {
+        if (!self.chars?.length) return undefined;
+
+        self.masks?.forEach((mask) => {
+          mask.classList.add('type-reveal-mask');
+        });
+
+        state.tl?.kill();
+        state.tween?.kill();
+
+        const count = self.chars.length;
+        const dur = Math.max(0.32, 1 - staggerSpan);
+        const tl = gsap.timeline({
+          scrollTrigger: makeScrub(trigger, { start, end, scrub }),
+        });
+        gsap.set(self.chars, { yPercent, opacity: fromOpacity });
+        self.chars.forEach((ch, i) => {
+          const pos = count > 1 ? (i / (count - 1)) * staggerSpan : 0;
+          tl.fromTo(
+            ch,
+            { yPercent, opacity: fromOpacity },
+            {
+              yPercent: 0,
+              opacity: 1,
+              duration: dur,
+              ease: 'none',
+              immediateRender: false,
+            },
+            pos
+          );
+        });
+        state.tl = tl;
+        return tl;
+      },
+    });
+  } catch {
+    return () => {};
+  }
+
+  return attachSplitCleanup(split, state);
+}
+
+/**
+ * Directional 3D Character Flip (scrubbed to scroll progress).
+ * Splits text into characters with perspective and flips each glyph smoothly
+ * upright along the X axis in a sequential wave — reversible in both directions.
+ */
+export function animateCharFlip(el, options = {}) {
+  if (!el || prefersReducedMotion()) return () => {};
+
+  const {
+    start = 'top 92%',
+    end = 'top 42%',
+    scrub = 0.35,
+    trigger = el,
+    direction = 'up',
+    fromOpacity = 0.14,
+    staggerSpan = 0.56,
+  } = options;
+
+  const state = { tl: null, tween: null };
+  let split;
+  const fromRotateX = direction === 'down' ? 88 : -88;
+  const origin = direction === 'down' ? '50% 0%' : '50% 100%';
+  const yFrom = direction === 'down' ? -18 : 18;
+
+  try {
+    split = SplitText.create(el, {
+      type: 'words,chars',
+      deepSlice: true,
+      smartWrap: true,
+      autoSplit: true,
+      aria: 'auto',
+      onSplit(self) {
+        if (!self.chars?.length) return undefined;
+
+        state.tl?.kill();
+        state.tween?.kill();
+
+        gsap.set(el, { perspective: 900 });
+        gsap.set(self.words, { transformStyle: 'preserve-3d' });
+        gsap.set(self.chars, {
+          rotateX: fromRotateX,
+          yPercent: yFrom,
+          opacity: fromOpacity,
+          transformOrigin: origin,
+          backfaceVisibility: 'hidden',
+          force3D: true,
+        });
+
+        const count = self.chars.length;
+        const dur = Math.max(0.34, 1 - staggerSpan);
+        const tl = gsap.timeline({
+          scrollTrigger: makeScrub(trigger, { start, end, scrub }),
+        });
+
+        self.chars.forEach((ch, i) => {
+          const pos = count > 1 ? (i / (count - 1)) * staggerSpan : 0;
+          tl.fromTo(
+            ch,
+            { rotateX: fromRotateX, yPercent: yFrom, opacity: fromOpacity },
+            {
+              rotateX: 0,
+              yPercent: 0,
+              opacity: 1,
+              duration: dur,
+              ease: 'power2.out',
+              immediateRender: false,
+            },
+            pos
+          );
+        });
+
+        state.tl = tl;
+        return tl;
+      },
+    });
+  } catch {
+    return () => {};
+  }
+
+  return () => {
+    state.tl?.kill?.();
+    state.tween?.kill?.();
+    gsap.set(el, { clearProps: 'perspective' });
+    try {
+      split?.revert?.();
+    } catch {
+      // Node may already be detached during navigation
+    }
+  };
+}
+
+/**
  * Continuous Transform — compositor-only transform/opacity motion linked to scroll.
  */
 export function animateContinuous(el, options = {}) {

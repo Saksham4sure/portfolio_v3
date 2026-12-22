@@ -1,6 +1,8 @@
 import { useRef } from 'react';
 import { useGSAP } from '../lib/gsap.js';
 import {
+  animateCharFlip,
+  animateCharMask,
   animateClipReveal,
   animateContinuous,
   animateLineMask,
@@ -11,6 +13,8 @@ import {
 const RUNNERS = {
   line: animateLineMask,
   word: animateWordMask,
+  char: animateCharMask,
+  flip: animateCharFlip,
   continuous: animateContinuous,
   clip: animateClipReveal,
   settle: animateSettle,
@@ -18,7 +22,7 @@ const RUNNERS = {
 
 /**
  * Reusable, reversible scroll-triggered typography wrapper.
- * Variants: line | word | continuous | clip | settle.
+ * Variants: line | word | char | flip | continuous | clip | settle.
  *
  * Uses `contentKey` so GSAP SplitText DOM mutations never conflict with React
  * reconciliation on dynamic CMS updates. Never uses `once: true`.

@@ -407,15 +407,15 @@ export default function AboutSection() {
       <div className="relative z-10 mx-auto mt-10 max-w-[1680px] px-5 sm:px-8 md:px-10">
         <TypeReveal
           as="h2"
-          variant="line"
+          variant="flip"
           contentKey="about-heading-saksham"
           options={{
-            mode: 'scrub',
-            start: 'top 94%',
-            end: 'top 46%',
-            scrub: 0.3,
-            yPercent: 108,
-            fromOpacity: 0.06,
+            start: 'top 92%',
+            end: 'top 42%',
+            scrub: 0.35,
+            direction: 'up',
+            fromOpacity: 0.14,
+            staggerSpan: 0.56,
           }}
           className="font-display text-[clamp(3.2rem,12vw,10.5rem)] leading-[0.88] tracking-[-0.02em] text-[#090909] uppercase"
         >

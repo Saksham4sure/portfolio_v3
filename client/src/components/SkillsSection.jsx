@@ -234,26 +234,13 @@ export default function SkillsSection() {
                   >
                     /{num}
                   </span>
-                  <TypeReveal
-                    as="h2"
-                    variant="line"
-                    contentKey={`${cat.id || cat.title}-${idx}`}
-                    options={{
-                      mode: 'toggle',
-                      start: 'top 92%',
-                      end: 'bottom 4%',
-                      duration: 0.88,
-                      stagger: 0.07,
-                      yPercent: 104,
-                      ease: 'power3.out',
-                      fromOpacity: 0,
-                    }}
+                  <h2
                     className={`font-display truncate text-[clamp(2.2rem,7.2vw,6.8rem)] leading-[0.9] tracking-[-0.015em] uppercase transition-transform duration-300 ${
                       isOpen ? 'translate-x-2' : 'group-hover:translate-x-3'
                     }`}
                   >
                     {cat.title}
-                  </TypeReveal>
+                  </h2>
                 </div>
 
                 <span

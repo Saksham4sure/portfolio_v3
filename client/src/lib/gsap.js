@@ -17,6 +17,8 @@ export const ARCHIVE_EASES = {
   sharp: CustomEase.create('archiveSharp', '0.16, 1, 0.3, 1'),
   // Taut symmetrical curve for horizontal clipping boundary wipes
   veil: CustomEase.create('archiveVeil', '0.65, 0, 0.35, 1'),
+  // Plush, weighted architectural ease for layered navigation drawers
+  drawer: CustomEase.create('archiveDrawer', '0.76, 0, 0.24, 1'),
 };
 
 export { CustomEase, gsap, ScrollTrigger, SplitText, useGSAP };

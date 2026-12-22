@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useSite } from '../context/SiteContext.jsx';
 import { useGSAP } from '../lib/gsap.js';
-import { animateClipReveal, animateContinuous } from '../lib/textMotion.js';
+import { animateContinuous } from '../lib/textMotion.js';
 import MarqueeSection from './MarqueeSection.jsx';
 import TypeReveal from './TypeReveal.jsx';
 
@@ -36,7 +36,6 @@ export default function ManifestoSection() {
       align: 'right',
       xFrom: 5.5,
       xTo: -5.5,
-      revealClip: true,
       origin: '100% 50%',
     },
     {
@@ -84,18 +83,6 @@ export default function ManifestoSection() {
             to,
           })
         );
-        if (row.revealClip) {
-          cleanups.push(
-            animateClipReveal(el, {
-              trigger: el,
-              start: 'top 95%',
-              end: 'top 52%',
-              scrub: true,
-              direction: 'right',
-              fromOpacity: 1,
-            })
-          );
-        }
       });
 
       return () => cleanups.forEach((fn) => fn());

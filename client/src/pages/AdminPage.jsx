@@ -68,28 +68,19 @@ function cloneSiteDraft(site) {
     timezone: site.timezone || 'Asia/Kathmandu',
     coordinates: site.coordinates || '',
     availability: {
-      isAvailable: Boolean(site.availability?.isAvailable),
       label: site.availability?.label || '',
-      note: site.availability?.note || '',
     },
     hero: {
-      eyebrow: site.hero?.eyebrow || '',
       headlineLinesText: (site.hero?.headlineLines || []).join('\n'),
       intro: site.hero?.intro || '',
-      archiveTag: site.hero?.archiveTag || '',
       portraitUrl: site.hero?.portraitUrl || '',
       portraitPublicId: site.hero?.portraitPublicId || '',
-      portraitAlt: site.hero?.portraitAlt || '',
     },
     manifesto: {
-      eyebrow: site.manifesto?.eyebrow || '',
       statement: site.manifesto?.statement || '',
-      paragraphsText: (site.manifesto?.paragraphs || []).join('\n\n'),
       marqueeText: site.manifesto?.marqueeText || '',
     },
     skills: {
-      eyebrow: site.skills?.eyebrow || '',
-      title: site.skills?.title || '',
       subtitle: site.skills?.subtitle || '',
       categories: (site.skills?.categories || []).map((c) => ({
         id: c.id || '',
@@ -100,43 +91,26 @@ function cloneSiteDraft(site) {
       })),
     },
     about: {
-      eyebrow: site.about?.eyebrow || '',
-      title: site.about?.title || '',
-      headline: site.about?.headline || '',
       bioParagraphsText: (site.about?.bioParagraphs || []).join('\n\n'),
       philosophy: site.about?.philosophy || '',
-      technicalInterestsText: (site.about?.technicalInterests || []).join('\n'),
-      personalInterestsText: (site.about?.personalInterests || []).join('\n'),
-      journey: (site.about?.journey || []).map((j) => ({
-        year: j.year || '',
-        title: j.title || '',
-        detail: j.detail || '',
-      })),
     },
     experiments: {
-      eyebrow: site.experiments?.eyebrow || '',
-      title: site.experiments?.title || '',
       description: site.experiments?.description || '',
       promptPhrase: site.experiments?.promptPhrase || '',
     },
     contact: {
-      eyebrow: site.contact?.eyebrow || '',
       headlineLinesText: (site.contact?.headlineLines || []).join('\n'),
       intro: site.contact?.intro || '',
       email: site.contact?.email || '',
-      topicsText: (site.contact?.topics || []).join(', '),
-      responseNote: site.contact?.responseNote || '',
     },
     socials: (site.socials || []).map((s) => ({
       name: s.name || '',
       url: s.url || '',
-      handle: s.handle || '',
     })),
     seo: {
       title: site.seo?.title || '',
       description: site.seo?.description || '',
       keywordsText: (site.seo?.keywords || []).join(', '),
-      ogImageUrl: site.seo?.ogImageUrl || '',
     },
   };
 }
@@ -417,25 +391,29 @@ export default function AdminPage() {
         location: siteDraft.location,
         timezone: siteDraft.timezone,
         coordinates: siteDraft.coordinates,
-        availability: siteDraft.availability,
+        availability: {
+          isAvailable: Boolean(site.availability?.isAvailable),
+          label: siteDraft.availability.label,
+          note: site.availability?.note || '',
+        },
         hero: {
-          eyebrow: siteDraft.hero.eyebrow,
+          eyebrow: site.hero?.eyebrow || '',
           headlineLines: siteDraft.hero.headlineLinesText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
           intro: siteDraft.hero.intro,
-          archiveTag: siteDraft.hero.archiveTag,
+          archiveTag: '',
           portraitUrl: siteDraft.hero.portraitUrl,
           portraitPublicId: siteDraft.hero.portraitPublicId,
-          portraitAlt: siteDraft.hero.portraitAlt,
+          portraitAlt: site.hero?.portraitAlt || '',
         },
         manifesto: {
-          eyebrow: siteDraft.manifesto.eyebrow,
+          eyebrow: site.manifesto?.eyebrow || '',
           statement: siteDraft.manifesto.statement,
-          paragraphs: siteDraft.manifesto.paragraphsText.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean),
+          paragraphs: [],
           marqueeText: siteDraft.manifesto.marqueeText,
         },
         skills: {
-          eyebrow: siteDraft.skills.eyebrow,
-          title: siteDraft.skills.title,
+          eyebrow: site.skills?.eyebrow || '',
+          title: site.skills?.title || '',
           subtitle: siteDraft.skills.subtitle,
           categories: siteDraft.skills.categories
             .filter((c) => c.title.trim())
@@ -448,30 +426,35 @@ export default function AdminPage() {
             })),
         },
         about: {
-          eyebrow: siteDraft.about.eyebrow,
-          title: siteDraft.about.title,
-          headline: siteDraft.about.headline,
+          eyebrow: site.about?.eyebrow || '',
+          title: '',
+          headline: '',
           bioParagraphs: siteDraft.about.bioParagraphsText.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean),
           philosophy: siteDraft.about.philosophy,
-          technicalInterests: siteDraft.about.technicalInterestsText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
-          personalInterests: siteDraft.about.personalInterestsText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
-          journey: siteDraft.about.journey.filter((j) => j.title.trim() || j.detail.trim()),
+          technicalInterests: [],
+          personalInterests: [],
+          journey: [],
         },
-        experiments: siteDraft.experiments,
+        experiments: {
+          eyebrow: site.experiments?.eyebrow || '',
+          title: site.experiments?.title || '',
+          description: siteDraft.experiments.description,
+          promptPhrase: siteDraft.experiments.promptPhrase,
+        },
         contact: {
-          eyebrow: siteDraft.contact.eyebrow,
+          eyebrow: site.contact?.eyebrow || '',
           headlineLines: siteDraft.contact.headlineLinesText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
           intro: siteDraft.contact.intro,
           email: siteDraft.contact.email,
-          topics: siteDraft.contact.topicsText.split(',').map((s) => s.trim()).filter(Boolean),
-          responseNote: siteDraft.contact.responseNote,
+          topics: site.contact?.topics || [],
+          responseNote: site.contact?.responseNote || '',
         },
         socials: siteDraft.socials.filter((s) => s.name.trim() && s.url.trim()),
         seo: {
           title: siteDraft.seo.title,
           description: siteDraft.seo.description,
           keywords: siteDraft.seo.keywordsText.split(',').map((s) => s.trim()).filter(Boolean),
-          ogImageUrl: siteDraft.seo.ogImageUrl,
+          ogImageUrl: site.seo?.ogImageUrl || '',
         },
       };
       const res = await api.site.update(payload);
@@ -941,15 +924,6 @@ export default function AdminPage() {
                 <input type="text" value={siteDraft.availability.label} onChange={(e) => setSiteDraft((p) => ({ ...p, availability: { ...p.availability, label: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
               </div>
             </div>
-            <label className="inline-flex cursor-pointer items-center gap-2 font-mono text-[11px] uppercase">
-              <input
-                type="checkbox"
-                checked={siteDraft.availability.isAvailable}
-                onChange={(e) => setSiteDraft((p) => ({ ...p, availability: { ...p.availability, isAvailable: e.target.checked } }))}
-                className="accent-[#C46B42]"
-              />
-              Currently available for select work
-            </label>
           </div>
 
           {/* Hero */}
@@ -957,16 +931,6 @@ export default function AdminPage() {
             <h2 className="font-mono text-[11px] tracking-[0.18em] text-[#C46B42] uppercase">
               02 // Hero Section
             </h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className={LABEL_CLASS}>Eyebrow Label</label>
-                <input type="text" value={siteDraft.hero.eyebrow} onChange={(e) => setSiteDraft((p) => ({ ...p, hero: { ...p.hero, eyebrow: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
-              </div>
-              <div>
-                <label className={LABEL_CLASS}>Archive Tag</label>
-                <input type="text" value={siteDraft.hero.archiveTag} onChange={(e) => setSiteDraft((p) => ({ ...p, hero: { ...p.hero, archiveTag: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
-              </div>
-            </div>
             <div>
               <label className={LABEL_CLASS}>Headline Lines (one per line)</label>
               <textarea rows={3} value={siteDraft.hero.headlineLinesText} onChange={(e) => setSiteDraft((p) => ({ ...p, hero: { ...p.hero, headlineLinesText: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
@@ -1003,10 +967,6 @@ export default function AdminPage() {
               <textarea rows={3} value={siteDraft.manifesto.statement} onChange={(e) => setSiteDraft((p) => ({ ...p, manifesto: { ...p.manifesto, statement: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
             </div>
             <div>
-              <label className={LABEL_CLASS}>Supporting Paragraphs (separate with blank line)</label>
-              <textarea rows={5} value={siteDraft.manifesto.paragraphsText} onChange={(e) => setSiteDraft((p) => ({ ...p, manifesto: { ...p.manifesto, paragraphsText: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
-            </div>
-            <div>
               <label className={LABEL_CLASS}>Marquee Statement</label>
               <input type="text" value={siteDraft.manifesto.marqueeText} onChange={(e) => setSiteDraft((p) => ({ ...p, manifesto: { ...p.manifesto, marqueeText: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
             </div>
@@ -1036,6 +996,15 @@ export default function AdminPage() {
               >
                 + Add Category
               </button>
+            </div>
+            <div>
+              <label className={LABEL_CLASS}>Section Subtitle</label>
+              <input
+                type="text"
+                value={siteDraft.skills.subtitle}
+                onChange={(e) => setSiteDraft((p) => ({ ...p, skills: { ...p.skills, subtitle: e.target.value } }))}
+                className={`mt-1.5 ${INPUT_CLASS}`}
+              />
             </div>
 
             {siteDraft.skills.categories.map((cat, idx) => (
@@ -1108,16 +1077,6 @@ export default function AdminPage() {
             <h2 className="font-mono text-[11px] tracking-[0.18em] text-[#C46B42] uppercase">
               05 // About &amp; Profile
             </h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className={LABEL_CLASS}>Profile Title</label>
-                <input type="text" value={siteDraft.about.title} onChange={(e) => setSiteDraft((p) => ({ ...p, about: { ...p.about, title: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
-              </div>
-              <div>
-                <label className={LABEL_CLASS}>Lead Headline</label>
-                <input type="text" value={siteDraft.about.headline} onChange={(e) => setSiteDraft((p) => ({ ...p, about: { ...p.about, headline: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
-              </div>
-            </div>
             <div>
               <label className={LABEL_CLASS}>Biography Paragraphs (separate with blank line)</label>
               <textarea rows={5} value={siteDraft.about.bioParagraphsText} onChange={(e) => setSiteDraft((p) => ({ ...p, about: { ...p.about, bioParagraphsText: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
@@ -1125,98 +1084,6 @@ export default function AdminPage() {
             <div>
               <label className={LABEL_CLASS}>Philosophy Pull-Quote</label>
               <input type="text" value={siteDraft.about.philosophy} onChange={(e) => setSiteDraft((p) => ({ ...p, about: { ...p.about, philosophy: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className={LABEL_CLASS}>Technical Interests (one per line)</label>
-                <textarea rows={4} value={siteDraft.about.technicalInterestsText} onChange={(e) => setSiteDraft((p) => ({ ...p, about: { ...p.about, technicalInterestsText: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
-              </div>
-              <div>
-                <label className={LABEL_CLASS}>Personal Interests (one per line)</label>
-                <textarea rows={4} value={siteDraft.about.personalInterestsText} onChange={(e) => setSiteDraft((p) => ({ ...p, about: { ...p.about, personalInterestsText: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
-              </div>
-            </div>
-
-            <div className="space-y-3 border-t border-[rgba(233,229,221,0.1)] pt-4">
-              <div className="flex items-center justify-between">
-                <label className={LABEL_CLASS}>Development Journey Timeline</label>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSiteDraft((p) => ({
-                      ...p,
-                      about: {
-                        ...p.about,
-                        journey: [...p.about.journey, { year: '', title: '', detail: '' }],
-                      },
-                    }))
-                  }
-                  className="cursor-pointer font-mono text-[10px] text-[#C46B42] uppercase"
-                >
-                  + Add Milestone
-                </button>
-              </div>
-              {siteDraft.about.journey.map((step, idx) => (
-                <div key={idx} className="grid gap-2 sm:grid-cols-[120px_1fr_2fr_auto] sm:items-center">
-                  <input
-                    type="text"
-                    placeholder="PHASE / YEAR"
-                    value={step.year}
-                    onChange={(e) =>
-                      setSiteDraft((p) => ({
-                        ...p,
-                        about: {
-                          ...p.about,
-                          journey: p.about.journey.map((j, i) => (i === idx ? { ...j, year: e.target.value } : j)),
-                        },
-                      }))
-                    }
-                    className={INPUT_CLASS}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Title"
-                    value={step.title}
-                    onChange={(e) =>
-                      setSiteDraft((p) => ({
-                        ...p,
-                        about: {
-                          ...p.about,
-                          journey: p.about.journey.map((j, i) => (i === idx ? { ...j, title: e.target.value } : j)),
-                        },
-                      }))
-                    }
-                    className={INPUT_CLASS}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Short detail"
-                    value={step.detail}
-                    onChange={(e) =>
-                      setSiteDraft((p) => ({
-                        ...p,
-                        about: {
-                          ...p.about,
-                          journey: p.about.journey.map((j, i) => (i === idx ? { ...j, detail: e.target.value } : j)),
-                        },
-                      }))
-                    }
-                    className={INPUT_CLASS}
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSiteDraft((p) => ({
-                        ...p,
-                        about: { ...p.about, journey: p.about.journey.filter((_, i) => i !== idx) },
-                      }))
-                    }
-                    className="cursor-pointer font-mono text-[10px] text-rose-300 uppercase"
-                  >
-                    Del
-                  </button>
-                </div>
-              ))}
             </div>
           </div>
 
@@ -1231,6 +1098,10 @@ export default function AdminPage() {
                 <input type="text" value={siteDraft.experiments.promptPhrase} onChange={(e) => setSiteDraft((p) => ({ ...p, experiments: { ...p.experiments, promptPhrase: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
               </div>
               <div>
+                <label className={LABEL_CLASS}>Lab Description</label>
+                <input type="text" value={siteDraft.experiments.description} onChange={(e) => setSiteDraft((p) => ({ ...p, experiments: { ...p.experiments, description: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
+              </div>
+              <div>
                 <label className={LABEL_CLASS}>Contact Email</label>
                 <input type="email" value={siteDraft.contact.email} onChange={(e) => setSiteDraft((p) => ({ ...p, contact: { ...p.contact, email: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
               </div>
@@ -1238,9 +1109,9 @@ export default function AdminPage() {
                 <label className={LABEL_CLASS}>Exit Headline Lines (one per line)</label>
                 <textarea rows={3} value={siteDraft.contact.headlineLinesText} onChange={(e) => setSiteDraft((p) => ({ ...p, contact: { ...p.contact, headlineLinesText: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
               </div>
-              <div>
+              <div className="sm:col-span-2">
                 <label className={LABEL_CLASS}>Contact Intro</label>
-                <textarea rows={3} value={siteDraft.contact.intro} onChange={(e) => setSiteDraft((p) => ({ ...p, contact: { ...p.contact, intro: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
+                <textarea rows={2} value={siteDraft.contact.intro} onChange={(e) => setSiteDraft((p) => ({ ...p, contact: { ...p.contact, intro: e.target.value } }))} className={`mt-1.5 ${INPUT_CLASS}`} />
               </div>
             </div>
 
@@ -1249,17 +1120,16 @@ export default function AdminPage() {
                 <label className={LABEL_CLASS}>Social Links</label>
                 <button
                   type="button"
-                  onClick={() => setSiteDraft((p) => ({ ...p, socials: [...p.socials, { name: '', url: '', handle: '' }] }))}
+                  onClick={() => setSiteDraft((p) => ({ ...p, socials: [...p.socials, { name: '', url: '' }] }))}
                   className="cursor-pointer font-mono text-[10px] text-[#C46B42] uppercase"
                 >
                   + Add Social
                 </button>
               </div>
               {siteDraft.socials.map((s, idx) => (
-                <div key={idx} className="grid gap-2 sm:grid-cols-[1fr_2fr_1fr_auto] sm:items-center">
+                <div key={idx} className="grid gap-2 sm:grid-cols-[1fr_2fr_auto] sm:items-center">
                   <input type="text" placeholder="Name" value={s.name} onChange={(e) => setSiteDraft((p) => ({ ...p, socials: p.socials.map((it, i) => (i === idx ? { ...it, name: e.target.value } : it)) }))} className={INPUT_CLASS} />
                   <input type="url" placeholder="https://..." value={s.url} onChange={(e) => setSiteDraft((p) => ({ ...p, socials: p.socials.map((it, i) => (i === idx ? { ...it, url: e.target.value } : it)) }))} className={INPUT_CLASS} />
-                  <input type="text" placeholder="@handle" value={s.handle} onChange={(e) => setSiteDraft((p) => ({ ...p, socials: p.socials.map((it, i) => (i === idx ? { ...it, handle: e.target.value } : it)) }))} className={INPUT_CLASS} />
                   <button type="button" onClick={() => setSiteDraft((p) => ({ ...p, socials: p.socials.filter((_, i) => i !== idx) }))} className="cursor-pointer font-mono text-[10px] text-rose-300 uppercase">
                     Del
                   </button>

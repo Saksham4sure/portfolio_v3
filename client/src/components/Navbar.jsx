@@ -3,8 +3,9 @@ import { useLocation } from 'react-router-dom';
 import { useLenis } from '../context/LenisContext.jsx';
 import { usePageTransition } from '../context/NavigationContext.jsx';
 import { useSite } from '../context/SiteContext.jsx';
-import { gsap } from '../lib/gsap.js';
+import { ARCHIVE_EASES, gsap } from '../lib/gsap.js';
 import { lockScroll } from '../lib/scrollLock.js';
+import { prefersReducedMotion } from '../lib/textMotion.js';
 import Magnetic from './Magnetic.jsx';
 import StarMark from './StarMark.jsx';
 import TransitionLink from './TransitionLink.jsx';
@@ -46,8 +47,12 @@ export default function Navbar({ ready = true }) {
   const location = useLocation();
 
   const headerRef = useRef(null);
+  const overlayRef = useRef(null);
+  const layerAccentRef = useRef(null);
+  const layerMidRef = useRef(null);
   const drawerRef = useRef(null);
   const drawerContentRef = useRef(null);
+  const tlRef = useRef(null);
   const hasOpenedRef = useRef(false);
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -80,60 +85,106 @@ export default function Navbar({ ready = true }) {
     return lockScroll();
   }, [menuOpen]);
 
+  // Smooth 3-layer cascading drawer (accent #C46B42 → charcoal #171715 → obsidian #090909)
   useEffect(() => {
+    const overlay = overlayRef.current;
+    const layerAccent = layerAccentRef.current;
+    const layerMid = layerMidRef.current;
     const drawer = drawerRef.current;
     const content = drawerContentRef.current;
-    if (!drawer || !content) return undefined;
+    if (!overlay || !layerAccent || !layerMid || !drawer || !content) return undefined;
 
     const items = content.querySelectorAll('[data-drawer-item]');
-    gsap.killTweensOf(drawer);
-    gsap.killTweensOf(items);
+    const rules = content.querySelectorAll('[data-drawer-rule]');
+    const layers = [layerAccent, layerMid, drawer];
+
+    tlRef.current?.kill();
+    gsap.killTweensOf([...layers, ...items, ...rules]);
+
+    if (prefersReducedMotion()) {
+      if (menuOpen) {
+        hasOpenedRef.current = true;
+        gsap.set(overlay, { display: 'block', pointerEvents: 'auto' });
+        gsap.set(layers, { yPercent: 0 });
+        gsap.set(items, { y: 0, opacity: 1 });
+        gsap.set(rules, { scaleX: 1 });
+      } else {
+        gsap.set(overlay, { display: 'none', pointerEvents: 'none' });
+        gsap.set(layers, { yPercent: -100 });
+      }
+      return undefined;
+    }
 
     if (menuOpen) {
       hasOpenedRef.current = true;
-      gsap.set(drawer, {
-        display: 'flex',
-        pointerEvents: 'auto',
-        clipPath: 'inset(0% 0% 100% 0%)',
-      });
-      gsap.set(items, { y: 40, opacity: 0 });
+      gsap.set(overlay, { display: 'block', pointerEvents: 'auto' });
+      gsap.set(layers, { yPercent: -100, force3D: true });
+      gsap.set(items, { y: 38, opacity: 0, force3D: true });
+      gsap.set(rules, { scaleX: 0, transformOrigin: '0% 50%', force3D: true });
 
-      gsap.to(drawer, {
-        clipPath: 'inset(0% 0% 0% 0%)',
-        duration: 0.56,
-        ease: 'expo.inOut',
-      });
-      gsap.to(items, {
-        y: 0,
-        opacity: 1,
-        duration: 0.58,
-        stagger: 0.04,
-        delay: 0.14,
-        ease: 'expo.out',
-      });
-    } else if (hasOpenedRef.current) {
-      gsap.set(drawer, { pointerEvents: 'none' });
-      gsap.to(items, { y: -18, opacity: 0, duration: 0.16, ease: 'power2.in' });
-      gsap.to(drawer, {
-        clipPath: 'inset(0% 0% 100% 0%)',
-        duration: 0.42,
-        delay: 0.05,
-        ease: 'expo.inOut',
+      const tl = gsap.timeline({
+        defaults: { ease: ARCHIVE_EASES.drawer, force3D: true },
         onComplete: () => {
-          gsap.set(drawer, { display: 'none' });
+          gsap.set(items, { clearProps: 'transform' });
+          gsap.set(rules, { clearProps: 'transform' });
         },
       });
-    } else {
-      gsap.set(drawer, {
-        display: 'none',
-        pointerEvents: 'none',
-        clipPath: 'inset(0% 0% 100% 0%)',
+
+      tl.to(layerAccent, { yPercent: 0, duration: 0.92 }, 0)
+        .to(layerMid, { yPercent: 0, duration: 0.98 }, 0.11)
+        .to(drawer, { yPercent: 0, duration: 1.05 }, 0.22)
+        .to(
+          rules,
+          { scaleX: 1, duration: 0.82, stagger: 0.06, ease: ARCHIVE_EASES.editorial },
+          0.56
+        )
+        .to(
+          items,
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.86,
+            stagger: 0.065,
+            ease: ARCHIVE_EASES.editorial,
+          },
+          0.52
+        );
+
+      tlRef.current = tl;
+    } else if (hasOpenedRef.current) {
+      gsap.set(overlay, { pointerEvents: 'none' });
+
+      const tl = gsap.timeline({
+        defaults: { ease: ARCHIVE_EASES.drawer, force3D: true },
+        onComplete: () => {
+          gsap.set(overlay, { display: 'none' });
+          gsap.set(layers, { yPercent: -100 });
+        },
       });
+
+      tl.to(
+        items,
+        { y: -18, opacity: 0, duration: 0.28, stagger: 0.02, ease: 'power2.inOut' },
+        0
+      )
+        .to(
+          rules,
+          { scaleX: 0, duration: 0.26, stagger: 0.015, ease: 'power2.inOut' },
+          0.02
+        )
+        .to(drawer, { yPercent: -100, duration: 0.72 }, 0.14)
+        .to(layerMid, { yPercent: -100, duration: 0.74 }, 0.24)
+        .to(layerAccent, { yPercent: -100, duration: 0.76 }, 0.34);
+
+      tlRef.current = tl;
+    } else {
+      gsap.set(overlay, { display: 'none', pointerEvents: 'none' });
+      gsap.set(layers, { yPercent: -100 });
     }
 
     return () => {
-      gsap.killTweensOf(drawer);
-      gsap.killTweensOf(items);
+      tlRef.current?.kill();
+      gsap.killTweensOf([...layers, ...items, ...rules]);
     };
   }, [menuOpen]);
 
@@ -163,7 +214,7 @@ export default function Navbar({ ready = true }) {
 
   return (
     <>
-      {/* Unboxed blend-mode floating navigation — adapts automatically across obsidian, burnt-orange, and chalk-paper color fields */}
+      {/* Unboxed blend-mode floating navigation */}
       <header
         ref={headerRef}
         className={`fixed inset-x-0 top-0 z-[105] ${
@@ -234,95 +285,129 @@ export default function Navbar({ ready = true }) {
         </div>
       </header>
 
-      {/* Full-Screen Brutalist Exhibition Index Overlay */}
+      {/* Layered 3-Curtain Drawer Index Overlay */}
       <div
         id="archive-menu-overlay"
-        ref={drawerRef}
+        ref={overlayRef}
         role="dialog"
         aria-modal="true"
         aria-label="Site navigation index"
-        data-lenis-prevent
-        style={{ display: 'none', clipPath: 'inset(0% 0% 100% 0%)' }}
-        className="fixed inset-0 z-[100] flex-col justify-between overflow-y-auto overscroll-contain bg-[#090909] px-5 pb-6 pt-20 text-[#E9E5DD] sm:px-10 md:px-14"
+        style={{ display: 'none' }}
+        className="pointer-events-none fixed inset-0 z-[100] overflow-hidden"
       >
+        {/* Layer 1: Burnt-Orange Leading Sheet */}
         <div
-          ref={drawerContentRef}
-          className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col justify-between gap-6"
+          ref={layerAccentRef}
+          aria-hidden="true"
+          className="absolute inset-0 bg-[#C46B42] will-change-transform"
+        />
+
+        {/* Layer 2: Charcoal Mid Sheet */}
+        <div
+          ref={layerMidRef}
+          aria-hidden="true"
+          className="absolute inset-0 bg-[#171715] will-change-transform"
+        />
+
+        {/* Layer 3: Primary Obsidian Scrollable Drawer Surface */}
+        <div
+          ref={drawerRef}
+          data-lenis-prevent
+          className="absolute inset-0 flex flex-col justify-between overflow-y-auto overscroll-contain bg-[#090909] px-5 pb-6 pt-20 text-[#E9E5DD] will-change-transform sm:px-10 md:px-14"
         >
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
-            <nav aria-label="Full archive index" className="lg:col-span-9">
-              <p
-                data-drawer-item
-                className="mb-3 font-mono text-[10px] tracking-[0.22em] text-[#C46B42] uppercase"
-              >
-                DIRECTORY
-              </p>
-              <ul className="divide-y divide-[rgba(233,229,221,0.12)] border-y border-[rgba(233,229,221,0.12)]">
-                {NAV_ITEMS.map((item) => (
-                  <li key={item.target} data-drawer-item>
-                    <a
-                      href={item.target}
-                      onClick={(e) => jumpTo(e, item.target)}
-                      data-cursor-label="ENTER"
-                      className="group flex items-baseline justify-between gap-4 py-1.5 sm:py-2"
-                    >
-                      <span className="flex items-baseline gap-4 sm:gap-7">
-                        <span className="font-mono text-xs tracking-[0.14em] text-[#C46B42]">
-                          {item.num}
-                        </span>
-                        <span className="font-display text-[clamp(2rem,5.2vw,4.35rem)] leading-[0.98] tracking-[0.005em] text-[#E9E5DD] uppercase transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-4 group-hover:text-[#C46B42]">
-                          {item.label}
-                        </span>
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="font-serif text-2xl italic text-[#77736D] transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#C46B42]"
-                      >
-                        ↗
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-
-            <div className="space-y-6 lg:col-span-3 lg:pb-2">
-              <div data-drawer-item>
-                <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#77736D] uppercase">
-                  Status / Base
-                </p>
-                <p className="mt-1.5 font-sans text-sm text-[#E9E5DD]">
-                  {site.availability?.label}
-                </p>
-                <p className="mt-0.5 font-mono text-[11px] text-[#C46B42]">
-                  {site.location} · {clock}
-                </p>
-              </div>
-
-              <div data-drawer-item>
-                <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#77736D] uppercase">
-                  Direct Mail
-                </p>
-                <a
-                  href={`mailto:${site.contact?.email || 'sakshamorig123@gmail.com'}`}
-                  className="mt-1.5 block break-all font-mono text-xs text-[#E9E5DD] transition-colors hover:text-[#C46B42]"
+          <div
+            ref={drawerContentRef}
+            className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col justify-between gap-6"
+          >
+            <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
+              <nav aria-label="Full archive index" className="lg:col-span-9">
+                <p
+                  data-drawer-item
+                  className="mb-3 font-mono text-[10px] tracking-[0.22em] text-[#C46B42] uppercase"
                 >
-                  {site.contact?.email || 'sakshamorig123@gmail.com'}
-                </a>
-              </div>
+                  DIRECTORY
+                </p>
+                <div
+                  data-drawer-rule
+                  aria-hidden="true"
+                  className="h-px w-full bg-[rgba(233,229,221,0.12)]"
+                />
+                <ul>
+                  {NAV_ITEMS.map((item) => (
+                    <li key={item.target}>
+                      <a
+                        href={item.target}
+                        onClick={(e) => jumpTo(e, item.target)}
+                        data-drawer-item
+                        data-cursor-label="ENTER"
+                        className="group flex items-baseline justify-between gap-4 py-1.5 sm:py-2"
+                      >
+                        <span className="flex items-baseline gap-4 sm:gap-7">
+                          <span className="font-mono text-xs tracking-[0.14em] text-[#C46B42]">
+                            {item.num}
+                          </span>
+                          <span className="font-display text-[clamp(2rem,5.2vw,4.35rem)] leading-[0.98] tracking-[0.005em] text-[#E9E5DD] uppercase transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-4 group-hover:text-[#C46B42]">
+                            {item.label}
+                          </span>
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="font-serif text-2xl italic text-[#77736D] transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#C46B42]"
+                        >
+                          ↗
+                        </span>
+                      </a>
+                      <div
+                        data-drawer-rule
+                        aria-hidden="true"
+                        className="h-px w-full bg-[rgba(233,229,221,0.12)]"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </nav>
 
-              <div data-drawer-item className="flex flex-wrap gap-x-4 gap-y-1.5 font-mono text-[10.5px] tracking-[0.14em] uppercase">
-                {(site.socials || []).map((social) => (
+              <div className="space-y-6 lg:col-span-3 lg:pb-2">
+                <div data-drawer-item>
+                  <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#77736D] uppercase">
+                    Status / Base
+                  </p>
+                  <p className="mt-1.5 font-sans text-sm text-[#E9E5DD]">
+                    {site.availability?.label}
+                  </p>
+                  <p className="mt-0.5 font-mono text-[11px] text-[#C46B42]">
+                    {site.location} · {clock}
+                  </p>
+                </div>
+
+                <div data-drawer-item>
+                  <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#77736D] uppercase">
+                    Direct Mail
+                  </p>
                   <a
-                    key={social.name}
-                    href={social.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[#AAA69E] transition-colors hover:text-[#C46B42]"
+                    href={`mailto:${site.contact?.email || 'sakshamorig123@gmail.com'}`}
+                    className="mt-1.5 block break-all font-mono text-xs text-[#E9E5DD] transition-colors hover:text-[#C46B42]"
                   >
-                    {social.name} ↗
+                    {site.contact?.email || 'sakshamorig123@gmail.com'}
                   </a>
-                ))}
+                </div>
+
+                <div
+                  data-drawer-item
+                  className="flex flex-wrap gap-x-4 gap-y-1.5 font-mono text-[10.5px] tracking-[0.14em] uppercase"
+                >
+                  {(site.socials || []).map((social) => (
+                    <a
+                      key={social.name}
+                      href={social.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#AAA69E] transition-colors hover:text-[#C46B42]"
+                    >
+                      {social.name} ↗
+                    </a>
+                  ))}
+                </div>
               </div>
             </div>
           </div>

@@ -173,24 +173,7 @@ function FullBleedCollisionPoster({ project, index }) {
             isRight ? 'pr-4 text-right sm:pr-8' : 'pl-4 text-left sm:pl-8'
           }`}
         >
-          <TypeReveal
-            as="span"
-            variant="word"
-            contentKey={mainTitle}
-            options={{
-              mode: 'toggle',
-              start: 'top 92%',
-              end: 'bottom 4%',
-              duration: 0.96 + (index % 2) * 0.08,
-              stagger: 0.08,
-              yPercent: 108,
-              ease: 'expo.out',
-              fromOpacity: 0,
-            }}
-            className="inline-block"
-          >
-            {mainTitle}
-          </TypeReveal>
+          {mainTitle}
         </h3>
       </div>
 
@@ -381,15 +364,15 @@ export default function ProjectsSection({ onProjectsLoaded }) {
           </TypeReveal>
           <TypeReveal
             as="h2"
-            variant="line"
+            variant="char"
             contentKey="archive-projects-heading"
             options={{
-              mode: 'scrub',
               start: 'top 94%',
-              end: 'top 46%',
-              scrub: 0.3,
-              yPercent: 106,
-              fromOpacity: 0.06,
+              end: 'top 44%',
+              scrub: 0.2,
+              yPercent: 112,
+              fromOpacity: 0.12,
+              staggerSpan: 0.56,
             }}
             className="font-display mt-2 text-[clamp(3.2rem,10vw,8.8rem)] leading-[0.9] tracking-[-0.02em] text-[#E9E5DD] uppercase"
           >
