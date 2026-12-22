@@ -256,23 +256,24 @@ export default function Hero({ ready = true }) {
       }
 
       if (!ready) {
-        gsap.set(layers, { yPercent: 112 });
+        gsap.set(layers, { yPercent: 112, opacity: 0.2 });
         gsap.set(metaRails, { opacity: 0 });
-        gsap.set(footerItems, { opacity: 0, y: 12 });
+        gsap.set(footerItems, { opacity: 0, y: 14 });
         if (portraitWrap) gsap.set(portraitWrap, { clipPath: 'inset(100% 0% 0% 0%)', scale: 1.06 });
         return undefined;
       }
 
       // Clean choreographed masked entrance synced to preloader release
       const tl = gsap.timeline({ defaults: { force3D: true, overwrite: 'auto' } });
-      const offsets = [0.02, 0.14, 0.26];
+      const offsets = [0.02, 0.14, 0.27];
       layers.forEach((layer, idx) => {
         tl.to(
           layer,
           {
             yPercent: 0,
-            duration: 0.92 + idx * 0.05,
-            ease: ARCHIVE_EASES.sharp,
+            opacity: 1,
+            duration: 1.0 + idx * 0.06,
+            ease: 'expo.out',
             onComplete: () => gsap.set(layer, { clearProps: 'transform' }),
           },
           offsets[idx] ?? 0.02 + idx * 0.12

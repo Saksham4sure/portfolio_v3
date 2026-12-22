@@ -38,7 +38,7 @@ function FallbackPoster({ project, num }) {
       }}
     >
       <span className="font-mono text-xs tracking-[0.22em] text-[#C46B42] uppercase">
-        NO. {num} // ARCHIVE PLATE
+        NO. {num} // ARCHIVE PROJECT
       </span>
       <p className="font-display text-[clamp(3rem,10vw,9rem)] leading-[0.9] text-[#E9E5DD]/85 uppercase">
         {shortTitle(project.title)}
@@ -123,17 +123,17 @@ function FullBleedCollisionPoster({ project, index }) {
         <TypeReveal
           as="span"
           variant="settle"
-          contentKey={`${project.slug}-plate`}
-          options={{ mode: 'toggle', x: isRight ? 10 : -10, y: 0, start: 'top 92%' }}
+          contentKey={`${project.slug}-project`}
+          options={{ mode: 'toggle', x: isRight ? 12 : -12, y: 0, start: 'top 90%', duration: 0.65 }}
           className="text-[#C46B42]"
         >
-          {`PLATE ${num} / ${project.category || 'ARCHIVE'}`}
+          {`PROJECT ${num} / ${project.category || 'ARCHIVE'}`}
         </TypeReveal>
         <TypeReveal
           as="span"
           variant="settle"
           contentKey={`${project.slug}-meta`}
-          options={{ mode: 'toggle', x: isRight ? -10 : 10, y: 0, start: 'top 92%' }}
+          options={{ mode: 'toggle', x: isRight ? -12 : 12, y: 0, start: 'top 90%', duration: 0.65 }}
           className="text-[#AAA69E]"
         >
           {`${project.year || '2026'} · ${(project.techStack || []).slice(0, 4).join(' / ')}`}
@@ -173,7 +173,24 @@ function FullBleedCollisionPoster({ project, index }) {
             isRight ? 'pr-4 text-right sm:pr-8' : 'pl-4 text-left sm:pl-8'
           }`}
         >
-          {mainTitle}
+          <TypeReveal
+            as="span"
+            variant="word"
+            contentKey={mainTitle}
+            options={{
+              mode: 'toggle',
+              start: 'top 92%',
+              end: 'bottom 4%',
+              duration: 0.96 + (index % 2) * 0.08,
+              stagger: 0.08,
+              yPercent: 108,
+              ease: 'expo.out',
+              fromOpacity: 0,
+            }}
+            className="inline-block"
+          >
+            {mainTitle}
+          </TypeReveal>
         </h3>
       </div>
 
@@ -187,7 +204,16 @@ function FullBleedCollisionPoster({ project, index }) {
           as="p"
           variant="line"
           contentKey={`${project.slug}-${cleanSummary(project.summary)}`}
-          options={{ mode: 'toggle', start: 'top 92%', duration: 0.62, stagger: 0.05, yPercent: 90, fromOpacity: 0.15 }}
+          options={{
+            mode: 'toggle',
+            start: 'top 92%',
+            end: 'bottom 4%',
+            duration: 0.74,
+            stagger: 0.075,
+            yPercent: 100,
+            ease: 'power3.out',
+            fromOpacity: 0,
+          }}
           className={`max-w-xl font-sans text-[14.5px] leading-[1.68] text-[#AAA69E] sm:text-[15.5px] ${
             isRight ? 'md:text-right' : 'md:text-left'
           }`}
@@ -348,25 +374,26 @@ export default function ProjectsSection({ onProjectsLoaded }) {
             as="p"
             variant="settle"
             contentKey={`03-exhibitions-${visibleProjects.length}`}
-            options={{ mode: 'toggle', y: 8, start: 'top 92%' }}
+            options={{ mode: 'toggle', y: 12, start: 'top 90%', duration: 0.68 }}
             className="font-mono text-[10.5px] tracking-[0.22em] text-[#C46B42] uppercase"
           >
             {`03 / Selected Exhibitions (${String(visibleProjects.length).padStart(2, '0')})`}
           </TypeReveal>
           <TypeReveal
             as="h2"
-            variant="continuous"
-            contentKey="archive-plates-heading"
+            variant="line"
+            contentKey="archive-projects-heading"
             options={{
-              start: 'top 95%',
-              end: 'top 45%',
-              scrub: true,
-              from: { scale: 1.07, yPercent: 12, transformOrigin: '0% 100%' },
-              to: { scale: 1, yPercent: 0 },
+              mode: 'scrub',
+              start: 'top 94%',
+              end: 'top 46%',
+              scrub: 0.3,
+              yPercent: 106,
+              fromOpacity: 0.06,
             }}
             className="font-display mt-2 text-[clamp(3.2rem,10vw,8.8rem)] leading-[0.9] tracking-[-0.02em] text-[#E9E5DD] uppercase"
           >
-            Archive <span className="font-serif font-normal italic text-[#C46B42]">Plates.</span>
+            Archive <span className="font-serif font-normal italic text-[#C46B42]">Projects.</span>
           </TypeReveal>
         </div>
 

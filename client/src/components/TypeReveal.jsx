@@ -5,21 +5,23 @@ import {
   animateContinuous,
   animateLineMask,
   animateSettle,
+  animateWordMask,
 } from '../lib/textMotion.js';
 
 const RUNNERS = {
   line: animateLineMask,
+  word: animateWordMask,
   continuous: animateContinuous,
   clip: animateClipReveal,
   settle: animateSettle,
 };
 
 /**
- * Restrained, compositor-only scroll typography component.
- * Variants: line | continuous | clip | settle.
+ * Reusable, reversible scroll-triggered typography wrapper.
+ * Variants: line | word | continuous | clip | settle.
  *
- * Uses `contentKey` so SplitText DOM mutations stay isolated from React reconciliation.
- * Renders fully visible if JS fails or prefers-reduced-motion is enabled.
+ * Uses `contentKey` so GSAP SplitText DOM mutations never conflict with React
+ * reconciliation on dynamic CMS updates. Never uses `once: true`.
  */
 export default function TypeReveal({
   as: Tag = 'div',
@@ -29,6 +31,7 @@ export default function TypeReveal({
   style,
   contentKey,
   options,
+  immediate = false,
   enabled = true,
   triggerRef,
   ...rest
@@ -52,10 +55,11 @@ export default function TypeReveal({
       const runner = RUNNERS[variant] || animateLineMask;
       return runner(el, {
         ...optionsRef.current,
+        immediate,
         ...(triggerRef?.current ? { trigger: triggerRef.current } : {}),
       });
     },
-    { dependencies: [variant, derivedKey, enabled] }
+    { dependencies: [variant, derivedKey, immediate, enabled] }
   );
 
   return (

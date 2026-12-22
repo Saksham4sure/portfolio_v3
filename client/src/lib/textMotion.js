@@ -1,4 +1,4 @@
-import { ARCHIVE_EASES, gsap, ScrollTrigger, SplitText } from './gsap.js';
+import { gsap, ScrollTrigger, SplitText } from './gsap.js';
 
 export function prefersReducedMotion() {
   return (
@@ -7,11 +7,7 @@ export function prefersReducedMotion() {
   );
 }
 
-/**
- * Direct 1:1 scrubbed trigger — Lenis already provides smooth scroll easing,
- * so `scrub: true` prevents double-easing lag while staying razor-locked to scroll.
- */
-function makeScrub(trigger, { start = 'top 94%', end = 'top 46%', scrub = true } = {}) {
+function makeScrub(trigger, { start = 'top 92%', end = 'top 48%', scrub = 0.3 } = {}) {
   return {
     trigger,
     start,
@@ -21,7 +17,7 @@ function makeScrub(trigger, { start = 'top 94%', end = 'top 46%', scrub = true }
   };
 }
 
-function makeToggle(trigger, { start = 'top 90%', end = 'bottom 6%' } = {}) {
+function makeToggle(trigger, { start = 'top 88%', end = 'bottom 6%' } = {}) {
   return {
     trigger,
     start,
@@ -44,25 +40,27 @@ function attachSplitCleanup(split, state) {
 }
 
 /**
- * Editorial Line Reveal — splits into descender-safe masked lines only (zero word/char DOM bloat).
- * Works either scrubbed directly to scroll progress (`scrub: true`) or as a crisp
- * reversible transition (`mode: 'toggle'`). Only animates transform + opacity.
+ * Masked Line Reveal — splits headings or paragraphs into individual lines inside
+ * descender-safe overflow-hidden wrappers and glides each line upward from ~100%
+ * to 0% with subtle opacity and smooth power3.out / expo.out easing.
+ * Always reversible (no `once: true`).
  */
 export function animateLineMask(el, options = {}) {
   if (!el || prefersReducedMotion()) return () => {};
 
   const {
-    start = 'top 94%',
-    end = 'top 48%',
-    scrub = true,
-    mode = 'scrub',
+    start = 'top 88%',
+    end = 'bottom 6%',
+    scrub = 0.3,
+    mode = 'toggle',
+    immediate = false,
     trigger = el,
     yPercent = 105,
-    xPercent = 0,
-    duration = 0.68,
-    stagger = 0.06,
-    ease = ARCHIVE_EASES.editorial,
-    fromOpacity = 0.15,
+    duration = 0.9,
+    stagger = 0.08,
+    delay = 0,
+    ease = 'power3.out',
+    fromOpacity = 0,
   } = options;
 
   const state = { tl: null, tween: null };
@@ -72,7 +70,6 @@ export function animateLineMask(el, options = {}) {
     split = SplitText.create(el, {
       type: 'lines',
       mask: 'lines',
-      linesClass: 'type-reveal-line',
       deepSlice: true,
       autoSplit: true,
       aria: 'auto',
@@ -86,46 +83,61 @@ export function animateLineMask(el, options = {}) {
         state.tl?.kill();
         state.tween?.kill();
 
-        if (mode === 'toggle') {
+        if (immediate) {
           state.tween = gsap.fromTo(
             self.lines,
-            { yPercent, xPercent, opacity: fromOpacity },
+            { yPercent, opacity: fromOpacity },
             {
               yPercent: 0,
-              xPercent: 0,
               opacity: 1,
               duration,
               stagger,
+              delay,
               ease,
-              scrollTrigger: makeToggle(trigger, { start }),
             }
           );
           return state.tween;
         }
 
-        const count = self.lines.length;
-        const tl = gsap.timeline({
-          scrollTrigger: makeScrub(trigger, { start, end, scrub }),
-        });
-        gsap.set(self.lines, { yPercent, xPercent, opacity: fromOpacity });
-        self.lines.forEach((line, i) => {
-          const pos = count > 1 ? (i / (count - 1)) * 0.35 : 0;
-          tl.fromTo(
-            line,
-            { yPercent, xPercent, opacity: fromOpacity },
-            {
-              yPercent: 0,
-              xPercent: 0,
-              opacity: 1,
-              duration: 0.65,
-              ease: 'none',
-              immediateRender: false,
-            },
-            pos
-          );
-        });
-        state.tl = tl;
-        return tl;
+        if (mode === 'scrub') {
+          const count = self.lines.length;
+          const tl = gsap.timeline({
+            scrollTrigger: makeScrub(trigger, { start, end, scrub }),
+          });
+          gsap.set(self.lines, { yPercent, opacity: Math.max(fromOpacity, 0.06) });
+          self.lines.forEach((line, i) => {
+            const pos = count > 1 ? (i / (count - 1)) * 0.32 : 0;
+            tl.fromTo(
+              line,
+              { yPercent, opacity: Math.max(fromOpacity, 0.06) },
+              {
+                yPercent: 0,
+                opacity: 1,
+                duration: 0.68,
+                ease: 'none',
+                immediateRender: false,
+              },
+              pos
+            );
+          });
+          state.tl = tl;
+          return tl;
+        }
+
+        state.tween = gsap.fromTo(
+          self.lines,
+          { yPercent, opacity: fromOpacity },
+          {
+            yPercent: 0,
+            opacity: 1,
+            duration,
+            stagger,
+            delay,
+            ease,
+            scrollTrigger: makeToggle(trigger, { start, end }),
+          }
+        );
+        return state.tween;
       },
     });
   } catch {
@@ -136,8 +148,133 @@ export function animateLineMask(el, options = {}) {
 }
 
 /**
- * Continuous Transform — compositor-only transform/opacity motion locked 1:1 to scroll.
- * Zero layout-thrashing properties (no letterSpacing, no blur filters).
+ * Masked Word Reveal — smooth word-by-word masked emergence for prominent
+ * project titles and display callouts (never per-character).
+ * Always reversible (no `once: true`).
+ */
+export function animateWordMask(el, options = {}) {
+  if (!el || prefersReducedMotion()) return () => {};
+
+  const {
+    start = 'top 90%',
+    end = 'bottom 6%',
+    scrub = 0.3,
+    mode = 'toggle',
+    immediate = false,
+    trigger = el,
+    yPercent = 108,
+    duration = 0.96,
+    stagger = 0.075,
+    delay = 0,
+    ease = 'expo.out',
+    fromOpacity = 0,
+    maxWords = 10,
+  } = options;
+
+  const wordCount = (el.textContent || '').trim().split(/\s+/).filter(Boolean).length;
+  if (wordCount > maxWords) {
+    return animateLineMask(el, {
+      start,
+      end,
+      scrub,
+      mode,
+      immediate,
+      trigger,
+      yPercent,
+      duration,
+      stagger: 0.08,
+      delay,
+      ease,
+      fromOpacity,
+    });
+  }
+
+  const state = { tl: null, tween: null };
+  let split;
+
+  try {
+    split = SplitText.create(el, {
+      type: 'words',
+      mask: 'words',
+      deepSlice: true,
+      autoSplit: true,
+      aria: 'auto',
+      onSplit(self) {
+        if (!self.words?.length) return undefined;
+
+        self.masks?.forEach((mask) => {
+          mask.classList.add('type-reveal-mask');
+        });
+
+        state.tl?.kill();
+        state.tween?.kill();
+
+        if (immediate) {
+          state.tween = gsap.fromTo(
+            self.words,
+            { yPercent, opacity: fromOpacity },
+            {
+              yPercent: 0,
+              opacity: 1,
+              duration,
+              stagger,
+              delay,
+              ease,
+            }
+          );
+          return state.tween;
+        }
+
+        if (mode === 'scrub') {
+          const count = self.words.length;
+          const tl = gsap.timeline({
+            scrollTrigger: makeScrub(trigger, { start, end, scrub }),
+          });
+          gsap.set(self.words, { yPercent, opacity: Math.max(fromOpacity, 0.06) });
+          self.words.forEach((word, i) => {
+            const pos = count > 1 ? (i / (count - 1)) * 0.35 : 0;
+            tl.fromTo(
+              word,
+              { yPercent, opacity: Math.max(fromOpacity, 0.06) },
+              {
+                yPercent: 0,
+                opacity: 1,
+                duration: 0.65,
+                ease: 'none',
+                immediateRender: false,
+              },
+              pos
+            );
+          });
+          state.tl = tl;
+          return tl;
+        }
+
+        state.tween = gsap.fromTo(
+          self.words,
+          { yPercent, opacity: fromOpacity },
+          {
+            yPercent: 0,
+            opacity: 1,
+            duration,
+            stagger,
+            delay,
+            ease,
+            scrollTrigger: makeToggle(trigger, { start, end }),
+          }
+        );
+        return state.tween;
+      },
+    });
+  } catch {
+    return () => {};
+  }
+
+  return attachSplitCleanup(split, state);
+}
+
+/**
+ * Continuous Transform — compositor-only transform/opacity motion linked to scroll.
  */
 export function animateContinuous(el, options = {}) {
   if (!el || prefersReducedMotion()) return () => {};
@@ -161,20 +298,21 @@ export function animateContinuous(el, options = {}) {
 }
 
 /**
- * Directional Clip Reveal — crisp clipping boundary reveal (scrubbed or reversible).
+ * Directional Clip Reveal — clean clipping boundary reveal (scrubbed or reversible).
  */
 export function animateClipReveal(el, options = {}) {
   if (!el || prefersReducedMotion()) return () => {};
 
   const {
     trigger = el,
-    start = 'top 94%',
-    end = 'top 56%',
-    scrub = true,
-    mode = 'scrub',
+    start = 'top 90%',
+    end = 'bottom 6%',
+    scrub = 0.25,
+    mode = 'toggle',
     direction = 'left',
-    duration = 0.56,
-    fromOpacity = 0.3,
+    duration = 0.68,
+    ease = 'power3.out',
+    fromOpacity = 0.2,
   } = options;
 
   const fromClip =
@@ -191,13 +329,13 @@ export function animateClipReveal(el, options = {}) {
     opacity: 1,
   };
 
-  if (mode === 'toggle') {
-    toVars.duration = duration;
-    toVars.ease = ARCHIVE_EASES.editorial;
-    toVars.scrollTrigger = makeToggle(trigger, { start });
-  } else {
+  if (mode === 'scrub') {
     toVars.ease = 'none';
     toVars.scrollTrigger = makeScrub(trigger, { start, end, scrub });
+  } else {
+    toVars.duration = duration;
+    toVars.ease = ease;
+    toVars.scrollTrigger = makeToggle(trigger, { start, end });
   }
 
   const tween = gsap.fromTo(el, { clipPath: fromClip, opacity: fromOpacity }, toVars);
@@ -205,22 +343,24 @@ export function animateClipReveal(el, options = {}) {
 }
 
 /**
- * Subtle Settle — restrained reversible opacity + vertical shift for body/labels
- * where splitting into extra DOM nodes adds zero visual value.
+ * Subtle Settle — restrained reversible vertical/horizontal + opacity transition
+ * for small metadata labels where splitting text would add unnecessary DOM nodes.
  */
 export function animateSettle(el, options = {}) {
   if (!el || prefersReducedMotion()) return () => {};
 
   const {
     trigger = el,
-    start = 'top 92%',
-    end = 'top 58%',
-    scrub = true,
+    start = 'top 90%',
+    end = 'bottom 6%',
+    scrub = 0.25,
     mode = 'toggle',
     y = 14,
     x = 0,
-    duration = 0.58,
-    fromOpacity = 0.18,
+    duration = 0.65,
+    delay = 0,
+    ease = 'power3.out',
+    fromOpacity = 0,
   } = options;
 
   const toVars = { y: 0, x: 0, opacity: 1 };
@@ -229,8 +369,9 @@ export function animateSettle(el, options = {}) {
     toVars.scrollTrigger = makeScrub(trigger, { start, end, scrub });
   } else {
     toVars.duration = duration;
-    toVars.ease = ARCHIVE_EASES.editorial;
-    toVars.scrollTrigger = makeToggle(trigger, { start });
+    toVars.delay = delay;
+    toVars.ease = ease;
+    toVars.scrollTrigger = makeToggle(trigger, { start, end });
   }
 
   const tween = gsap.fromTo(el, { y, x, opacity: fromOpacity }, toVars);

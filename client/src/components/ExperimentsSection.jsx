@@ -337,8 +337,8 @@ export default function ExperimentsSection() {
           <span className="h-2 w-2 rounded-full bg-[#C46B42]" />
           <TypeReveal
             as="span"
-            variant="settle"
-            options={{ mode: 'toggle', y: 6, start: 'top 94%' }}
+            variant="clip"
+            options={{ mode: 'toggle', start: 'top 92%', end: 'bottom 4%', duration: 0.66 }}
             className="text-[#E9E5DD]"
           >
             06 / LAB — PARTICLES
@@ -347,7 +347,7 @@ export default function ExperimentsSection() {
             as="span"
             variant="settle"
             contentKey={phrase}
-            options={{ mode: 'toggle', y: 6, start: 'top 94%' }}
+            options={{ mode: 'toggle', y: 10, start: 'top 92%', end: 'bottom 4%', duration: 0.68, delay: 0.06 }}
             className="hidden text-[#77736D] md:inline"
           >
             {phrase}
@@ -357,7 +357,7 @@ export default function ExperimentsSection() {
         <TypeReveal
           as="span"
           variant="settle"
-          options={{ mode: 'toggle', y: 6, start: 'top 94%' }}
+          options={{ mode: 'toggle', y: 10, start: 'top 92%', end: 'bottom 4%', duration: 0.68, delay: 0.08 }}
           className="text-[#77736D]"
         >
           Move pointer or drag to disrupt glyphs
@@ -371,9 +371,9 @@ export default function ExperimentsSection() {
       <div className="relative z-20 flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(233,229,221,0.12)] px-5 py-3.5 font-mono text-[10px] tracking-[0.18em] text-[#77736D] uppercase sm:px-8 md:px-10">
         <TypeReveal
           as="span"
-          variant="settle"
+          variant="line"
           contentKey={site.experiments?.description || 'lab-description'}
-          options={{ mode: 'toggle', y: 6, start: 'top 98%' }}
+          options={{ mode: 'toggle', start: 'top 96%', end: 'bottom -4%', duration: 0.72, stagger: 0.07, yPercent: 95 }}
         >
           {site.experiments?.description}
         </TypeReveal>

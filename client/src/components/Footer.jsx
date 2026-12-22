@@ -25,7 +25,7 @@ export default function Footer() {
         <TypeReveal
           as="div"
           variant="settle"
-          options={{ mode: 'toggle', start: 'top 100%', y: 8, duration: 0.5 }}
+          options={{ mode: 'toggle', start: 'top 98%', end: 'bottom -10%', y: 12, duration: 0.65 }}
           className="flex flex-wrap items-center gap-x-5 gap-y-1"
         >
           <span className="inline-flex items-center gap-2 text-[#E9E5DD]">

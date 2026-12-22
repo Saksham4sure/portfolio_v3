@@ -364,24 +364,33 @@ export default function ProjectDetailPage() {
           <TypeReveal
             as="p"
             variant="settle"
+            immediate
             contentKey={`${project.slug}-cat`}
-            options={{ mode: 'toggle', y: 8, start: 'top 95%' }}
+            options={{ y: 10, duration: 0.65 }}
             className="font-mono text-[10.5px] tracking-[0.18em] text-[#C46B42] uppercase"
           >
             {`${project.category || 'Case Study'}${project.year ? ` · ${project.year}` : ''}`}
           </TypeReveal>
           <div data-pd-hero-title>
-            <h1 className="font-display mt-3 text-[clamp(2.8rem,8.2vw,6.8rem)] leading-[1.03] tracking-[0.005em] text-[#E9E5DD] uppercase">
+            <TypeReveal
+              as="h1"
+              variant="word"
+              immediate
+              contentKey={project.title}
+              options={{ duration: 0.96, stagger: 0.075, yPercent: 108, ease: 'expo.out' }}
+              className="font-display mt-3 text-[clamp(2.8rem,8.2vw,6.8rem)] leading-[1.03] tracking-[0.005em] text-[#E9E5DD] uppercase"
+            >
               {project.title}
-            </h1>
+            </TypeReveal>
           </div>
 
           <div className="mt-8 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <TypeReveal
               as="p"
               variant="line"
+              immediate
               contentKey={cleanText(project.summary)}
-              options={{ mode: 'toggle', start: 'top 95%', duration: 0.68, yPercent: 90 }}
+              options={{ duration: 0.78, stagger: 0.07, delay: 0.14, yPercent: 98, ease: 'power3.out' }}
               className="max-w-2xl font-sans text-base leading-[1.68] text-[#AAA69E] sm:text-lg"
             >
               {cleanText(project.summary)}
@@ -449,7 +458,15 @@ export default function ProjectDetailPage() {
                       as="h2"
                       variant="line"
                       contentKey={`${project.slug}-${sec.id}`}
-                      options={{ mode: 'toggle', start: 'top 92%', duration: 0.68, yPercent: 95 }}
+                      options={{
+                        mode: 'toggle',
+                        start: 'top 90%',
+                        end: 'bottom 4%',
+                        duration: 0.9,
+                        stagger: 0.08,
+                        yPercent: 105,
+                        ease: 'power3.out',
+                      }}
                       className="font-condensed text-3xl font-semibold text-[#E9E5DD] uppercase sm:text-4xl"
                     >
                       {sec.title}
@@ -460,9 +477,17 @@ export default function ProjectDetailPage() {
                       <TypeReveal
                         key={i}
                         as="p"
-                        variant="settle"
+                        variant="line"
                         contentKey={`${project.slug}-${sec.id}-p-${i}`}
-                        options={{ mode: 'toggle', start: 'top 92%', y: 12, duration: 0.56 }}
+                        options={{
+                          mode: 'toggle',
+                          start: 'top 92%',
+                          end: 'bottom 4%',
+                          duration: 0.72,
+                          stagger: 0.065,
+                          yPercent: 95,
+                          ease: 'power3.out',
+                        }}
                       >
                         {p}
                       </TypeReveal>
@@ -483,7 +508,7 @@ export default function ProjectDetailPage() {
                   as="h2"
                   variant="line"
                   contentKey={`${project.slug}-outcomes`}
-                  options={{ mode: 'toggle', start: 'top 92%', duration: 0.64, yPercent: 90 }}
+                  options={{ mode: 'toggle', start: 'top 90%', end: 'bottom 4%', duration: 0.88, yPercent: 105, ease: 'power3.out' }}
                   className="font-condensed text-3xl font-semibold text-[#E9E5DD] uppercase"
                 >
                   Key Outcomes
@@ -507,7 +532,7 @@ export default function ProjectDetailPage() {
                   as="h2"
                   variant="line"
                   contentKey={`${project.slug}-tech`}
-                  options={{ mode: 'toggle', start: 'top 92%', duration: 0.64, yPercent: 90 }}
+                  options={{ mode: 'toggle', start: 'top 90%', end: 'bottom 4%', duration: 0.88, yPercent: 105, ease: 'power3.out' }}
                   className="font-condensed text-3xl font-semibold text-[#E9E5DD] uppercase"
                 >
                   Technologies
@@ -533,7 +558,7 @@ export default function ProjectDetailPage() {
                 as="h2"
                 variant="line"
                 contentKey={`${project.slug}-frames`}
-                options={{ mode: 'toggle', start: 'top 92%', duration: 0.64, yPercent: 90 }}
+                options={{ mode: 'toggle', start: 'top 90%', end: 'bottom 4%', duration: 0.88, yPercent: 105, ease: 'power3.out' }}
                 className="font-condensed text-3xl font-semibold text-[#E9E5DD] uppercase sm:text-4xl"
               >
                 Exhibition Frames
@@ -541,7 +566,7 @@ export default function ProjectDetailPage() {
               <TypeReveal
                 as="span"
                 variant="settle"
-                options={{ mode: 'toggle', y: 6, start: 'top 92%' }}
+                options={{ mode: 'toggle', y: 10, start: 'top 90%', end: 'bottom 4%', duration: 0.65 }}
                 className="font-mono text-[10px] tracking-[0.16em] text-[#77736D] uppercase"
               >
                 Click any frame to expand
@@ -619,14 +644,16 @@ export default function ProjectDetailPage() {
                 </p>
                 <TypeReveal
                   as="p"
-                  variant="continuous"
+                  variant="word"
                   contentKey={`next-${nextProject.slug}`}
                   options={{
-                    start: 'top 96%',
-                    end: 'top 58%',
-                    scrub: true,
-                    from: { x: -16, opacity: 0.35 },
-                    to: { x: 0, opacity: 1 },
+                    mode: 'toggle',
+                    start: 'top 92%',
+                    end: 'bottom 4%',
+                    duration: 0.92,
+                    stagger: 0.075,
+                    yPercent: 105,
+                    ease: 'expo.out',
                   }}
                   className="font-display mt-2 text-[clamp(2rem,4.6vw,3.6rem)] leading-[1.04] text-[#E9E5DD] uppercase transition-colors group-hover:text-[#C46B42]"
                 >

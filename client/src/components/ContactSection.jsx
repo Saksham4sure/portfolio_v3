@@ -167,8 +167,8 @@ export default function ContactSection() {
     return () => window.removeEventListener('keydown', onKey);
   }, [drawerOpen]);
 
-  // Single synchronized 1:1 scrubbed timeline across base obsidian and inverted
-  // burnt-orange spotlight layers (compositor transforms + opacity only; 0.0px delta).
+  // Single synchronized scrubbed timeline across base obsidian and inverted
+  // burnt-orange spotlight layers (0.0px alignment delta; compositor props only).
   useGSAP(
     () => {
       const poster = posterRef.current;
@@ -186,20 +186,20 @@ export default function ContactSection() {
         scrollTrigger: {
           trigger: poster,
           start: 'top 94%',
-          end: 'center 52%',
-          scrub: true,
+          end: 'center 50%',
+          scrub: 0.3,
           invalidateOnRefresh: true,
         },
       });
 
       if (metaEls.length) {
-        tl.fromTo(metaEls, { opacity: 0.3 }, { opacity: 1, duration: 0.5, ease: 'none' }, 0);
+        tl.fromTo(metaEls, { opacity: 0.15, y: 12 }, { opacity: 1, y: 0, duration: 0.45, ease: 'none' }, 0);
       }
 
       if (headlineBlocks.length) {
         tl.fromTo(
           headlineBlocks,
-          { scale: 1.05, transformOrigin: '50% 50%' },
+          { scale: 1.04, transformOrigin: '50% 50%' },
           { scale: 1, duration: 1, ease: 'none' },
           0
         );
@@ -208,8 +208,8 @@ export default function ContactSection() {
       if (line1.length) {
         tl.fromTo(
           line1,
-          { yPercent: 58, xPercent: -3 },
-          { yPercent: 0, xPercent: 0, duration: 0.82, ease: 'none' },
+          { yPercent: 108, xPercent: -2.5, opacity: 0.06 },
+          { yPercent: 0, xPercent: 0, opacity: 1, duration: 0.78, ease: 'none' },
           0
         );
       }
@@ -217,36 +217,36 @@ export default function ContactSection() {
       if (line2.length) {
         tl.fromTo(
           line2,
-          { yPercent: 70, xPercent: 4 },
-          { yPercent: 0, xPercent: 0, duration: 0.86, ease: 'none' },
-          0.08
+          { yPercent: 108, xPercent: 3.5, opacity: 0.06 },
+          { yPercent: 0, xPercent: 0, opacity: 1, duration: 0.82, ease: 'none' },
+          0.1
         );
       }
 
       if (line3.length) {
         tl.fromTo(
           line3,
-          { yPercent: 80, xPercent: -2 },
-          { yPercent: 0, xPercent: 0, duration: 0.88, ease: 'none' },
-          0.12
+          { yPercent: 108, xPercent: -2, opacity: 0.06 },
+          { yPercent: 0, xPercent: 0, opacity: 1, duration: 0.82, ease: 'none' },
+          0.18
         );
       }
 
       if (introEls.length) {
         tl.fromTo(
           introEls,
-          { opacity: 0.25, y: 12 },
-          { opacity: 1, y: 0, duration: 0.45, ease: 'none' },
-          0.52
+          { opacity: 0.08, y: 18 },
+          { opacity: 1, y: 0, duration: 0.42, ease: 'none' },
+          0.56
         );
       }
 
       if (footerEls.length) {
         tl.fromTo(
           footerEls,
-          { opacity: 0.3, y: 10 },
-          { opacity: 1, y: 0, duration: 0.45, ease: 'none' },
-          0.55
+          { opacity: 0.12, y: 14 },
+          { opacity: 1, y: 0, duration: 0.4, ease: 'none' },
+          0.6
         );
       }
     },
