@@ -41,7 +41,7 @@ const FS = `
     float ripple = sin(dist * 28.0 - u_time * 5.0) * exp(-dist * 4.5);
     vec2 disp = normalize(d + vec2(0.0001)) * ripple * 0.014 * u_hover;
 
-    float zoom = mix(1.0, 1.055, u_hover);
+    float zoom = mix(1.0, 1.018, u_hover);
     vec2 zUv = (v_uv - 0.5) / zoom + 0.5;
     vec2 baseUv = coverUv(zUv + disp, u_res, u_imgRes);
 
@@ -293,7 +293,7 @@ export default function DisplacementImage({
         className={`h-full w-full object-cover transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           shaderReady
             ? 'opacity-0'
-            : 'opacity-100 saturate-[0.78] group-hover:scale-[1.045] group-hover:saturate-100 group-data-[touch-active=true]:scale-[1.045] group-data-[touch-active=true]:saturate-100'
+            : 'opacity-100 saturate-[0.78] group-hover:scale-[1.02] group-hover:saturate-100 group-data-[touch-active=true]:scale-[1.02] group-data-[touch-active=true]:saturate-100'
         } ${imgClassName}`}
       />
       {!shaderReady && (

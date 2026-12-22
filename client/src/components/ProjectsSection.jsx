@@ -90,9 +90,9 @@ function FullBleedCollisionPoster({ project, index }) {
       if (mediaInnerRef.current) {
         gsap.fromTo(
           mediaInnerRef.current,
-          { scale: 1.07 },
+          { yPercent: -6 },
           {
-            scale: 1,
+            yPercent: 6,
             ease: 'none',
             scrollTrigger: {
               trigger,
@@ -124,7 +124,7 @@ function FullBleedCollisionPoster({ project, index }) {
           as="span"
           variant="settle"
           contentKey={`${project.slug}-project`}
-          options={{ mode: 'toggle', x: isRight ? 12 : -12, y: 0, start: 'top 90%', duration: 0.65 }}
+          options={{ mode: 'scrub', x: isRight ? 12 : -12, y: 0, start: 'top 94%', end: 'top 62%', scrub: 0.4 }}
           className="text-[#C46B42]"
         >
           {`PROJECT ${num} / ${project.category || 'ARCHIVE'}`}
@@ -133,7 +133,7 @@ function FullBleedCollisionPoster({ project, index }) {
           as="span"
           variant="settle"
           contentKey={`${project.slug}-meta`}
-          options={{ mode: 'toggle', x: isRight ? -12 : 12, y: 0, start: 'top 90%', duration: 0.65 }}
+          options={{ mode: 'scrub', x: isRight ? -12 : 12, y: 0, start: 'top 94%', end: 'top 62%', scrub: 0.4 }}
           className="text-[#AAA69E]"
         >
           {`${project.year || '2026'} · ${(project.techStack || []).slice(0, 4).join(' / ')}`}
@@ -150,9 +150,13 @@ function FullBleedCollisionPoster({ project, index }) {
         >
           <div
             data-exhibit-clip
-            className="relative aspect-[4/3] w-full overflow-hidden bg-[#171715] sm:aspect-[16/9] lg:h-[78dvh] lg:aspect-auto"
+            className="relative aspect-[16/10] w-full overflow-hidden bg-[#171715] lg:h-[82dvh] lg:aspect-auto"
           >
-            <div ref={mediaInnerRef} className="h-full w-full">
+            <div
+              ref={mediaInnerRef}
+              data-parallax-media
+              className="relative -top-[9%] h-[118%] w-full will-change-transform"
+            >
               {project.imageUrl ? (
                 <DisplacementImage
                   src={project.imageUrl}
@@ -188,14 +192,12 @@ function FullBleedCollisionPoster({ project, index }) {
           variant="line"
           contentKey={`${project.slug}-${cleanSummary(project.summary)}`}
           options={{
-            mode: 'toggle',
-            start: 'top 92%',
-            end: 'bottom 4%',
-            duration: 0.74,
-            stagger: 0.075,
-            yPercent: 100,
-            ease: 'power3.out',
-            fromOpacity: 0,
+            mode: 'scrub',
+            start: 'top 94%',
+            end: 'top 56%',
+            scrub: 0.45,
+            yPercent: 98,
+            fromOpacity: 0.06,
           }}
           className={`max-w-xl font-sans text-[14.5px] leading-[1.68] text-[#AAA69E] sm:text-[15.5px] ${
             isRight ? 'md:text-right' : 'md:text-left'
@@ -311,13 +313,13 @@ export default function ProjectsSection({ onProjectsLoaded }) {
             clipPath: 'inset(0% 0% 0% 0%)',
             opacity: 1,
             duration: 0.52,
-            stagger: 0.05,
-            ease: 'power3.out',
+            stagger: 0.08,
+            ease: 'power2.out',
             scrollTrigger: {
               trigger: section,
-              start: 'top 90%',
-              end: 'bottom 8%',
-              toggleActions: 'play reverse play reverse',
+              start: 'top 94%',
+              end: 'top 62%',
+              scrub: 0.35,
               invalidateOnRefresh: true,
             },
           }
@@ -357,7 +359,7 @@ export default function ProjectsSection({ onProjectsLoaded }) {
             as="p"
             variant="settle"
             contentKey={`03-exhibitions-${visibleProjects.length}`}
-            options={{ mode: 'toggle', y: 12, start: 'top 90%', duration: 0.68 }}
+            options={{ mode: 'scrub', y: 12, start: 'top 94%', end: 'top 64%', scrub: 0.4 }}
             className="font-mono text-[10.5px] tracking-[0.22em] text-[#C46B42] uppercase"
           >
             {`03 / Selected Exhibitions (${String(visibleProjects.length).padStart(2, '0')})`}
@@ -365,18 +367,19 @@ export default function ProjectsSection({ onProjectsLoaded }) {
           <TypeReveal
             as="h2"
             variant="char"
-            contentKey="archive-projects-heading"
+            contentKey="project-heading"
             options={{
-              start: 'top 94%',
-              end: 'top 44%',
-              scrub: 0.2,
+              mode: 'scrub',
+              start: 'top 92%',
+              end: 'top 48%',
+              scrub: 0.4,
               yPercent: 112,
-              fromOpacity: 0.12,
-              staggerSpan: 0.56,
+              fromOpacity: 1,
+              staggerSpan: 0.48,
             }}
             className="font-display mt-2 text-[clamp(3.2rem,10vw,8.8rem)] leading-[0.9] tracking-[-0.02em] text-[#E9E5DD] uppercase"
           >
-            Archive <span className="font-serif font-normal italic text-[#C46B42]">Projects.</span>
+            Project
           </TypeReveal>
         </div>
 

@@ -49,18 +49,18 @@ export function animateLineMask(el, options = {}) {
   if (!el || prefersReducedMotion()) return () => {};
 
   const {
-    start = 'top 88%',
-    end = 'bottom 6%',
-    scrub = 0.3,
-    mode = 'toggle',
+    start = 'top 92%',
+    end = 'top 54%',
+    scrub = 0.45,
+    mode = 'scrub',
     immediate = false,
     trigger = el,
-    yPercent = 105,
-    duration = 0.9,
-    stagger = 0.08,
+    yPercent = 98,
+    duration = 0.85,
+    stagger = 0.075,
     delay = 0,
     ease = 'power3.out',
-    fromOpacity = 0,
+    fromOpacity = 0.08,
   } = options;
 
   const state = { tl: null, tween: null };
@@ -101,20 +101,21 @@ export function animateLineMask(el, options = {}) {
 
         if (mode === 'scrub') {
           const count = self.lines.length;
+          const startOp = fromOpacity;
           const tl = gsap.timeline({
             scrollTrigger: makeScrub(trigger, { start, end, scrub }),
           });
-          gsap.set(self.lines, { yPercent, opacity: Math.max(fromOpacity, 0.06) });
+          gsap.set(self.lines, { yPercent, opacity: startOp });
           self.lines.forEach((line, i) => {
-            const pos = count > 1 ? (i / (count - 1)) * 0.32 : 0;
+            const pos = count > 1 ? (i / (count - 1)) * 0.34 : 0;
             tl.fromTo(
               line,
-              { yPercent, opacity: Math.max(fromOpacity, 0.06) },
+              { yPercent, opacity: startOp },
               {
                 yPercent: 0,
                 opacity: 1,
-                duration: 0.68,
-                ease: 'none',
+                duration: 0.66,
+                ease: 'power2.out',
                 immediateRender: false,
               },
               pos
@@ -156,18 +157,18 @@ export function animateWordMask(el, options = {}) {
   if (!el || prefersReducedMotion()) return () => {};
 
   const {
-    start = 'top 90%',
-    end = 'bottom 6%',
-    scrub = 0.3,
-    mode = 'toggle',
+    start = 'top 92%',
+    end = 'top 52%',
+    scrub = 0.45,
+    mode = 'scrub',
     immediate = false,
     trigger = el,
-    yPercent = 108,
-    duration = 0.96,
+    yPercent = 104,
+    duration = 0.92,
     stagger = 0.075,
     delay = 0,
     ease = 'expo.out',
-    fromOpacity = 0,
+    fromOpacity = 0.08,
     maxWords = 10,
   } = options;
 
@@ -182,7 +183,7 @@ export function animateWordMask(el, options = {}) {
       trigger,
       yPercent,
       duration,
-      stagger: 0.08,
+      stagger: 0.075,
       delay,
       ease,
       fromOpacity,
@@ -230,17 +231,17 @@ export function animateWordMask(el, options = {}) {
           const tl = gsap.timeline({
             scrollTrigger: makeScrub(trigger, { start, end, scrub }),
           });
-          gsap.set(self.words, { yPercent, opacity: Math.max(fromOpacity, 0.06) });
+          gsap.set(self.words, { yPercent, opacity: fromOpacity });
           self.words.forEach((word, i) => {
             const pos = count > 1 ? (i / (count - 1)) * 0.35 : 0;
             tl.fromTo(
               word,
-              { yPercent, opacity: Math.max(fromOpacity, 0.06) },
+              { yPercent, opacity: fromOpacity },
               {
                 yPercent: 0,
                 opacity: 1,
                 duration: 0.65,
-                ease: 'none',
+                ease: 'power2.out',
                 immediateRender: false,
               },
               pos
@@ -274,21 +275,27 @@ export function animateWordMask(el, options = {}) {
 }
 
 /**
- * Split-Character Masked Reveal (scrubbed to scroll progress).
+ * Split-Character Masked Reveal (supports reversible `toggle` or `scrub`).
  * Wraps each character in a descender-safe overflow-hidden mask and glides
- * characters upward in sequence as the visitor scrolls — fully reversible.
+ * characters upward in sequence — always reversible (never `once: true`).
  */
 export function animateCharMask(el, options = {}) {
   if (!el || prefersReducedMotion()) return () => {};
 
   const {
-    start = 'top 94%',
-    end = 'top 44%',
-    scrub = 0.2,
+    start = 'top 92%',
+    end = 'top 48%',
+    scrub = 0.4,
+    mode = 'scrub',
+    immediate = false,
     trigger = el,
-    yPercent = 112,
-    fromOpacity = 0.12,
-    staggerSpan = 0.56,
+    yPercent = 108,
+    duration = 0.85,
+    stagger = 0.032,
+    delay = 0,
+    ease = 'expo.out',
+    fromOpacity = 0.08,
+    staggerSpan = 0.48,
   } = options;
 
   const state = { tl: null, tween: null };
@@ -312,8 +319,41 @@ export function animateCharMask(el, options = {}) {
         state.tl?.kill();
         state.tween?.kill();
 
+        if (immediate) {
+          state.tween = gsap.fromTo(
+            self.chars,
+            { yPercent, opacity: fromOpacity },
+            {
+              yPercent: 0,
+              opacity: 1,
+              duration,
+              stagger,
+              delay,
+              ease,
+            }
+          );
+          return state.tween;
+        }
+
+        if (mode === 'toggle') {
+          state.tween = gsap.fromTo(
+            self.chars,
+            { yPercent, opacity: fromOpacity },
+            {
+              yPercent: 0,
+              opacity: 1,
+              duration,
+              stagger,
+              delay,
+              ease,
+              scrollTrigger: makeToggle(trigger, { start, end }),
+            }
+          );
+          return state.tween;
+        }
+
         const count = self.chars.length;
-        const dur = Math.max(0.32, 1 - staggerSpan);
+        const dur = Math.max(0.36, 1 - staggerSpan);
         const tl = gsap.timeline({
           scrollTrigger: makeScrub(trigger, { start, end, scrub }),
         });
@@ -327,7 +367,7 @@ export function animateCharMask(el, options = {}) {
               yPercent: 0,
               opacity: 1,
               duration: dur,
-              ease: 'none',
+              ease: 'power2.out',
               immediateRender: false,
             },
             pos
@@ -467,10 +507,10 @@ export function animateClipReveal(el, options = {}) {
 
   const {
     trigger = el,
-    start = 'top 90%',
-    end = 'bottom 6%',
-    scrub = 0.25,
-    mode = 'toggle',
+    start = 'top 94%',
+    end = 'top 62%',
+    scrub = 0.4,
+    mode = 'scrub',
     direction = 'left',
     duration = 0.68,
     ease = 'power3.out',
@@ -492,7 +532,7 @@ export function animateClipReveal(el, options = {}) {
   };
 
   if (mode === 'scrub') {
-    toVars.ease = 'none';
+    toVars.ease = 'power2.out';
     toVars.scrollTrigger = makeScrub(trigger, { start, end, scrub });
   } else {
     toVars.duration = duration;
@@ -513,21 +553,21 @@ export function animateSettle(el, options = {}) {
 
   const {
     trigger = el,
-    start = 'top 90%',
-    end = 'bottom 6%',
-    scrub = 0.25,
-    mode = 'toggle',
+    start = 'top 94%',
+    end = 'top 62%',
+    scrub = 0.4,
+    mode = 'scrub',
     y = 14,
     x = 0,
     duration = 0.65,
     delay = 0,
     ease = 'power3.out',
-    fromOpacity = 0,
+    fromOpacity = 0.08,
   } = options;
 
   const toVars = { y: 0, x: 0, opacity: 1 };
   if (mode === 'scrub') {
-    toVars.ease = 'none';
+    toVars.ease = 'power2.out';
     toVars.scrollTrigger = makeScrub(trigger, { start, end, scrub });
   } else {
     toVars.duration = duration;

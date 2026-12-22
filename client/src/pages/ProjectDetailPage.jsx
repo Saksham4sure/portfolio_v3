@@ -459,13 +459,12 @@ export default function ProjectDetailPage() {
                       variant="line"
                       contentKey={`${project.slug}-${sec.id}`}
                       options={{
-                        mode: 'toggle',
-                        start: 'top 90%',
-                        end: 'bottom 4%',
-                        duration: 0.9,
-                        stagger: 0.08,
-                        yPercent: 105,
-                        ease: 'power3.out',
+                        mode: 'scrub',
+                        start: 'top 92%',
+                        end: 'top 56%',
+                        scrub: 0.45,
+                        yPercent: 100,
+                        fromOpacity: 0.08,
                       }}
                       className="font-condensed text-3xl font-semibold text-[#E9E5DD] uppercase sm:text-4xl"
                     >
@@ -480,13 +479,12 @@ export default function ProjectDetailPage() {
                         variant="line"
                         contentKey={`${project.slug}-${sec.id}-p-${i}`}
                         options={{
-                          mode: 'toggle',
-                          start: 'top 92%',
-                          end: 'bottom 4%',
-                          duration: 0.72,
-                          stagger: 0.065,
+                          mode: 'scrub',
+                          start: 'top 94%',
+                          end: 'top 56%',
+                          scrub: 0.45,
                           yPercent: 95,
-                          ease: 'power3.out',
+                          fromOpacity: 0.06,
                         }}
                       >
                         {p}
@@ -508,7 +506,7 @@ export default function ProjectDetailPage() {
                   as="h2"
                   variant="line"
                   contentKey={`${project.slug}-outcomes`}
-                  options={{ mode: 'toggle', start: 'top 90%', end: 'bottom 4%', duration: 0.88, yPercent: 105, ease: 'power3.out' }}
+                  options={{ mode: 'scrub', start: 'top 92%', end: 'top 58%', scrub: 0.45, yPercent: 100, fromOpacity: 0.08 }}
                   className="font-condensed text-3xl font-semibold text-[#E9E5DD] uppercase"
                 >
                   Key Outcomes
@@ -532,7 +530,7 @@ export default function ProjectDetailPage() {
                   as="h2"
                   variant="line"
                   contentKey={`${project.slug}-tech`}
-                  options={{ mode: 'toggle', start: 'top 90%', end: 'bottom 4%', duration: 0.88, yPercent: 105, ease: 'power3.out' }}
+                  options={{ mode: 'scrub', start: 'top 92%', end: 'top 58%', scrub: 0.45, yPercent: 100, fromOpacity: 0.08 }}
                   className="font-condensed text-3xl font-semibold text-[#E9E5DD] uppercase"
                 >
                   Technologies
@@ -558,7 +556,7 @@ export default function ProjectDetailPage() {
                 as="h2"
                 variant="line"
                 contentKey={`${project.slug}-frames`}
-                options={{ mode: 'toggle', start: 'top 90%', end: 'bottom 4%', duration: 0.88, yPercent: 105, ease: 'power3.out' }}
+                options={{ mode: 'scrub', start: 'top 92%', end: 'top 58%', scrub: 0.45, yPercent: 100, fromOpacity: 0.08 }}
                 className="font-condensed text-3xl font-semibold text-[#E9E5DD] uppercase sm:text-4xl"
               >
                 Exhibition Frames
@@ -566,7 +564,7 @@ export default function ProjectDetailPage() {
               <TypeReveal
                 as="span"
                 variant="settle"
-                options={{ mode: 'toggle', y: 10, start: 'top 90%', end: 'bottom 4%', duration: 0.65 }}
+                options={{ mode: 'scrub', y: 10, start: 'top 94%', end: 'top 64%', scrub: 0.4 }}
                 className="font-mono text-[10px] tracking-[0.16em] text-[#77736D] uppercase"
               >
                 Click any frame to expand
@@ -647,13 +645,12 @@ export default function ProjectDetailPage() {
                   variant="word"
                   contentKey={`next-${nextProject.slug}`}
                   options={{
-                    mode: 'toggle',
-                    start: 'top 92%',
-                    end: 'bottom 4%',
-                    duration: 0.92,
-                    stagger: 0.075,
-                    yPercent: 105,
-                    ease: 'expo.out',
+                    mode: 'scrub',
+                    start: 'top 94%',
+                    end: 'top 58%',
+                    scrub: 0.42,
+                    yPercent: 102,
+                    fromOpacity: 0.08,
                   }}
                   className="font-display mt-2 text-[clamp(2rem,4.6vw,3.6rem)] leading-[1.04] text-[#E9E5DD] uppercase transition-colors group-hover:text-[#C46B42]"
                 >

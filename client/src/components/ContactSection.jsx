@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSite } from '../context/SiteContext.jsx';
 import { api } from '../lib/api.js';
-import { gsap, useGSAP } from '../lib/gsap.js';
+import { ARCHIVE_EASES, gsap, useGSAP } from '../lib/gsap.js';
 import { lockScroll } from '../lib/scrollLock.js';
 import { prefersReducedMotion } from '../lib/textMotion.js';
 import Magnetic from './Magnetic.jsx';
@@ -139,13 +139,17 @@ export default function ContactSection() {
     if (drawerOpen) {
       hasOpenedRef.current = true;
       gsap.set(drawer, { display: 'flex', pointerEvents: 'auto' });
-      gsap.fromTo(drawer, { yPercent: 100 }, { yPercent: 0, duration: 0.56, ease: 'expo.inOut' });
+      gsap.fromTo(
+        drawer,
+        { yPercent: 100 },
+        { yPercent: 0, duration: 0.72, ease: ARCHIVE_EASES.drawer }
+      );
     } else if (hasOpenedRef.current) {
       gsap.set(drawer, { pointerEvents: 'none' });
       gsap.to(drawer, {
         yPercent: 100,
-        duration: 0.42,
-        ease: 'expo.inOut',
+        duration: 0.52,
+        ease: ARCHIVE_EASES.drawer,
         onComplete: () => {
           gsap.set(drawer, { display: 'none' });
         },
@@ -167,62 +171,110 @@ export default function ContactSection() {
     return () => window.removeEventListener('keydown', onKey);
   }, [drawerOpen]);
 
-  // Synchronized scroll-linked movement on the big poster lines across BOTH
-  // obsidian base and inverted burnt-orange spotlight layers (no reveal hide; 0.0px delta).
+  // Silky reversible reveal + separate smoothed horizontal drift across BOTH
+  // obsidian base and inverted burnt-orange spotlight layers (0.0px delta).
   useGSAP(
     () => {
       const poster = posterRef.current;
       if (!poster || prefersReducedMotion()) return;
 
       const metaEls = poster.querySelectorAll('[data-contact-meta]');
-      const line1 = poster.querySelectorAll('[data-contact-line="0"]');
-      const line2 = poster.querySelectorAll('[data-contact-line="1"]');
-      const line3 = poster.querySelectorAll('[data-contact-line="2"]');
+      const line0 = poster.querySelectorAll('[data-contact-line="0"]');
+      const line1 = poster.querySelectorAll('[data-contact-line="1"]');
+      const line2 = poster.querySelectorAll('[data-contact-line="2"]');
+      const drift0 = poster.querySelectorAll('[data-contact-drift="0"]');
+      const drift1 = poster.querySelectorAll('[data-contact-drift="1"]');
+      const drift2 = poster.querySelectorAll('[data-contact-drift="2"]');
       const introEls = poster.querySelectorAll('[data-contact-intro]');
-      const footerEls = poster.querySelectorAll('[data-contact-footer]');
-      const headlineBlocks = poster.querySelectorAll('[data-contact-headline]');
+      const ctaEls = poster.querySelectorAll('[data-contact-cta]');
+      const ruleEls = poster.querySelectorAll('[data-contact-rule]');
+      const footerEls = poster.querySelectorAll('[data-contact-footer-content]');
 
-      const tl = gsap.timeline({
+      // 1. Scroll-scrubbed entrance choreography (masked curtain rise + hairline draw)
+      const revealTl = gsap.timeline({
         scrollTrigger: {
           trigger: poster,
-          start: 'top bottom',
-          end: 'bottom bottom',
-          scrub: true,
+          start: 'top 96%',
+          end: 'center 56%',
+          scrub: 0.45,
           invalidateOnRefresh: true,
         },
       });
 
       if (metaEls.length) {
-        tl.fromTo(metaEls, { opacity: 0.35, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: 'none' }, 0.25);
-      }
-
-      if (headlineBlocks.length) {
-        tl.fromTo(
-          headlineBlocks,
-          { scale: 1.03, transformOrigin: '50% 50%' },
-          { scale: 1, duration: 1, ease: 'none' },
+        revealTl.fromTo(
+          metaEls,
+          { y: 18, opacity: 0.08 },
+          { y: 0, opacity: 1, duration: 0.32, stagger: 0.05, ease: 'power2.out' },
           0
         );
       }
 
-      if (line1.length) {
-        tl.fromTo(line1, { xPercent: -3.5 }, { xPercent: 0, duration: 1, ease: 'none' }, 0);
-      }
-
-      if (line2.length) {
-        tl.fromTo(line2, { xPercent: 4.5 }, { xPercent: 0, duration: 1, ease: 'none' }, 0);
-      }
-
-      if (line3.length) {
-        tl.fromTo(line3, { xPercent: -2.5 }, { xPercent: 0, duration: 1, ease: 'none' }, 0);
-      }
+      [line0, line1, line2].forEach((line, idx) => {
+        if (!line.length) return;
+        revealTl.fromTo(
+          line,
+          { yPercent: 108, opacity: 0.15 },
+          { yPercent: 0, opacity: 1, duration: 0.48, ease: 'power2.out' },
+          0.06 + idx * 0.09
+        );
+      });
 
       if (introEls.length) {
-        tl.fromTo(introEls, { opacity: 0.2, y: 14 }, { opacity: 1, y: 0, duration: 0.42, ease: 'none' }, 0.48);
+        revealTl.fromTo(
+          introEls,
+          { y: 22, opacity: 0.06 },
+          { y: 0, opacity: 1, duration: 0.4, ease: 'power2.out' },
+          0.42
+        );
+      }
+
+      if (ctaEls.length) {
+        revealTl.fromTo(
+          ctaEls,
+          { y: 20, scale: 0.96, opacity: 0.06 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.38, ease: 'power2.out' },
+          0.5
+        );
+      }
+
+      if (ruleEls.length) {
+        revealTl.fromTo(
+          ruleEls,
+          { scaleX: 0, transformOrigin: '0% 50%' },
+          { scaleX: 1, duration: 0.46, ease: 'power2.out' },
+          0.44
+        );
       }
 
       if (footerEls.length) {
-        tl.fromTo(footerEls, { opacity: 0.25, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: 'none' }, 0.55);
+        revealTl.fromTo(
+          footerEls,
+          { y: 16, opacity: 0.06 },
+          { y: 0, opacity: 1, duration: 0.42, ease: 'power2.out' },
+          0.58
+        );
+      }
+
+      // 2. Separate smoothed continuous horizontal drift on outer wrappers
+      const driftTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: poster,
+          start: 'top bottom',
+          end: 'bottom bottom',
+          scrub: 0.55,
+          invalidateOnRefresh: true,
+        },
+      });
+
+      if (drift0.length) {
+        driftTl.fromTo(drift0, { xPercent: -3.5 }, { xPercent: 0, duration: 1, ease: 'none' }, 0);
+      }
+      if (drift1.length) {
+        driftTl.fromTo(drift1, { xPercent: 4.5 }, { xPercent: 0, duration: 1, ease: 'none' }, 0);
+      }
+      if (drift2.length) {
+        driftTl.fromTo(drift2, { xPercent: -2.5 }, { xPercent: 0, duration: 1, ease: 'none' }, 0);
       }
     },
     { scope: posterRef, dependencies: [headlineLines.join('|')] }
@@ -251,7 +303,10 @@ export default function ContactSection() {
   };
 
   const renderPosterTypography = (inverted = false) => (
-    <div className="flex min-h-[88dvh] w-full flex-col justify-between px-5 pb-10 pt-24 sm:px-8 md:px-10">
+    <div
+      data-spotlight-layer={inverted ? 'inverted' : 'base'}
+      className="flex min-h-[88dvh] w-full flex-col justify-between px-5 pb-10 pt-24 sm:px-8 md:px-10"
+    >
       <div className="flex flex-wrap items-center justify-between gap-4 font-mono text-[10.5px] tracking-[0.22em] uppercase">
         <span data-contact-meta className={inverted ? 'text-[#090909]' : 'text-[#C46B42]'}>
           {site.contact?.eyebrow || '07 / THE EXIT'}
@@ -269,17 +324,17 @@ export default function ContactSection() {
             inverted ? 'text-[#090909]' : 'text-[#E9E5DD]'
           }`}
         >
-          <span className="type-reveal-mask block overflow-hidden">
+          <span data-contact-drift="0" className="type-reveal-mask block overflow-hidden">
             <span data-contact-line="0" className="block">
               {headlineLines[0]}
             </span>
           </span>
-          <span className="type-reveal-mask block overflow-hidden text-right font-serif font-normal italic tracking-[-0.025em]">
+          <span data-contact-drift="1" className="type-reveal-mask block overflow-hidden text-right font-serif font-normal italic tracking-[-0.025em]">
             <span data-contact-line="1" className="block">
               {headlineLines[1]}
             </span>
           </span>
-          <span className="type-reveal-mask block overflow-hidden">
+          <span data-contact-drift="2" className="type-reveal-mask block overflow-hidden">
             <span data-contact-line="2" className="block">
               {headlineLines[2]?.replace(/\.$/, '')}
               <span className={inverted ? 'text-[#E9E5DD]' : 'text-[#C46B42]'}>.</span>
@@ -295,57 +350,66 @@ export default function ContactSection() {
             {site.contact?.intro}
           </p>
 
-          <Magnetic strength={0.28} maxOffset={10}>
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              data-cursor-label="WRITE"
-              className={`cursor-pointer px-7 py-4 font-mono text-xs font-semibold tracking-[0.2em] uppercase transition-transform duration-300 hover:scale-[1.03] ${
-                inverted ? 'bg-[#090909] text-[#E9E5DD]' : 'bg-[#C46B42] text-[#090909] hover:bg-[#E9E5DD]'
-              }`}
-            >
-              [ Open Transmission ↗ ]
-            </button>
-          </Magnetic>
+          <div data-contact-cta>
+            <Magnetic strength={0.28} maxOffset={10}>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                data-cursor-label="WRITE"
+                className={`cursor-pointer px-7 py-4 font-mono text-xs font-semibold tracking-[0.2em] uppercase transition-transform duration-300 hover:scale-[1.03] ${
+                  inverted ? 'bg-[#090909] text-[#E9E5DD]' : 'bg-[#C46B42] text-[#090909] hover:bg-[#E9E5DD]'
+                }`}
+              >
+                [ Open Transmission ↗ ]
+              </button>
+            </Magnetic>
+          </div>
         </div>
       </div>
 
       {/* Edge-to-Edge Email & Social Horizon */}
-      <div
-        data-contact-footer
-        className={`flex flex-col justify-between gap-5 border-t pt-6 md:flex-row md:items-center ${inverted ? 'border-[#090909]/30' : 'border-[rgba(233,229,221,0.14)]'}`}
-      >
-        <div className="flex flex-wrap items-center gap-4">
-          <a
-            href={`mailto:${email}`}
-            data-cursor-label="EMAIL"
-            className="break-all font-condensed text-2xl font-semibold tracking-[0.015em] uppercase sm:text-3xl"
-          >
-            {email}
-          </a>
-          <button
-            type="button"
-            onClick={handleCopy}
-            className={`cursor-pointer font-mono text-[10px] tracking-[0.18em] uppercase underline underline-offset-4 ${
-              inverted ? 'text-[#090909]' : 'text-[#C46B42]'
-            }`}
-          >
-            {copied ? 'Copied ✓' : 'Copy'}
-          </button>
-        </div>
-
-        <div className="flex flex-wrap gap-x-6 gap-y-2 font-mono text-[10.5px] tracking-[0.18em] uppercase">
-          {(site.socials || []).map((social) => (
+      <div data-contact-footer className="relative pt-6">
+        <span
+          data-contact-rule
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 top-0 h-px ${inverted ? 'bg-[#090909]/30' : 'bg-[rgba(233,229,221,0.14)]'}`}
+        />
+        <div
+          data-contact-footer-content
+          className="flex flex-col justify-between gap-5 md:flex-row md:items-center"
+        >
+          <div className="flex flex-wrap items-center gap-4">
             <a
-              key={social.name}
-              href={social.url}
-              target="_blank"
-              rel="me noopener noreferrer"
-              className="transition-opacity hover:opacity-70"
+              href={`mailto:${email}`}
+              data-cursor-label="EMAIL"
+              className="break-all font-condensed text-2xl font-semibold tracking-[0.015em] uppercase sm:text-3xl"
             >
-              {social.name} ↗
+              {email}
             </a>
-          ))}
+            <button
+              type="button"
+              onClick={handleCopy}
+              className={`cursor-pointer font-mono text-[10px] tracking-[0.18em] uppercase underline underline-offset-4 ${
+                inverted ? 'text-[#090909]' : 'text-[#C46B42]'
+              }`}
+            >
+              {copied ? 'Copied ✓' : 'Copy'}
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-x-6 gap-y-2 font-mono text-[10.5px] tracking-[0.18em] uppercase">
+            {(site.socials || []).map((social) => (
+              <a
+                key={social.name}
+                href={social.url}
+                target="_blank"
+                rel="me noopener noreferrer"
+                className="transition-opacity hover:opacity-70"
+              >
+                {social.name} ↗
+              </a>
+            ))}
+          </div>
         </div>
       </div>
     </div>

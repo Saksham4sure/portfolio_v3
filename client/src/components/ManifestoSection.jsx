@@ -103,14 +103,14 @@ export default function ManifestoSection() {
             as="span"
             variant="clip"
             contentKey={site.manifesto?.eyebrow || '02 / MANIFESTO'}
-            options={{ mode: 'toggle', direction: 'left', start: 'top 90%', end: 'bottom 4%', duration: 0.72 }}
+            options={{ mode: 'scrub', direction: 'left', start: 'top 94%', end: 'top 62%', scrub: 0.4 }}
           >
             {site.manifesto?.eyebrow || '02 / MANIFESTO'}
           </TypeReveal>
           <TypeReveal
             as="span"
             variant="clip"
-            options={{ mode: 'toggle', direction: 'right', start: 'top 90%', end: 'bottom 4%', duration: 0.72 }}
+            options={{ mode: 'scrub', direction: 'right', start: 'top 94%', end: 'top 62%', scrub: 0.4 }}
           >
             NOT A TEMPLATE.
           </TypeReveal>
@@ -156,11 +156,11 @@ export default function ManifestoSection() {
           contentKey={rawStatement}
           options={{
             mode: 'scrub',
-            start: 'top 92%',
-            end: 'top 52%',
-            scrub: 0.35,
-            yPercent: 105,
-            fromOpacity: 0.08,
+            start: 'top 94%',
+            end: 'top 54%',
+            scrub: 0.45,
+            yPercent: 98,
+            fromOpacity: 0.06,
           }}
           className="ml-auto mt-14 max-w-md border-l-2 border-[#090909] pl-5 font-sans text-sm leading-[1.6] font-medium text-[#090909] sm:text-[15px]"
         >

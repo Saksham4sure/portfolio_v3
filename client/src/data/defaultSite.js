@@ -32,41 +32,49 @@ export const DEFAULT_SITE_SETTINGS = {
     marqueeText: "IF IT WORKS, IT'S ARCHITECTURE",
   },
   skills: {
-    eyebrow: '04 / Capability Index',
+    eyebrow: '04 / Capability Archive',
     title: 'TOOLS OF THE ARCHIVE',
-    subtitle: 'Interactive index of technologies, systems, and creative tooling used in production.',
+    subtitle: 'Curated index of engineering foundations, motion systems, and workflows used in production.',
     categories: [
       {
         id: 'frontend',
         index: '01',
-        title: 'Frontend Development',
+        title: 'FRONTEND',
         description:
-          'High-frame-rate component architectures engineered for clarity, accessibility, and responsive precision across every viewport.',
-        items: ['React', 'Vite', 'TypeScript', 'JavaScript', 'Tailwind CSS', 'HTML5 / CSS3', 'React Router'],
+          'Responsive component architectures built for clarity, visual precision, and effortless frame rates across every screen.',
+        items: ['React', 'JavaScript', 'TypeScript', 'HTML', 'CSS', 'Tailwind CSS'],
       },
       {
         id: 'backend',
         index: '02',
-        title: 'Backend Development',
+        title: 'BACKEND',
         description:
-          'Predictable server-side systems built around secure authentication, payload validation, modular controllers, and resilient API contracts.',
-        items: ['Node.js', 'Express.js', 'REST APIs', 'JWT & bcrypt', 'Python', 'Java', 'Middleware & Security'],
+          'Predictable server-side systems engineered around clean data modeling, secure endpoints, and resilient REST APIs.',
+        items: ['Node.js', 'Express.js', 'MongoDB', 'PostgreSQL', 'REST APIs'],
       },
       {
         id: 'creative',
         index: '03',
-        title: 'UI/UX & Creative Development',
+        title: 'CREATIVE DEVELOPMENT',
         description:
-          'Editorial art direction translated into live motion choreography, custom shaders, micro-interactions, and expressive typography.',
-        items: ['GSAP', 'ScrollTrigger', 'Lenis', 'WebGL / GLSL', 'Canvas 2D', 'Editorial Typography', 'Motion Choreography'],
+          'Editorial art direction translated into scroll-driven choreography, smooth scrolling, and real-time 3D web graphics.',
+        items: ['GSAP', 'ScrollTrigger', 'Lenis', 'Three.js', 'React Three Fiber'],
       },
       {
-        id: 'infra',
+        id: 'design',
         index: '04',
-        title: 'Database & Infrastructure',
+        title: 'DESIGN & INTERACTION',
         description:
-          'Document and relational data modeling paired with cloud media pipelines, caching, version control, and production deployment.',
-        items: ['MongoDB', 'Mongoose', 'PostgreSQL', 'Redis', 'Cloudinary', 'Git & GitHub', 'Vercel / Deployment'],
+          'Expressive digital interfaces shaped by typographic hierarchy, tactile feedback, and intentional visual pacing.',
+        items: ['Interactive interfaces', 'Motion design', 'Responsive design', 'Visual storytelling'],
+      },
+      {
+        id: 'workflow',
+        index: '05',
+        title: 'TOOLS & WORKFLOW',
+        description:
+          'Disciplined tooling for version control, interface prototyping, asset optimization, and dependable shipping.',
+        items: ['Git', 'GitHub', 'Figma', 'Cloudinary', 'Development workflows'],
       },
     ],
   },

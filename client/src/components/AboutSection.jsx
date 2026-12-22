@@ -388,7 +388,7 @@ export default function AboutSection() {
           as="p"
           variant="settle"
           contentKey={site.about?.eyebrow || '05 / THE HUMAN BEHIND THE CODE'}
-          options={{ mode: 'toggle', y: 12, start: 'top 90%', duration: 0.68 }}
+          options={{ mode: 'scrub', y: 12, start: 'top 94%', end: 'top 64%', scrub: 0.4 }}
           className="font-mono text-[10.5px] font-semibold tracking-[0.22em] text-[#C46B42] uppercase"
         >
           {site.about?.eyebrow || '05 / THE HUMAN BEHIND THE CODE'}
@@ -397,7 +397,7 @@ export default function AboutSection() {
           as="p"
           variant="settle"
           contentKey={`${site.location}-${site.coordinates}`}
-          options={{ mode: 'toggle', y: 12, start: 'top 90%', duration: 0.68, delay: 0.06 }}
+          options={{ mode: 'scrub', y: 12, start: 'top 94%', end: 'top 64%', scrub: 0.4 }}
           className="font-mono text-[10.5px] tracking-[0.18em] text-[#090909]/60 uppercase"
         >
           {`${site.location} · ${site.coordinates}`}
@@ -407,15 +407,16 @@ export default function AboutSection() {
       <div className="relative z-10 mx-auto mt-10 max-w-[1680px] px-5 sm:px-8 md:px-10">
         <TypeReveal
           as="h2"
-          variant="flip"
+          variant="char"
           contentKey="about-heading-saksham"
           options={{
+            mode: 'scrub',
             start: 'top 92%',
-            end: 'top 42%',
-            scrub: 0.35,
-            direction: 'up',
-            fromOpacity: 0.14,
-            staggerSpan: 0.56,
+            end: 'top 48%',
+            scrub: 0.4,
+            yPercent: 98,
+            fromOpacity: 0.06,
+            staggerSpan: 0.48,
           }}
           className="font-display text-[clamp(3.2rem,12vw,10.5rem)] leading-[0.88] tracking-[-0.02em] text-[#090909] uppercase"
         >
@@ -489,11 +490,11 @@ export default function AboutSection() {
                 contentKey={site.about.philosophy}
                 options={{
                   mode: 'scrub',
-                  start: 'top 92%',
-                  end: 'center 56%',
-                  scrub: 0.35,
-                  yPercent: 105,
-                  fromOpacity: 0.08,
+                  start: 'top 94%',
+                  end: 'top 56%',
+                  scrub: 0.45,
+                  yPercent: 98,
+                  fromOpacity: 0.06,
                 }}
                 className="bg-[#090909] px-5 py-4 font-serif text-[clamp(1.6rem,3.4vw,2.9rem)] leading-[1.12] italic text-[#E9E5DD] sm:px-7 sm:py-5"
               >
@@ -517,7 +518,7 @@ export default function AboutSection() {
                   as="p"
                   variant="settle"
                   contentKey={`about-note-label-${idx}`}
-                  options={{ mode: 'toggle', y: 12, start: 'top 90%', duration: 0.62, delay: idx * 0.05 }}
+                  options={{ mode: 'scrub', y: 12, start: 'top 94%', end: 'top 66%', scrub: 0.4 }}
                   className="mb-3 font-mono text-[10px] font-semibold tracking-[0.2em] text-[#C46B42] uppercase"
                 >
                   {`NOTE 0${idx + 1}`}
@@ -527,14 +528,12 @@ export default function AboutSection() {
                   variant="line"
                   contentKey={`about-note-${idx}-${paragraph}`}
                   options={{
-                    mode: 'toggle',
-                    start: 'top 90%',
-                    end: 'bottom 4%',
-                    duration: 0.78 + idx * 0.05,
-                    stagger: 0.075,
+                    mode: 'scrub',
+                    start: 'top 94%',
+                    end: 'top 58%',
+                    scrub: 0.45,
                     yPercent: 98,
-                    ease: 'power3.out',
-                    fromOpacity: 0,
+                    fromOpacity: 0.06,
                   }}
                   className="font-sans text-[15px] leading-[1.7] text-[#090909]/85 sm:text-[15.5px]"
                 >

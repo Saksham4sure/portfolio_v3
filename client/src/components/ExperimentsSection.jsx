@@ -338,7 +338,7 @@ export default function ExperimentsSection() {
           <TypeReveal
             as="span"
             variant="clip"
-            options={{ mode: 'toggle', start: 'top 92%', end: 'bottom 4%', duration: 0.66 }}
+            options={{ mode: 'scrub', start: 'top 94%', end: 'top 64%', scrub: 0.4 }}
             className="text-[#E9E5DD]"
           >
             06 / LAB — PARTICLES
@@ -347,7 +347,7 @@ export default function ExperimentsSection() {
             as="span"
             variant="settle"
             contentKey={phrase}
-            options={{ mode: 'toggle', y: 10, start: 'top 92%', end: 'bottom 4%', duration: 0.68, delay: 0.06 }}
+            options={{ mode: 'scrub', y: 10, start: 'top 94%', end: 'top 64%', scrub: 0.4 }}
             className="hidden text-[#77736D] md:inline"
           >
             {phrase}
@@ -357,7 +357,7 @@ export default function ExperimentsSection() {
         <TypeReveal
           as="span"
           variant="settle"
-          options={{ mode: 'toggle', y: 10, start: 'top 92%', end: 'bottom 4%', duration: 0.68, delay: 0.08 }}
+          options={{ mode: 'scrub', y: 10, start: 'top 94%', end: 'top 64%', scrub: 0.4 }}
           className="text-[#77736D]"
         >
           Move pointer or drag to disrupt glyphs
@@ -373,7 +373,14 @@ export default function ExperimentsSection() {
           as="span"
           variant="line"
           contentKey={site.experiments?.description || 'lab-description'}
-          options={{ mode: 'toggle', start: 'top 96%', end: 'bottom -4%', duration: 0.72, stagger: 0.07, yPercent: 95 }}
+          options={{
+            mode: 'scrub',
+            start: 'top 98%',
+            end: 'top 72%',
+            scrub: 0.42,
+            yPercent: 98,
+            fromOpacity: 0.06,
+          }}
         >
           {site.experiments?.description}
         </TypeReveal>
