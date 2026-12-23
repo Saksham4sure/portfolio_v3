@@ -6,6 +6,7 @@ import frontendArt from '../assets/hero-card-01.webp';
 import { useSite } from '../context/SiteContext.jsx';
 import { DEFAULT_SITE_SETTINGS } from '../data/defaultSite.js';
 import { gsap } from '../lib/gsap.js';
+import { subscribeScrollSync } from '../lib/pointerState.js';
 import { prefersReducedMotion } from '../lib/textMotion.js';
 import TypeReveal from './TypeReveal.jsx';
 
@@ -111,6 +112,7 @@ export default function SkillsSection() {
   const rowRefs = useRef([]);
   const rowTlsRef = useRef([]);
   const openSetRef = useRef(new Set());
+  const hoveredRowIdxRef = useRef(-1);
   const [openStates, setOpenStates] = useState({});
 
   const categories = useMemo(() => {
@@ -319,6 +321,7 @@ export default function SkillsSection() {
   const handlePointerEnter = useCallback(
     (idx, e) => {
       if (e.pointerType !== 'mouse') return;
+      hoveredRowIdxRef.current = idx;
       animateOpen(idx, getPointerEdge(e, e.currentTarget));
     },
     [animateOpen]
@@ -327,10 +330,50 @@ export default function SkillsSection() {
   const handlePointerLeave = useCallback(
     (idx, e) => {
       if (e.pointerType !== 'mouse') return;
+      if (hoveredRowIdxRef.current === idx) hoveredRowIdxRef.current = -1;
       animateClose(idx, getPointerEdge(e, e.currentTarget));
     },
     [animateClose]
   );
+
+  // React immediately when rows scroll beneath a stationary cursor
+  useEffect(() => {
+    const edgeForY = (clientY, el) => {
+      if (!el) return 'bottom';
+      const rect = el.getBoundingClientRect();
+      return clientY - rect.top > rect.height * 0.5 ? 'bottom' : 'top';
+    };
+
+    return subscribeScrollSync((p) => {
+      if (prefersReducedMotion()) return;
+      const section = sectionRef.current;
+      if (!section) return;
+
+      if (!p.active) {
+        if (hoveredRowIdxRef.current >= 0) {
+          const prev = hoveredRowIdxRef.current;
+          hoveredRowIdxRef.current = -1;
+          animateClose(prev, 'top');
+        }
+        return;
+      }
+
+      const topEl = document.elementFromPoint(p.x, p.y);
+      const nextRow = topEl?.closest?.('[data-unfold-row]');
+      const nextIdx =
+        nextRow && section.contains(nextRow) ? rowRefs.current.indexOf(nextRow) : -1;
+      const prevIdx = hoveredRowIdxRef.current;
+      if (nextIdx === prevIdx) return;
+
+      if (prevIdx >= 0) {
+        animateClose(prevIdx, edgeForY(p.y, rowRefs.current[prevIdx]));
+      }
+      if (nextIdx >= 0) {
+        animateOpen(nextIdx, edgeForY(p.y, rowRefs.current[nextIdx]));
+      }
+      hoveredRowIdxRef.current = nextIdx;
+    });
+  }, [animateClose, animateOpen]);
 
   const handleToggleClick = useCallback(
     (idx) => {

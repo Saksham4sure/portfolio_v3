@@ -4,6 +4,7 @@ import { useLenis } from '../context/LenisContext.jsx';
 import { usePageTransition } from '../context/NavigationContext.jsx';
 import { useSite } from '../context/SiteContext.jsx';
 import { ARCHIVE_EASES, gsap } from '../lib/gsap.js';
+import { getPointer, isPointerDirectlyOver } from '../lib/pointerState.js';
 import { lockScroll } from '../lib/scrollLock.js';
 import { prefersReducedMotion } from '../lib/textMotion.js';
 import EmailCopyButton, { copyToClipboard } from './EmailCopyButton.jsx';
@@ -65,6 +66,7 @@ function DrawerMarqueeLink({ item, menuOpen, onSelect }) {
   const curtainRef = useRef(null);
   const innerRef = useRef(null);
   const hoverTlRef = useRef(null);
+  const activeRef = useRef(false);
   const [active, setActive] = useState(false);
 
   const killHover = useCallback(() => {
@@ -76,6 +78,7 @@ function DrawerMarqueeLink({ item, menuOpen, onSelect }) {
   useEffect(() => {
     if (menuOpen) return;
     killHover();
+    activeRef.current = false;
     setActive(false);
     if (curtainRef.current) gsap.set(curtainRef.current, { xPercent: 0, yPercent: 101, autoAlpha: 0 });
     if (innerRef.current) gsap.set(innerRef.current, { xPercent: 0, yPercent: -101 });
@@ -89,6 +92,7 @@ function DrawerMarqueeLink({ item, menuOpen, onSelect }) {
       const inner = innerRef.current;
       if (!curtain || !inner) return;
       killHover();
+      activeRef.current = true;
       setActive(true);
 
       if (prefersReducedMotion()) {
@@ -124,12 +128,14 @@ function DrawerMarqueeLink({ item, menuOpen, onSelect }) {
       killHover();
 
       if (prefersReducedMotion()) {
+        activeRef.current = false;
         setActive(false);
         gsap.set(curtain, { autoAlpha: 0 });
         return;
       }
 
       const end = edgeOffsets(edge);
+      activeRef.current = false;
       const tl = gsap.timeline({
         onComplete: () => {
           setActive(false);
@@ -159,6 +165,34 @@ function DrawerMarqueeLink({ item, menuOpen, onSelect }) {
     },
     [killHover]
   );
+
+  // Sync direction-aware marquee when scrolling inside the fullscreen drawer under a stationary mouse
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const el = linkRef.current;
+    const scroller = el?.closest('[data-lenis-prevent]');
+    if (!el || !scroller) return undefined;
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const p = getPointer();
+        if (!p.active) return;
+        const over = isPointerDirectlyOver(el, p.x, p.y);
+        if (over && !activeRef.current) {
+          animateIn(getEntryEdge({ clientX: p.x, clientY: p.y }, el));
+        } else if (!over && activeRef.current) {
+          animateOut(getEntryEdge({ clientX: p.x, clientY: p.y }, el));
+        }
+      });
+    };
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      scroller.removeEventListener('scroll', onScroll);
+    };
+  }, [menuOpen, animateIn, animateOut]);
 
   return (
     <a

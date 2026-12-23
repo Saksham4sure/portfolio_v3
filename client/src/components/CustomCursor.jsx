@@ -164,10 +164,15 @@ export default function CustomCursor() {
       evaluateTarget(target);
     };
 
+    let syncRaf = 0;
     const onScrollSync = () => {
-      if (!visible || lastX < 0 || lastY < 0) return;
-      const el = document.elementFromPoint(lastX, lastY);
-      evaluateTarget(el instanceof Element ? el : null);
+      if (!visible || lastX < 0 || lastY < 0 || syncRaf) return;
+      syncRaf = requestAnimationFrame(() => {
+        syncRaf = 0;
+        if (!visible || lastX < 0 || lastY < 0) return;
+        const el = document.elementFromPoint(lastX, lastY);
+        evaluateTarget(el instanceof Element ? el : null);
+      });
     };
 
     const onPointerDown = (e) => {
@@ -186,15 +191,18 @@ export default function CustomCursor() {
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('scroll', onScrollSync, { passive: true });
+    window.addEventListener('resize', onScrollSync, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
     document.addEventListener('mouseout', onMouseOut);
     window.addEventListener('blur', hideAll);
 
     return () => {
+      if (syncRaf) cancelAnimationFrame(syncRaf);
       document.documentElement.classList.remove('has-custom-cursor');
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('scroll', onScrollSync);
+      window.removeEventListener('resize', onScrollSync);
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
       document.removeEventListener('mouseout', onMouseOut);

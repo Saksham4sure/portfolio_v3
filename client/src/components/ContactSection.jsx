@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSite } from '../context/SiteContext.jsx';
 import { api } from '../lib/api.js';
 import { ARCHIVE_EASES, gsap, useGSAP } from '../lib/gsap.js';
+import { getPointer, isPointerDirectlyOver, subscribeScrollSync } from '../lib/pointerState.js';
 import { lockScroll } from '../lib/scrollLock.js';
 import { prefersReducedMotion } from '../lib/textMotion.js';
 import EmailCopyButton, { copyToClipboard } from './EmailCopyButton.jsx';
@@ -89,10 +90,41 @@ export default function ContactSection() {
     }
   };
 
-  useEffect(() => () => {
-    if (spotStateRef.current.raf) cancelAnimationFrame(spotStateRef.current.raf);
-    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    scanTlsRef.current.forEach((tl) => tl?.kill?.());
+  useEffect(() => {
+    const syncSpotlight = (p) => {
+      const el = posterRef.current;
+      if (!el || prefersReducedMotion()) return;
+      const s = spotStateRef.current;
+      if (!p.active || !isPointerDirectlyOver(el, p.x, p.y)) {
+        if (s.tr > 0) {
+          s.tr = 0;
+          ensureSpotlightLoop();
+        }
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      const nx = ((p.x - r.left) / Math.max(r.width, 1)) * 100;
+      const ny = ((p.y - r.top) / Math.max(r.height, 1)) * 100;
+      if (s.r < 0.5) {
+        s.x = nx;
+        s.y = ny;
+      }
+      s.tx = nx;
+      s.ty = ny;
+      s.tr = 18;
+      ensureSpotlightLoop();
+    };
+
+    const unsubscribe = subscribeScrollSync(syncSpotlight);
+    const initialPtr = getPointer();
+    if (initialPtr.active) syncSpotlight(initialPtr);
+
+    return () => {
+      unsubscribe();
+      if (spotStateRef.current.raf) cancelAnimationFrame(spotStateRef.current.raf);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      scanTlsRef.current.forEach((tl) => tl?.kill?.());
+    };
   }, []);
 
   const onPosterMove = (e) => {

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useSite } from '../context/SiteContext.jsx';
 import { useGSAP } from '../lib/gsap.js';
+import { getPointer, isPointerDirectlyOver, subscribeScrollSync } from '../lib/pointerState.js';
 import { animateContinuous, prefersReducedMotion } from '../lib/textMotion.js';
 import MarqueeSection from './MarqueeSection.jsx';
 import TypeReveal from './TypeReveal.jsx';
@@ -193,14 +194,7 @@ export default function ManifestoSection() {
     };
 
     const syncFromClientPoint = (snapIfClosed = false) => {
-      const slabRect = slab.getBoundingClientRect();
-      const insideSlab =
-        state.clientX >= slabRect.left &&
-        state.clientX <= slabRect.right &&
-        state.clientY >= slabRect.top &&
-        state.clientY <= slabRect.bottom;
-
-      if (!insideSlab) {
+      if (!isPointerDirectlyOver(slab, state.clientX, state.clientY)) {
         state.inside = false;
         state.tr = 0;
         ensureLoop();
@@ -266,28 +260,42 @@ export default function ManifestoSection() {
       ensureLoop();
     };
 
-    const onScrollOrResize = () => {
-      if (!state.inside && state.r < 0.5) return;
+    const onScrollOrResize = (p) => {
       if (prefersReducedMotion()) {
         hideImmediately();
         return;
       }
-      syncFromClientPoint(false);
+      if (!p.active) {
+        if (state.inside || state.r > 0.4) {
+          state.inside = false;
+          state.tr = 0;
+          ensureLoop();
+        }
+        return;
+      }
+      state.clientX = p.x;
+      state.clientY = p.y;
+      const wasOutside = !state.inside && state.r < 0.6;
+      const over = isPointerDirectlyOver(slab, p.x, p.y);
+      if (!over && wasOutside) return;
+      syncFromClientPoint(wasOutside);
     };
 
+    const unsubscribeSync = subscribeScrollSync(onScrollOrResize);
     slab.addEventListener('pointerenter', onPointerEnter, { passive: true });
     slab.addEventListener('pointermove', onPointerMove, { passive: true });
     slab.addEventListener('pointerleave', onPointerLeave, { passive: true });
-    window.addEventListener('scroll', onScrollOrResize, { passive: true });
-    window.addEventListener('resize', onScrollOrResize, { passive: true });
+
+    // Check immediately on mount in case pointer is already resting over the manifesto
+    const initialPtr = getPointer();
+    if (initialPtr.active) onScrollOrResize(initialPtr);
 
     return () => {
       if (state.raf) cancelAnimationFrame(state.raf);
+      unsubscribeSync();
       slab.removeEventListener('pointerenter', onPointerEnter);
       slab.removeEventListener('pointermove', onPointerMove);
       slab.removeEventListener('pointerleave', onPointerLeave);
-      window.removeEventListener('scroll', onScrollOrResize);
-      window.removeEventListener('resize', onScrollOrResize);
       revealLayer.style.removeProperty('--spot-x');
       revealLayer.style.removeProperty('--spot-y');
       revealLayer.style.removeProperty('--spot-r');

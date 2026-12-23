@@ -3,6 +3,7 @@ import sakshamPortrait from '../assets/saksham.webp';
 import { useLenis } from '../context/LenisContext.jsx';
 import { useSite } from '../context/SiteContext.jsx';
 import { ARCHIVE_EASES, gsap, useGSAP } from '../lib/gsap.js';
+import { isPointerDirectlyOver, subscribeScrollSync } from '../lib/pointerState.js';
 import { prefersReducedMotion } from '../lib/textMotion.js';
 import HalftonePortrait from './HalftonePortrait.jsx';
 import Magnetic from './Magnetic.jsx';
@@ -233,6 +234,33 @@ export default function Hero({ ready = true }) {
       });
     }
   }, [notifyMove]);
+
+  useEffect(
+    () =>
+      subscribeScrollSync((p) => {
+        const section = sectionRef.current;
+        if (!section) return;
+        if (!p.active || !isPointerDirectlyOver(section, p.x, p.y)) {
+          if (pointerRef.current.active) handlePointerLeave();
+          return;
+        }
+        pointerRef.current = { x: p.x, y: p.y, active: true };
+        notifyMove();
+        const pEl = portraitRef.current;
+        if (!pEl || prefersReducedMotion()) return;
+        const nx = p.x / Math.max(window.innerWidth, 1) - 0.5;
+        const ny = p.y / Math.max(window.innerHeight, 1) - 0.5;
+        gsap.to(pEl, {
+          x: nx * -22,
+          y: ny * -14,
+          rotate: nx * -1.6,
+          duration: 0.7,
+          ease: 'power3.out',
+          overwrite: 'auto',
+        });
+      }),
+    [handlePointerLeave, notifyMove]
+  );
 
   useGSAP(
     () => {

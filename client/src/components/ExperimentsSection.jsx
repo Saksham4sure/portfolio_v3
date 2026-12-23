@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSite } from '../context/SiteContext.jsx';
+import { isPointerDirectlyOver, subscribeScrollSync } from '../lib/pointerState.js';
 import TypeReveal from './TypeReveal.jsx';
 
 function measureTracked(ctx, text, tracking) {
@@ -292,6 +293,22 @@ function ParticleCanvas({ phrase, chaos }) {
       ensureLoop();
     };
 
+    const unsubscribeSync = subscribeScrollSync((p) => {
+      if (!p.active || !isPointerDirectlyOver(wrap, p.x, p.y)) {
+        if (ptr.active) {
+          ptr.active = false;
+          ensureLoop();
+        }
+        return;
+      }
+      const r = wrap.getBoundingClientRect();
+      ptr.x = p.x - r.left;
+      ptr.y = p.y - r.top;
+      ptr.active = true;
+      settled = false;
+      ensureLoop();
+    });
+
     wrap.addEventListener('pointermove', onMove, { passive: true });
     wrap.addEventListener('pointerdown', onMove, { passive: true });
     wrap.addEventListener('pointerup', onLeave, { passive: true });
@@ -301,6 +318,7 @@ function ParticleCanvas({ phrase, chaos }) {
     return () => {
       disposed = true;
       stopLoop();
+      unsubscribeSync();
       ro?.disconnect();
       io?.disconnect();
       wrap.removeEventListener('pointermove', onMove);

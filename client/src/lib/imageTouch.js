@@ -1,3 +1,5 @@
+import { isPointerDirectlyOver, subscribeScrollSync } from './pointerState.js';
+
 /**
  * Binds unified mouse hover + mobile touch pulse interactions to an image container.
  * Uses CSS `touch-pan-y` on the element so vertical page scrolling stays uninterrupted.
@@ -51,6 +53,8 @@ export function bindImagePointer(el, { onActivate, onDeactivate, decayMs = 1050 
     onActivate?.(pt.x, pt.y, true);
   };
 
+  let mouseHovering = false;
+
   const onMove = (e) => {
     const isTouch = Boolean(e.pointerType && e.pointerType !== 'mouse');
     if (isTouch && !touching) return;
@@ -60,6 +64,8 @@ export function bindImagePointer(el, { onActivate, onDeactivate, decayMs = 1050 
       clearDecay();
       el.dataset.touchActive = 'true';
       setTouchVars(pt.x, pt.y);
+    } else {
+      mouseHovering = true;
     }
     onActivate?.(pt.x, pt.y, isTouch);
   };
@@ -72,8 +78,28 @@ export function bindImagePointer(el, { onActivate, onDeactivate, decayMs = 1050 
 
   const onLeave = (e) => {
     if (e.pointerType && e.pointerType !== 'mouse') return;
+    mouseHovering = false;
     onDeactivate?.(false);
   };
+
+  const unsubscribeSync = subscribeScrollSync((p) => {
+    if (touching) return;
+    if (!p.active || !isPointerDirectlyOver(el, p.x, p.y)) {
+      if (mouseHovering) {
+        mouseHovering = false;
+        onDeactivate?.(false);
+      }
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;
+    mouseHovering = true;
+    onActivate?.(
+      Math.max(0, Math.min(1, (p.x - r.left) / r.width)),
+      Math.max(0, Math.min(1, (p.y - r.top) / r.height)),
+      false
+    );
+  });
 
   el.addEventListener('pointerdown', onDown, { passive: true });
   el.addEventListener('pointermove', onMove, { passive: true });
@@ -83,6 +109,7 @@ export function bindImagePointer(el, { onActivate, onDeactivate, decayMs = 1050 
 
   return () => {
     clearDecay();
+    unsubscribeSync();
     delete el.dataset.touchActive;
     el.removeEventListener('pointerdown', onDown);
     el.removeEventListener('pointermove', onMove);

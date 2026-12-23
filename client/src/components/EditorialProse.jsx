@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gsap, ScrollTrigger, useGSAP } from '../lib/gsap.js';
+import { isPointerDirectlyOver, subscribeScrollSync } from '../lib/pointerState.js';
 
 /**
  * Editorial paragraph reveal mirroring AboutSection's word-by-word ScrollTrigger
@@ -118,12 +119,33 @@ export default function EditorialProse({
     const onResize = () => {
       wordMetricsRef.current = [];
     };
+    const unsubscribeSync = subscribeScrollSync((p) => {
+      const prose = proseRef.current;
+      if (!prose) return;
+      if (!p.active || !isPointerDirectlyOver(prose, p.x, p.y)) {
+        if (pointerPosRef.current.inside) {
+          pointerPosRef.current = { x: -9999, y: -9999, inside: false };
+          setHoveredPara(null);
+          schedulePointerUpdate();
+        }
+        return;
+      }
+      if (!wordMetricsRef.current.length) measureWordMetrics();
+      const rect = prose.getBoundingClientRect();
+      pointerPosRef.current = {
+        x: p.x - rect.left,
+        y: p.y - rect.top,
+        inside: true,
+      };
+      schedulePointerUpdate();
+    });
     window.addEventListener('resize', onResize);
     return () => {
+      unsubscribeSync();
       window.removeEventListener('resize', onResize);
       if (pointerRafRef.current) cancelAnimationFrame(pointerRafRef.current);
     };
-  }, []);
+  }, [measureWordMetrics, schedulePointerUpdate]);
 
   useEffect(() => {
     wordMetricsRef.current = [];
