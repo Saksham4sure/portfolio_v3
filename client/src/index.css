@@ -177,8 +177,9 @@ html.lenis body {
 
 /* CapCut-inspired Manifest heading reveal (progressive angled feathered mask, zero layout shift) */
 .manifest-line {
+  box-sizing: content-box;
   width: fit-content;
-  max-width: calc(100% + 0.2em);
+  max-width: 100%;
   padding: 0.08em 0.14em 0.14em 0.06em;
   margin: -0.08em -0.14em -0.14em -0.06em;
   will-change: transform, opacity, filter;

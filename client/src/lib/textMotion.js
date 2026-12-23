@@ -606,11 +606,6 @@ export function animateManifest(el, options = {}) {
   let split;
 
   try {
-    const computedAlign = window.getComputedStyle(el).textAlign;
-    const isRight = computedAlign === 'right' || computedAlign === 'end';
-    const isCenter = computedAlign === 'center';
-    const origin = isRight ? '100% 55%' : isCenter ? '50% 55%' : '0% 55%';
-
     split = SplitText.create(el, {
       type: 'lines',
       autoSplit: true,
@@ -621,11 +616,22 @@ export function animateManifest(el, options = {}) {
         state.tl?.kill();
         state.tween?.kill();
 
+        const computedAlign = window.getComputedStyle(el).textAlign;
+        const isRight = computedAlign === 'right' || computedAlign === 'end';
+        const isCenter = computedAlign === 'center';
+        const origin = isRight ? '100% 55%' : isCenter ? '50% 55%' : '0% 55%';
+
         self.lines.forEach((line) => {
           line.classList.add('manifest-line');
           line.style.transformOrigin = origin;
-          if (isRight) line.style.marginLeft = 'auto';
-          else if (isCenter) line.style.marginInline = 'auto';
+          line.style.marginLeft = '';
+          line.style.marginRight = '';
+          if (isRight) {
+            line.style.marginLeft = 'auto';
+          } else if (isCenter) {
+            line.style.marginLeft = 'auto';
+            line.style.marginRight = 'auto';
+          }
         });
 
         const initialFilter = fromBlur > 0 ? `blur(${fromBlur}px)` : 'none';
