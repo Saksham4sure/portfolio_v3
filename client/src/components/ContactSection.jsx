@@ -4,43 +4,22 @@ import { api } from '../lib/api.js';
 import { ARCHIVE_EASES, gsap, useGSAP } from '../lib/gsap.js';
 import { lockScroll } from '../lib/scrollLock.js';
 import { prefersReducedMotion } from '../lib/textMotion.js';
+import EmailCopyButton, { copyToClipboard } from './EmailCopyButton.jsx';
 import Magnetic from './Magnetic.jsx';
 
 const INITIAL_FORM = {
   name: '',
   email: '',
   subject: '',
+  timeline: '',
   message: '',
   website: '',
 };
 
-async function copyText(val) {
-  if (navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(val);
-      return true;
-    } catch {
-      // Fallback below for restricted clipboard permissions / non-HTTPS local testing
-    }
-  }
-  try {
-    const textarea = document.createElement('textarea');
-    textarea.value = val;
-    textarea.setAttribute('readonly', '');
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    const ok = document.execCommand('copy');
-    document.body.removeChild(textarea);
-    return ok;
-  } catch {
-    return false;
-  }
-}
+const TIMELINE_OPTIONS = ['ASAP', '1–2 Months', 'Flexible', 'Just Exploring'];
 
 /**
- * Full-Viewport Interactive Closing Poster + Slide-Up Transmission Drawer.
+ * Full-Viewport Interactive Closing Poster + Layered Project Brief Drawer.
  * Zero 2-column form card! Moving the pointer casts a circular burnt-orange
  * clip-path inversion layer across monumental typography.
  */
@@ -48,7 +27,17 @@ export default function ContactSection() {
   const { site } = useSite();
   const posterRef = useRef(null);
   const invertLayerRef = useRef(null);
+  const drawerOverlayRef = useRef(null);
+  const drawerBackdropRef = useRef(null);
+  const drawerAccentRef = useRef(null);
   const drawerRef = useRef(null);
+  const drawerContentRef = useRef(null);
+  const nameInputRef = useRef(null);
+  const toastRef = useRef(null);
+  const toastBarRef = useRef(null);
+  const copyTimerRef = useRef(0);
+  const scanTlsRef = useRef([]);
+  const drawerTlRef = useRef(null);
   const hasOpenedRef = useRef(false);
   const spotStateRef = useRef({ x: 50, y: 50, tx: 50, ty: 50, r: 0, tr: 0, raf: 0 });
 
@@ -57,6 +46,7 @@ export default function ContactSection() {
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState({ type: '', text: '' });
   const [copied, setCopied] = useState(false);
+  const [copyBurst, setCopyBurst] = useState(0);
 
   const headlineLines =
     site.contact?.headlineLines?.length >= 3
@@ -101,6 +91,8 @@ export default function ContactSection() {
 
   useEffect(() => () => {
     if (spotStateRef.current.raf) cancelAnimationFrame(spotStateRef.current.raf);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    scanTlsRef.current.forEach((tl) => tl?.kill?.());
   }, []);
 
   const onPosterMove = (e) => {
@@ -131,34 +123,116 @@ export default function ContactSection() {
     return lockScroll();
   }, [drawerOpen]);
 
+  // Smooth multi-layer rising project brief sheet (backdrop → terracotta sheet → charcoal surface → staggered fields)
   useEffect(() => {
+    const overlay = drawerOverlayRef.current;
+    const backdrop = drawerBackdropRef.current;
+    const accent = drawerAccentRef.current;
     const drawer = drawerRef.current;
-    if (!drawer) return undefined;
-    gsap.killTweensOf(drawer);
+    const content = drawerContentRef.current;
+    if (!overlay || !backdrop || !accent || !drawer || !content) return undefined;
+
+    const items = content.querySelectorAll('[data-brief-item]');
+    const rules = content.querySelectorAll('[data-brief-rule]');
+    const allTargets = [backdrop, accent, drawer, ...items, ...rules];
+
+    drawerTlRef.current?.kill();
+    gsap.killTweensOf(allTargets);
+
+    if (prefersReducedMotion()) {
+      if (drawerOpen) {
+        hasOpenedRef.current = true;
+        gsap.set(overlay, { display: 'block', pointerEvents: 'auto' });
+        gsap.set(backdrop, { opacity: 1 });
+        gsap.set([accent, drawer], { yPercent: 0 });
+        gsap.set(items, { y: 0, opacity: 1 });
+        gsap.set(rules, { scaleX: 1 });
+      } else {
+        gsap.set(overlay, { display: 'none', pointerEvents: 'none' });
+        gsap.set(backdrop, { opacity: 0 });
+        gsap.set([accent, drawer], { yPercent: 100 });
+      }
+      return undefined;
+    }
 
     if (drawerOpen) {
       hasOpenedRef.current = true;
-      gsap.set(drawer, { display: 'flex', pointerEvents: 'auto' });
-      gsap.fromTo(
-        drawer,
-        { yPercent: 100 },
-        { yPercent: 0, duration: 0.72, ease: ARCHIVE_EASES.drawer }
-      );
-    } else if (hasOpenedRef.current) {
-      gsap.set(drawer, { pointerEvents: 'none' });
-      gsap.to(drawer, {
-        yPercent: 100,
-        duration: 0.52,
-        ease: ARCHIVE_EASES.drawer,
+      gsap.set(overlay, { display: 'block', pointerEvents: 'auto' });
+      gsap.set(backdrop, { opacity: 0 });
+      gsap.set([accent, drawer], { y: 0, yPercent: 100, force3D: true });
+      gsap.set(items, { y: 24, opacity: 0, force3D: true });
+      gsap.set(rules, { scaleX: 0, transformOrigin: '0% 50%', force3D: true });
+
+      const tl = gsap.timeline({
         onComplete: () => {
-          gsap.set(drawer, { display: 'none' });
+          gsap.set(items, { clearProps: 'transform' });
+          gsap.set(rules, { clearProps: 'transform' });
+          nameInputRef.current?.focus({ preventScroll: true });
         },
       });
+
+      tl.to(backdrop, { opacity: 1, duration: 0.45, ease: 'power2.out' }, 0)
+        .fromTo(
+          accent,
+          { y: 0, yPercent: 100 },
+          { y: 0, yPercent: 0, duration: 0.78, ease: ARCHIVE_EASES.drawer },
+          0
+        )
+        .fromTo(
+          drawer,
+          { y: 0, yPercent: 100 },
+          { y: 0, yPercent: 0, duration: 0.86, ease: ARCHIVE_EASES.drawer },
+          0.09
+        )
+        .to(
+          rules,
+          { scaleX: 1, duration: 0.68, stagger: 0.06, ease: ARCHIVE_EASES.editorial },
+          0.4
+        )
+        .to(
+          items,
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.64,
+            stagger: 0.045,
+            ease: ARCHIVE_EASES.editorial,
+          },
+          0.38
+        );
+
+      drawerTlRef.current = tl;
+    } else if (hasOpenedRef.current) {
+      gsap.set(overlay, { pointerEvents: 'none' });
+
+      const tl = gsap.timeline({
+        onComplete: () => {
+          gsap.set(overlay, { display: 'none' });
+          gsap.set([accent, drawer], { yPercent: 100 });
+          gsap.set(backdrop, { opacity: 0 });
+        },
+      });
+
+      tl.to(
+        items,
+        { y: -12, opacity: 0, duration: 0.22, stagger: 0.015, ease: 'power2.in' },
+        0
+      )
+        .to(rules, { scaleX: 0, duration: 0.22, ease: 'power2.in' }, 0)
+        .to(drawer, { yPercent: 100, duration: 0.58, ease: ARCHIVE_EASES.drawer }, 0.08)
+        .to(accent, { yPercent: 100, duration: 0.6, ease: ARCHIVE_EASES.drawer }, 0.14)
+        .to(backdrop, { opacity: 0, duration: 0.42, ease: 'power2.inOut' }, 0.22);
+
+      drawerTlRef.current = tl;
     } else {
-      gsap.set(drawer, { display: 'none', pointerEvents: 'none', yPercent: 100 });
+      gsap.set(overlay, { display: 'none', pointerEvents: 'none' });
+      gsap.set(backdrop, { opacity: 0 });
+      gsap.set([accent, drawer], { yPercent: 100 });
     }
+
     return () => {
-      gsap.killTweensOf(drawer);
+      drawerTlRef.current?.kill();
+      gsap.killTweensOf(allTargets);
     };
   }, [drawerOpen]);
 
@@ -170,6 +244,64 @@ export default function ContactSection() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [drawerOpen]);
+
+  // Animate email scan-line + toast confirmation cleanly on copy
+  useEffect(() => {
+    if (!copyBurst) return undefined;
+    const poster = posterRef.current;
+    const toast = toastRef.current;
+    const toastBar = toastBarRef.current;
+    const reduced = prefersReducedMotion();
+
+    scanTlsRef.current.forEach((tl) => tl?.kill?.());
+    scanTlsRef.current = [];
+
+    if (!reduced && poster) {
+      const scanLines = poster.querySelectorAll('[data-email-scan]');
+      if (scanLines.length) {
+        const scanTl = gsap.timeline();
+        scanTl
+          .set(scanLines, { scaleX: 0, opacity: 1, transformOrigin: '0% 50%' })
+          .to(scanLines, { scaleX: 1, duration: 0.36, ease: ARCHIVE_EASES.editorial })
+          .set(scanLines, { transformOrigin: '100% 50%' })
+          .to(scanLines, { scaleX: 0, duration: 0.42, ease: 'power2.inOut' }, '+=0.14');
+        scanTlsRef.current.push(scanTl);
+      }
+    }
+
+    if (toast) {
+      gsap.killTweensOf([toast, toastBar].filter(Boolean));
+      const toastTl = gsap.timeline();
+      if (reduced) {
+        toastTl.set(toast, { opacity: 1, y: 0 });
+        if (toastBar) toastTl.set(toastBar, { scaleX: 0 });
+        toastTl.to(toast, { opacity: 0, duration: 0.15 }, '+=1.9');
+      } else {
+        toastTl.fromTo(
+          toast,
+          { y: 18, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.42, ease: 'expo.out' },
+          0
+        );
+        if (toastBar) {
+          toastTl.fromTo(
+            toastBar,
+            { scaleX: 1, transformOrigin: '0% 50%' },
+            { scaleX: 0, duration: 2.0, ease: 'none' },
+            0.1
+          );
+        }
+        toastTl.to(
+          toast,
+          { y: 10, opacity: 0, duration: 0.32, ease: 'power2.in' },
+          2.1
+        );
+      }
+      scanTlsRef.current.push(toastTl);
+    }
+
+    return undefined;
+  }, [copyBurst]);
 
   // Silky reversible reveal + separate smoothed horizontal drift across BOTH
   // obsidian base and inverted burnt-orange spotlight layers (0.0px delta).
@@ -281,25 +413,46 @@ export default function ContactSection() {
   );
 
   const handleCopy = async () => {
-    const ok = await copyText(email);
+    const ok = await copyToClipboard(email);
     if (!ok) return;
     setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    setCopyBurst((n) => n + 1);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 2100);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
     setStatus({ type: '', text: '' });
+
+    const compiledMessage = form.timeline
+      ? `[Timeline: ${form.timeline}]\n\n${form.message.trim()}`
+      : form.message.trim();
+
     try {
-      const res = await api.contact.submit(form);
-      setStatus({ type: 'success', text: res.message || 'Transmission received.' });
+      const res = await api.contact.submit({
+        name: form.name,
+        email: form.email,
+        subject: form.subject || 'Project Idea Inquiry',
+        message: compiledMessage,
+        website: form.website,
+      });
+      setStatus({
+        type: 'success',
+        text: res.message || 'Your idea is in my inbox — I will get back to you soon.',
+      });
       setForm(INITIAL_FORM);
     } catch (err) {
       setStatus({ type: 'error', text: err.message || 'Failed to send message.' });
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const openBrief = () => {
+    setStatus({ type: '', text: '' });
+    setDrawerOpen(true);
   };
 
   const renderPosterTypography = (inverted = false) => (
@@ -350,19 +503,32 @@ export default function ContactSection() {
             {site.contact?.intro}
           </p>
 
-          <div data-contact-cta>
+          <div data-contact-cta className="flex flex-col items-start gap-2 sm:items-end">
             <Magnetic strength={0.28} maxOffset={10}>
               <button
                 type="button"
-                onClick={() => setDrawerOpen(true)}
-                data-cursor-label="WRITE"
-                className={`cursor-pointer px-7 py-4 font-mono text-xs font-semibold tracking-[0.2em] uppercase transition-transform duration-300 hover:scale-[1.03] ${
+                onClick={openBrief}
+                data-cursor-label="BRIEF"
+                className={`group/cta relative inline-flex cursor-pointer items-center gap-3 overflow-hidden px-7 py-4 font-mono text-xs font-semibold tracking-[0.2em] uppercase transition-transform duration-300 hover:scale-[1.03] ${
                   inverted ? 'bg-[#090909] text-[#E9E5DD]' : 'bg-[#C46B42] text-[#090909] hover:bg-[#E9E5DD]'
                 }`}
               >
-                [ Open Transmission ↗ ]
+                <span>Share Your Idea</span>
+                <span
+                  aria-hidden="true"
+                  className="inline-block transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5"
+                >
+                  ↗
+                </span>
               </button>
             </Magnetic>
+            <span
+              className={`font-mono text-[9.5px] tracking-[0.18em] uppercase ${
+                inverted ? 'text-[#090909]/75' : 'text-[#77736D]'
+              }`}
+            >
+              Tell me about your project or idea
+            </span>
           </div>
         </div>
       </div>
@@ -379,22 +545,26 @@ export default function ContactSection() {
           className="flex flex-col justify-between gap-5 md:flex-row md:items-center"
         >
           <div className="flex flex-wrap items-center gap-4">
-            <a
-              href={`mailto:${email}`}
-              data-cursor-label="EMAIL"
-              className="break-all font-condensed text-2xl font-semibold tracking-[0.015em] uppercase sm:text-3xl"
-            >
-              {email}
-            </a>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className={`cursor-pointer font-mono text-[10px] tracking-[0.18em] uppercase underline underline-offset-4 ${
-                inverted ? 'text-[#090909]' : 'text-[#C46B42]'
-              }`}
-            >
-              {copied ? 'Copied ✓' : 'Copy'}
-            </button>
+            <div className="relative inline-block pb-1">
+              <a
+                href={`mailto:${email}`}
+                data-cursor-label="EMAIL"
+                className="break-all font-condensed text-2xl font-semibold tracking-[0.015em] uppercase sm:text-3xl"
+              >
+                {email}
+              </a>
+              {/* Sweeping underline scan played cleanly when email is copied */}
+              <span
+                data-email-scan
+                aria-hidden="true"
+                style={{ transform: 'scaleX(0)' }}
+                className={`pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left ${
+                  inverted ? 'bg-[#090909]' : 'bg-[#C46B42]'
+                }`}
+              />
+            </div>
+
+            <EmailCopyButton copied={copied} onClick={handleCopy} inverted={inverted} />
           </div>
 
           <div className="flex flex-wrap gap-x-6 gap-y-2 font-mono text-[10.5px] tracking-[0.18em] uppercase">
@@ -436,149 +606,284 @@ export default function ContactSection() {
         {renderPosterTypography(true)}
       </div>
 
-      {/* Slide-Up Full-Bleed Transmission Form Sheet */}
+      {/* Minimal Archive Email Copy Toast */}
       <div
-        ref={drawerRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Send message to Saksham"
-        data-lenis-prevent
-        style={{ display: 'none', transform: 'translateY(100%)' }}
-        className="fixed inset-0 z-[160] flex-col overflow-y-auto overscroll-contain bg-[#171715] px-5 pb-12 pt-8 text-[#E9E5DD] sm:px-10 md:px-16"
+        ref={toastRef}
+        role="status"
+        aria-live="polite"
+        style={{ opacity: 0 }}
+        className="pointer-events-none fixed bottom-6 right-5 z-[150] w-[calc(100%-2.5rem)] max-w-xs overflow-hidden border border-[rgba(196,107,66,0.55)] bg-[#111110]/95 px-4 py-3 text-[#E9E5DD] shadow-2xl backdrop-blur-sm sm:right-8"
       >
-        <div className="mx-auto w-full max-w-[1080px]">
-          <div className="flex items-center justify-between border-b border-[rgba(233,229,221,0.16)] pb-5">
-            <span className="font-mono text-[10.5px] tracking-[0.2em] text-[#C46B42] uppercase">
-              Transmission // Direct To Archive Inbox
-            </span>
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(false)}
-              className="cursor-pointer font-mono text-xs tracking-[0.18em] text-[#E9E5DD] uppercase hover:text-[#C46B42]"
-            >
-              [ Close × ]
-            </button>
-          </div>
+        <div className="flex items-center justify-between gap-3 font-mono text-[10px] tracking-[0.18em] uppercase">
+          <span className="inline-flex items-center gap-2 text-[#C46B42]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#C46B42]" />
+            Email Copied
+          </span>
+          <span className="text-[#77736D]">Ready</span>
+        </div>
+        <p className="mt-1 truncate font-mono text-[11px] text-[#E9E5DD]/90">{email}</p>
+        <span
+          ref={toastBarRef}
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-[1.5px] origin-left bg-[#C46B42]"
+        />
+      </div>
 
-          <h3 className="mt-8 font-display text-[clamp(2.6rem,7vw,5.4rem)] leading-[0.9] uppercase">
-            Start a <span className="font-serif font-normal italic text-[#C46B42]">Dialogue.</span>
-          </h3>
+      {/* Layered Rising Project & Idea Brief Drawer */}
+      <div
+        ref={drawerOverlayRef}
+        style={{ display: 'none' }}
+        className="pointer-events-none fixed inset-0 z-[160] overflow-hidden"
+      >
+        {/* Soft Obsidian Backdrop */}
+        <div
+          ref={drawerBackdropRef}
+          onClick={() => setDrawerOpen(false)}
+          aria-hidden="true"
+          style={{ opacity: 0 }}
+          className="absolute inset-0 bg-[#090909]/80 backdrop-blur-[4px]"
+        />
 
-          <form onSubmit={handleSubmit} className="mt-10 space-y-8">
-            <input
-              type="text"
-              name="website"
-              value={form.website}
-              onChange={(e) => setForm((p) => ({ ...p, website: e.target.value }))}
-              tabIndex={-1}
-              autoComplete="off"
-              aria-hidden="true"
-              className="pointer-events-none absolute -left-[9999px] h-px w-px opacity-0"
-            />
+        {/* Leading Terracotta Accent Curtain */}
+        <div
+          ref={drawerAccentRef}
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 top-0 bg-[#C46B42] will-change-transform sm:top-6"
+        />
 
-            <div className="flex flex-wrap gap-3">
-              {topics.map((topic) => {
-                const selected = form.subject === topic;
-                return (
-                  <button
-                    key={topic}
-                    type="button"
-                    onClick={() => setForm((p) => ({ ...p, subject: p.subject === topic ? '' : topic }))}
-                    className={`cursor-pointer border px-3.5 py-2 font-mono text-[10px] tracking-[0.16em] uppercase transition-colors ${
-                      selected
-                        ? 'border-[#C46B42] bg-[#C46B42] text-[#090909]'
-                        : 'border-[rgba(233,229,221,0.2)] text-[#AAA69E] hover:border-[#E9E5DD] hover:text-[#E9E5DD]'
-                    }`}
-                  >
-                    {topic}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="grid gap-8 sm:grid-cols-2">
-              <label className="block">
-                <span className="font-mono text-[10px] tracking-[0.18em] text-[#AAA69E] uppercase">
-                  Name *
-                </span>
-                <input
-                  type="text"
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                  placeholder="Your name"
-                  className="mt-2 w-full border-b border-[rgba(233,229,221,0.26)] bg-transparent pb-3 font-sans text-base text-[#E9E5DD] placeholder:text-[#77736D] focus:border-[#C46B42] focus:outline-none"
-                />
-              </label>
-
-              <label className="block">
-                <span className="font-mono text-[10px] tracking-[0.18em] text-[#AAA69E] uppercase">
-                  Email *
-                </span>
-                <input
-                  type="email"
-                  required
-                  value={form.email}
-                  onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-                  placeholder="you@domain.com"
-                  className="mt-2 w-full border-b border-[rgba(233,229,221,0.26)] bg-transparent pb-3 font-sans text-base text-[#E9E5DD] placeholder:text-[#77736D] focus:border-[#C46B42] focus:outline-none"
-                />
-              </label>
-            </div>
-
-            <label className="block">
-              <span className="font-mono text-[10px] tracking-[0.18em] text-[#AAA69E] uppercase">
-                Subject
-              </span>
-              <input
-                type="text"
-                value={form.subject}
-                onChange={(e) => setForm((p) => ({ ...p, subject: e.target.value }))}
-                placeholder="Website, web app, creative frontend..."
-                className="mt-2 w-full border-b border-[rgba(233,229,221,0.26)] bg-transparent pb-3 font-sans text-base text-[#E9E5DD] placeholder:text-[#77736D] focus:border-[#C46B42] focus:outline-none"
-              />
-            </label>
-
-            <label className="block">
-              <span className="font-mono text-[10px] tracking-[0.18em] text-[#AAA69E] uppercase">
-                Message *
-              </span>
-              <textarea
-                rows={4}
-                required
-                value={form.message}
-                onChange={(e) => setForm((p) => ({ ...p, message: e.target.value }))}
-                placeholder="Tell me what we should build..."
-                className="mt-2 w-full resize-y border-b border-[rgba(233,229,221,0.26)] bg-transparent pb-3 font-sans text-base text-[#E9E5DD] placeholder:text-[#77736D] focus:border-[#C46B42] focus:outline-none"
-              />
-            </label>
-
-            {status.text && (
-              <p
-                role="status"
-                className={`border px-4 py-3 font-mono text-xs ${
-                  status.type === 'success'
-                    ? 'border-[#C46B42] bg-[#C46B42]/15 text-[#E9E5DD]'
-                    : 'border-rose-500/40 bg-rose-950/30 text-rose-200'
-                }`}
-              >
-                {status.text}
-              </p>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-              <span className="font-mono text-[10px] tracking-[0.16em] text-[#77736D] uppercase">
-                {site.contact?.responseNote}
+        {/* Primary Charcoal Brief Surface */}
+        <div
+          ref={drawerRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Share your project or idea with Saksham"
+          data-lenis-prevent
+          className="absolute inset-x-0 bottom-0 top-0 flex flex-col overflow-y-auto overscroll-contain bg-[#111110] px-5 pb-12 pt-8 text-[#E9E5DD] will-change-transform sm:top-6 sm:px-10 md:px-16"
+        >
+          <div ref={drawerContentRef} className="mx-auto w-full max-w-[1040px]">
+            <div data-brief-item className="flex items-center justify-between gap-4 pb-5">
+              <span className="font-mono text-[10.5px] tracking-[0.2em] text-[#C46B42] uppercase">
+                Project Brief // Share Your Idea
               </span>
               <button
-                type="submit"
-                disabled={submitting}
-                className="cursor-pointer bg-[#C46B42] px-8 py-4 font-mono text-xs font-semibold tracking-[0.2em] text-[#090909] uppercase transition-colors hover:bg-[#E9E5DD] disabled:opacity-60"
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                data-cursor-label="CLOSE"
+                className="shrink-0 cursor-pointer whitespace-nowrap font-mono text-xs tracking-[0.18em] text-[#E9E5DD] uppercase transition-colors hover:text-[#C46B42]"
               >
-                {submitting ? 'Sending...' : 'Send Transmission ↗'}
+                [ Close × ]
               </button>
             </div>
-          </form>
+
+            <div
+              data-brief-rule
+              aria-hidden="true"
+              className="h-px w-full bg-[rgba(233,229,221,0.16)]"
+            />
+
+            <div data-brief-item className="mt-8 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+              <h3 className="font-display text-[clamp(2.5rem,6.5vw,5rem)] leading-[0.92] uppercase">
+                Tell me about your{' '}
+                <span className="font-serif font-normal italic text-[#C46B42]">idea.</span>
+              </h3>
+              <p className="max-w-sm font-sans text-sm leading-relaxed text-[#AAA69E]">
+                A crisp concept, redesign, or rough spark — share the details and I&apos;ll reply with next steps.
+              </p>
+            </div>
+
+            {status.type === 'success' ? (
+              <div
+                data-brief-item
+                role="status"
+                className="mt-12 border border-[#C46B42]/50 bg-[#171715] px-6 py-10 sm:px-10"
+              >
+                <p className="font-mono text-[10.5px] tracking-[0.2em] text-[#C46B42] uppercase">
+                  ● Received
+                </p>
+                <p className="mt-3 font-display text-[clamp(2rem,4.5vw,3.2rem)] leading-[0.95] uppercase">
+                  Thanks for sharing your idea.
+                </p>
+                <p className="mt-3 max-w-lg font-sans text-sm leading-relaxed text-[#AAA69E]">
+                  {status.text}
+                </p>
+                <div className="mt-8 flex flex-wrap gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(false)}
+                    className="cursor-pointer bg-[#C46B42] px-6 py-3 font-mono text-[11px] font-semibold tracking-[0.18em] text-[#090909] uppercase transition-colors hover:bg-[#E9E5DD]"
+                  >
+                    Back to Archive
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStatus({ type: '', text: '' })}
+                    className="cursor-pointer border border-[rgba(233,229,221,0.22)] px-6 py-3 font-mono text-[11px] tracking-[0.18em] text-[#E9E5DD] uppercase transition-colors hover:border-[#C46B42] hover:text-[#C46B42]"
+                  >
+                    Send Another Note
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="mt-10 space-y-8">
+                <input
+                  type="text"
+                  name="website"
+                  value={form.website}
+                  onChange={(e) => setForm((p) => ({ ...p, website: e.target.value }))}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -left-[9999px] h-px w-px opacity-0"
+                />
+
+                {/* 01 / Project Type */}
+                <div data-brief-item>
+                  <span className="font-mono text-[10px] tracking-[0.18em] text-[#AAA69E] uppercase">
+                    01 / What are we building?
+                  </span>
+                  <div className="mt-3 flex flex-wrap gap-2.5">
+                    {topics.map((topic) => {
+                      const selected = form.subject === topic;
+                      return (
+                        <button
+                          key={topic}
+                          type="button"
+                          onClick={() => setForm((p) => ({ ...p, subject: p.subject === topic ? '' : topic }))}
+                          className={`cursor-pointer border px-3.5 py-2 font-mono text-[10px] tracking-[0.16em] uppercase transition-colors ${
+                            selected
+                              ? 'border-[#C46B42] bg-[#C46B42] text-[#090909]'
+                              : 'border-[rgba(233,229,221,0.2)] text-[#AAA69E] hover:border-[#E9E5DD] hover:text-[#E9E5DD]'
+                          }`}
+                        >
+                          {topic}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 02 / Contact Info */}
+                <div data-brief-item className="grid gap-8 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="font-mono text-[10px] tracking-[0.18em] text-[#AAA69E] uppercase">
+                      02 / Name *
+                    </span>
+                    <input
+                      ref={nameInputRef}
+                      type="text"
+                      required
+                      maxLength={100}
+                      value={form.name}
+                      onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                      placeholder="Your name"
+                      className="mt-2 w-full border-b border-[rgba(233,229,221,0.24)] bg-transparent pb-3 font-sans text-base text-[#E9E5DD] placeholder:text-[#77736D] transition-colors focus:border-[#C46B42] focus:outline-none"
+                    />
+                  </label>
+
+                  <label className="block">
+                    <span className="font-mono text-[10px] tracking-[0.18em] text-[#AAA69E] uppercase">
+                      Email *
+                    </span>
+                    <input
+                      type="email"
+                      required
+                      value={form.email}
+                      onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+                      placeholder="you@domain.com"
+                      className="mt-2 w-full border-b border-[rgba(233,229,221,0.24)] bg-transparent pb-3 font-sans text-base text-[#E9E5DD] placeholder:text-[#77736D] transition-colors focus:border-[#C46B42] focus:outline-none"
+                    />
+                  </label>
+                </div>
+
+                {/* 03 / Subject & Timeline */}
+                <div data-brief-item className="grid gap-8 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="font-mono text-[10px] tracking-[0.18em] text-[#AAA69E] uppercase">
+                      03 / Project Title or Topic
+                    </span>
+                    <input
+                      type="text"
+                      maxLength={150}
+                      value={form.subject}
+                      onChange={(e) => setForm((p) => ({ ...p, subject: e.target.value }))}
+                      placeholder="Portfolio redesign, SaaS MVP, store..."
+                      className="mt-2 w-full border-b border-[rgba(233,229,221,0.24)] bg-transparent pb-3 font-sans text-base text-[#E9E5DD] placeholder:text-[#77736D] transition-colors focus:border-[#C46B42] focus:outline-none"
+                    />
+                  </label>
+
+                  <div>
+                    <span className="font-mono text-[10px] tracking-[0.18em] text-[#AAA69E] uppercase">
+                      Timeline (Optional)
+                    </span>
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      {TIMELINE_OPTIONS.map((opt) => {
+                        const active = form.timeline === opt;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => setForm((p) => ({ ...p, timeline: p.timeline === opt ? '' : opt }))}
+                            className={`cursor-pointer border px-3 py-1.5 font-mono text-[9.5px] tracking-[0.14em] uppercase transition-colors ${
+                              active
+                                ? 'border-[#C46B42] bg-[#C46B42]/20 text-[#E9E5DD]'
+                                : 'border-[rgba(233,229,221,0.16)] text-[#AAA69E] hover:border-[#E9E5DD] hover:text-[#E9E5DD]'
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 04 / Idea Details */}
+                <label data-brief-item className="block">
+                  <span className="font-mono text-[10px] tracking-[0.18em] text-[#AAA69E] uppercase">
+                    04 / Your Idea &amp; Goals *
+                  </span>
+                  <textarea
+                    rows={4}
+                    required
+                    maxLength={3900}
+                    value={form.message}
+                    onChange={(e) => setForm((p) => ({ ...p, message: e.target.value }))}
+                    placeholder="What are you imagining? Share the problem, vision, features, or any inspiration links..."
+                    className="mt-2 w-full resize-y border-b border-[rgba(233,229,221,0.24)] bg-transparent pb-3 font-sans text-base text-[#E9E5DD] placeholder:text-[#77736D] transition-colors focus:border-[#C46B42] focus:outline-none"
+                  />
+                </label>
+
+                {status.type === 'error' && (
+                  <p
+                    role="status"
+                    className="border border-rose-500/40 bg-rose-950/30 px-4 py-3 font-mono text-xs text-rose-200"
+                  >
+                    {status.text}
+                  </p>
+                )}
+
+                <div
+                  data-brief-rule
+                  aria-hidden="true"
+                  className="h-px w-full bg-[rgba(233,229,221,0.14)]"
+                />
+
+                <div data-brief-item className="flex flex-wrap items-center justify-between gap-4 pt-1">
+                  <span className="font-mono text-[10px] tracking-[0.16em] text-[#77736D] uppercase">
+                    {site.contact?.responseNote}
+                  </span>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    data-cursor-label="SEND"
+                    className="cursor-pointer bg-[#C46B42] px-8 py-4 font-mono text-xs font-semibold tracking-[0.2em] text-[#090909] uppercase transition-colors hover:bg-[#E9E5DD] disabled:opacity-60"
+                  >
+                    {submitting ? 'Sending...' : 'Send Your Idea ↗'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
       </div>
     </section>

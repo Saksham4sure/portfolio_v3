@@ -304,10 +304,39 @@ export function LenisProvider({ children }) {
 
   const scrollTo = useCallback((target, options = {}) => {
     resetRubberRef.current();
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(target, { offset: -72, ...options });
+    const lenis = lenisRef.current;
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (lenis) {
+      const offset = options.offset ?? -72;
+      let distance = Math.max(window.innerHeight * 0.8, 700);
+      if (typeof target === 'number') {
+        distance = Math.abs(target - lenis.actualScroll);
+      } else if (typeof target === 'string') {
+        const el = document.querySelector(target);
+        if (el) {
+          const targetTop = el.getBoundingClientRect().top + window.scrollY + offset;
+          distance = Math.abs(targetTop - lenis.actualScroll);
+        }
+      } else if (target instanceof Element) {
+        const targetTop = target.getBoundingClientRect().top + window.scrollY + offset;
+        distance = Math.abs(targetTop - lenis.actualScroll);
+      }
+
+      // Smooth, slightly unhurried S-curve ease scaled gently by scroll distance
+      const duration = Math.min(2.2, Math.max(1.15, 0.95 + distance / 4600));
+      const easing = (t) =>
+        t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+      lenis.scrollTo(target, {
+        offset: -72,
+        ...(reduced ? { immediate: true } : { duration, easing }),
+        ...options,
+      });
     } else if (typeof target === 'string') {
-      document.querySelector(target)?.scrollIntoView({ behavior: 'smooth' });
+      document.querySelector(target)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
     }
   }, []);
 

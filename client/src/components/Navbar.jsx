@@ -6,6 +6,7 @@ import { useSite } from '../context/SiteContext.jsx';
 import { ARCHIVE_EASES, gsap } from '../lib/gsap.js';
 import { lockScroll } from '../lib/scrollLock.js';
 import { prefersReducedMotion } from '../lib/textMotion.js';
+import EmailCopyButton, { copyToClipboard } from './EmailCopyButton.jsx';
 import Magnetic from './Magnetic.jsx';
 import StarMark from './StarMark.jsx';
 import TransitionLink from './TransitionLink.jsx';
@@ -59,8 +60,23 @@ export default function Navbar({ ready = true }) {
   const tlRef = useRef(null);
   const hasOpenedRef = useRef(false);
 
+  const drawerCopyTimerRef = useRef(0);
+
   const [menuOpen, setMenuOpen] = useState(false);
+  const [drawerEmailCopied, setDrawerEmailCopied] = useState(false);
   const [clock, setClock] = useState(() => getLocalClock(site.timezone));
+
+  useEffect(() => () => {
+    if (drawerCopyTimerRef.current) clearTimeout(drawerCopyTimerRef.current);
+  }, []);
+
+  const handleDrawerCopy = useCallback(async (emailVal) => {
+    const ok = await copyToClipboard(emailVal);
+    if (!ok) return;
+    setDrawerEmailCopied(true);
+    if (drawerCopyTimerRef.current) clearTimeout(drawerCopyTimerRef.current);
+    drawerCopyTimerRef.current = setTimeout(() => setDrawerEmailCopied(false), 2000);
+  }, []);
 
   const brandBase = (site.brandName || 'SAKSHAM®').replace(/®$/, '');
 
@@ -306,7 +322,7 @@ export default function Navbar({ ready = true }) {
       }
       setTimeout(() => {
         scrollTo(target === '#hero' ? 0 : target, { offset: 0 });
-      }, 50);
+      }, 70);
     },
     [location.pathname, navigateWithTransition, scrollTo]
   );
@@ -346,7 +362,7 @@ export default function Navbar({ ready = true }) {
             ref={quickNavRef}
             aria-label="Primary navigation"
             aria-hidden={menuOpen}
-            className={`hidden items-center gap-7 lg:flex ${menuOpen ? 'pointer-events-none' : ''}`}
+            className={`hidden items-center gap-6 lg:flex ${menuOpen ? 'pointer-events-none' : ''}`}
           >
             {QUICK_NAV.map((item) => (
               <Magnetic key={item.target} strength={0.2} maxOffset={5}>
@@ -354,17 +370,38 @@ export default function Navbar({ ready = true }) {
                   href={item.target}
                   tabIndex={menuOpen ? -1 : 0}
                   onClick={(e) => jumpTo(e, item.target)}
-                  className="group relative inline-block overflow-hidden py-1 font-mono text-[10.5px] tracking-[0.2em] uppercase"
+                  className="nav-marquee-link relative inline-block overflow-hidden px-1 py-1 font-mono text-[10.5px] tracking-[0.2em] uppercase"
                 >
                   <span
                     data-quick-nav-link
-                    className="inline-block will-change-transform"
+                    className="relative inline-grid h-[1.35em] overflow-hidden align-middle will-change-transform"
                   >
-                    {item.label}
+                    {/* Resting label reserves exact width so hover never shifts the navbar */}
+                    <span className="nav-marquee-static col-start-1 row-start-1 flex items-center justify-center whitespace-nowrap">
+                      {item.label}
+                    </span>
+                    {/* Hover-only continuous marquee (hidden & paused at rest) */}
+                    <span
+                      aria-hidden="true"
+                      className="nav-marquee-overlay col-start-1 row-start-1 flex w-0 min-w-full items-center overflow-hidden"
+                    >
+                      <span className="nav-marquee-track">
+                        {[0, 1].map((dup) => (
+                          <span key={dup} className="inline-flex shrink-0 items-center">
+                            {[0, 1, 2].map((rep) => (
+                              <span key={rep} className="inline-flex items-center whitespace-nowrap">
+                                <span>{item.label}</span>
+                                <span className="mx-1.5 opacity-60">·</span>
+                              </span>
+                            ))}
+                          </span>
+                        ))}
+                      </span>
+                    </span>
                   </span>
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-current transition-transform duration-300 group-hover:scale-x-100"
+                    className="nav-marquee-underline absolute inset-x-1 bottom-0 h-px bg-current"
                   />
                 </a>
               </Magnetic>
@@ -513,12 +550,19 @@ export default function Navbar({ ready = true }) {
                   <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#77736D] uppercase">
                     Direct Mail
                   </p>
-                  <a
-                    href={`mailto:${site.contact?.email || 'sakshamorig123@gmail.com'}`}
-                    className="mt-1.5 block break-all font-mono text-xs text-[#E9E5DD] transition-colors hover:text-[#C46B42]"
-                  >
-                    {site.contact?.email || 'sakshamorig123@gmail.com'}
-                  </a>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                    <a
+                      href={`mailto:${site.contact?.email || 'sakshamorig123@gmail.com'}`}
+                      className="break-all font-mono text-xs text-[#E9E5DD] transition-colors hover:text-[#C46B42]"
+                    >
+                      {site.contact?.email || 'sakshamorig123@gmail.com'}
+                    </a>
+                    <EmailCopyButton
+                      copied={drawerEmailCopied}
+                      onClick={() => handleDrawerCopy(site.contact?.email || 'sakshamorig123@gmail.com')}
+                      compact
+                    />
+                  </div>
                 </div>
 
                 <div
