@@ -203,8 +203,8 @@ html.lenis body {
   will-change: transform, opacity;
 }
 
-/* Navbar hover-only infinite marquee (hidden & paused at rest; avoids @media (hover: hover) gaps on hybrid laptops) */
-@keyframes nav-hover-marquee {
+/* Fullscreen drawer direction-aware hover marquee (hidden & paused until hovered) */
+@keyframes drawer-link-marquee {
   0% {
     transform: translate3d(0%, 0, 0);
   }
@@ -213,64 +213,21 @@ html.lenis body {
   }
 }
 
-.nav-marquee-static,
-.nav-marquee-overlay {
-  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.nav-marquee-overlay {
-  transform: translate3d(0, 100%, 0);
-  opacity: 0;
-}
-
-.nav-marquee-link:hover .nav-marquee-static,
-.nav-marquee-link:focus-visible .nav-marquee-static {
-  transform: translate3d(0, -100%, 0);
-  opacity: 0;
-}
-
-.nav-marquee-link:hover .nav-marquee-overlay,
-.nav-marquee-link:focus-visible .nav-marquee-overlay {
-  transform: translate3d(0, 0, 0);
-  opacity: 1;
-}
-
-.nav-marquee-track {
-  display: inline-flex;
+.drawer-marquee-track {
+  display: flex;
   width: max-content;
-  animation: nav-hover-marquee 3.2s linear infinite;
+  align-items: center;
+  animation: drawer-link-marquee 13s linear infinite;
   animation-play-state: paused;
   will-change: transform;
 }
 
-.nav-marquee-link:hover .nav-marquee-track,
-.nav-marquee-link:focus-visible .nav-marquee-track {
+.drawer-marquee-row[data-marquee-active="true"] .drawer-marquee-track {
   animation-play-state: running;
 }
 
-.nav-marquee-underline {
-  transform: scaleX(0);
-  transform-origin: 0% 50%;
-  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.nav-marquee-link:hover .nav-marquee-underline,
-.nav-marquee-link:focus-visible .nav-marquee-underline {
-  transform: scaleX(1);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .nav-marquee-link:hover .nav-marquee-static,
-  .nav-marquee-link:focus-visible .nav-marquee-static {
-    transform: none;
-    opacity: 1;
-  }
-
-  .nav-marquee-overlay {
-    display: none;
-  }
-
-  .nav-marquee-track {
+  .drawer-marquee-track {
     animation: none;
   }
 }

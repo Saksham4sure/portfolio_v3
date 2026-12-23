@@ -41,6 +41,202 @@ function getLocalClock(tz) {
   }
 }
 
+function getEntryEdge(e, el) {
+  const r = el.getBoundingClientRect();
+  const x = e.clientX - r.left;
+  const y = e.clientY - r.top;
+  const dTop = Math.max(0, y);
+  const dBottom = Math.max(0, r.height - y);
+  const sideThreshold = Math.min(r.height * 0.65, 56);
+  if (x < sideThreshold && x <= dTop && x <= dBottom) return 'left';
+  if (r.width - x < sideThreshold && r.width - x <= dTop && r.width - x <= dBottom) return 'right';
+  return dTop <= dBottom ? 'top' : 'bottom';
+}
+
+function edgeOffsets(edge) {
+  if (edge === 'top') return { xPercent: 0, yPercent: -101 };
+  if (edge === 'left') return { xPercent: -101, yPercent: 0 };
+  if (edge === 'right') return { xPercent: 101, yPercent: 0 };
+  return { xPercent: 0, yPercent: 101 };
+}
+
+function DrawerMarqueeLink({ item, menuOpen, onSelect }) {
+  const linkRef = useRef(null);
+  const curtainRef = useRef(null);
+  const innerRef = useRef(null);
+  const hoverTlRef = useRef(null);
+  const [active, setActive] = useState(false);
+
+  const killHover = useCallback(() => {
+    hoverTlRef.current?.kill();
+    hoverTlRef.current = null;
+  }, []);
+
+  // Reset marquee curtain cleanly whenever the fullscreen drawer closes
+  useEffect(() => {
+    if (menuOpen) return;
+    killHover();
+    setActive(false);
+    if (curtainRef.current) gsap.set(curtainRef.current, { xPercent: 0, yPercent: 101, autoAlpha: 0 });
+    if (innerRef.current) gsap.set(innerRef.current, { xPercent: 0, yPercent: -101 });
+  }, [menuOpen, killHover]);
+
+  useEffect(() => () => killHover(), [killHover]);
+
+  const animateIn = useCallback(
+    (edge) => {
+      const curtain = curtainRef.current;
+      const inner = innerRef.current;
+      if (!curtain || !inner) return;
+      killHover();
+      setActive(true);
+
+      if (prefersReducedMotion()) {
+        gsap.set(curtain, { xPercent: 0, yPercent: 0, autoAlpha: 1 });
+        gsap.set(inner, { xPercent: 0, yPercent: 0 });
+        return;
+      }
+
+      const start = edgeOffsets(edge);
+      const tl = gsap.timeline();
+      tl.set(curtain, { autoAlpha: 1, xPercent: start.xPercent, yPercent: start.yPercent })
+        .set(inner, { xPercent: -start.xPercent, yPercent: -start.yPercent })
+        .to(
+          [curtain, inner],
+          {
+            xPercent: 0,
+            yPercent: 0,
+            duration: 0.52,
+            ease: ARCHIVE_EASES.editorial,
+          },
+          0
+        );
+      hoverTlRef.current = tl;
+    },
+    [killHover]
+  );
+
+  const animateOut = useCallback(
+    (edge) => {
+      const curtain = curtainRef.current;
+      const inner = innerRef.current;
+      if (!curtain || !inner) return;
+      killHover();
+
+      if (prefersReducedMotion()) {
+        setActive(false);
+        gsap.set(curtain, { autoAlpha: 0 });
+        return;
+      }
+
+      const end = edgeOffsets(edge);
+      const tl = gsap.timeline({
+        onComplete: () => {
+          setActive(false);
+          gsap.set(curtain, { autoAlpha: 0 });
+        },
+      });
+      tl.to(
+        curtain,
+        {
+          xPercent: end.xPercent,
+          yPercent: end.yPercent,
+          duration: 0.44,
+          ease: 'power3.inOut',
+        },
+        0
+      ).to(
+        inner,
+        {
+          xPercent: -end.xPercent,
+          yPercent: -end.yPercent,
+          duration: 0.44,
+          ease: 'power3.inOut',
+        },
+        0
+      );
+      hoverTlRef.current = tl;
+    },
+    [killHover]
+  );
+
+  return (
+    <a
+      ref={linkRef}
+      href={item.target}
+      onClick={(e) => onSelect(e, item.target)}
+      onPointerEnter={(e) => {
+        if (e.pointerType !== 'mouse' || !linkRef.current) return;
+        animateIn(getEntryEdge(e, linkRef.current));
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== 'mouse' || !linkRef.current) return;
+        animateOut(getEntryEdge(e, linkRef.current));
+      }}
+      onFocus={() => animateIn('bottom')}
+      onBlur={() => animateOut('top')}
+      data-drawer-item
+      data-marquee-active={active ? 'true' : 'false'}
+      data-cursor-label="ENTER"
+      className="drawer-marquee-row group relative block overflow-hidden py-1.5 sm:py-2"
+    >
+      {/* Resting drawer row content */}
+      <div className="relative z-10 flex items-baseline justify-between gap-4 px-1">
+        <span className="flex items-baseline gap-4 sm:gap-7">
+          <span className="font-mono text-xs tracking-[0.14em] text-[#C46B42]">
+            {item.num}
+          </span>
+          <span className="font-display text-[clamp(2rem,5.2vw,4.35rem)] leading-[0.98] tracking-[0.005em] text-[#E9E5DD] uppercase">
+            {item.label}
+          </span>
+        </span>
+        <span
+          aria-hidden="true"
+          className="font-serif text-2xl italic text-[#77736D]"
+        >
+          ↗
+        </span>
+      </div>
+
+      {/* Direction-aware terracotta background + counter-sliding infinite marquee */}
+      <div
+        ref={curtainRef}
+        aria-hidden="true"
+        style={{ visibility: 'hidden', opacity: 0 }}
+        className="pointer-events-none absolute inset-0 z-20 overflow-hidden bg-[#C46B42] text-[#090909] will-change-transform"
+      >
+        <div
+          ref={innerRef}
+          className="flex h-full w-full items-center overflow-hidden will-change-transform"
+        >
+          <div className="drawer-marquee-track">
+            {[0, 1].map((dup) => (
+              <div key={dup} className="flex shrink-0 items-center">
+                {[0, 1, 2, 3].map((rep) => (
+                  <span
+                    key={rep}
+                    className="inline-flex shrink-0 items-baseline gap-4 px-5 sm:gap-6 sm:px-7"
+                  >
+                    <span className="font-mono text-xs font-medium tracking-[0.14em] text-[#090909]/75">
+                      {item.num}
+                    </span>
+                    <span className="font-display text-[clamp(2rem,5.2vw,4.35rem)] leading-[0.98] tracking-[0.005em] uppercase">
+                      {item.label}
+                    </span>
+                    <span className="font-serif text-2xl italic text-[#090909]/80">
+                      ↗
+                    </span>
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </a>
+  );
+}
+
 export default function Navbar({ ready = true }) {
   const { site } = useSite();
   const { scrollTo } = useLenis();
@@ -362,7 +558,7 @@ export default function Navbar({ ready = true }) {
             ref={quickNavRef}
             aria-label="Primary navigation"
             aria-hidden={menuOpen}
-            className={`hidden items-center gap-6 lg:flex ${menuOpen ? 'pointer-events-none' : ''}`}
+            className={`hidden items-center gap-7 lg:flex ${menuOpen ? 'pointer-events-none' : ''}`}
           >
             {QUICK_NAV.map((item) => (
               <Magnetic key={item.target} strength={0.2} maxOffset={5}>
@@ -370,38 +566,17 @@ export default function Navbar({ ready = true }) {
                   href={item.target}
                   tabIndex={menuOpen ? -1 : 0}
                   onClick={(e) => jumpTo(e, item.target)}
-                  className="nav-marquee-link relative inline-block overflow-hidden px-1 py-1 font-mono text-[10.5px] tracking-[0.2em] uppercase"
+                  className="group relative inline-block overflow-hidden py-1 font-mono text-[10.5px] tracking-[0.2em] uppercase"
                 >
                   <span
                     data-quick-nav-link
-                    className="relative inline-grid h-[1.35em] overflow-hidden align-middle will-change-transform"
+                    className="inline-block will-change-transform"
                   >
-                    {/* Resting label reserves exact width so hover never shifts the navbar */}
-                    <span className="nav-marquee-static col-start-1 row-start-1 flex items-center justify-center whitespace-nowrap">
-                      {item.label}
-                    </span>
-                    {/* Hover-only continuous marquee (hidden & paused at rest) */}
-                    <span
-                      aria-hidden="true"
-                      className="nav-marquee-overlay col-start-1 row-start-1 flex w-0 min-w-full items-center overflow-hidden"
-                    >
-                      <span className="nav-marquee-track">
-                        {[0, 1].map((dup) => (
-                          <span key={dup} className="inline-flex shrink-0 items-center">
-                            {[0, 1, 2].map((rep) => (
-                              <span key={rep} className="inline-flex items-center whitespace-nowrap">
-                                <span>{item.label}</span>
-                                <span className="mx-1.5 opacity-60">·</span>
-                              </span>
-                            ))}
-                          </span>
-                        ))}
-                      </span>
-                    </span>
+                    {item.label}
                   </span>
                   <span
                     aria-hidden="true"
-                    className="nav-marquee-underline absolute inset-x-1 bottom-0 h-px bg-current"
+                    className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-current transition-transform duration-300 group-hover:scale-x-100"
                   />
                 </a>
               </Magnetic>
@@ -501,28 +676,7 @@ export default function Navbar({ ready = true }) {
                 <ul>
                   {NAV_ITEMS.map((item) => (
                     <li key={item.target}>
-                      <a
-                        href={item.target}
-                        onClick={(e) => jumpTo(e, item.target)}
-                        data-drawer-item
-                        data-cursor-label="ENTER"
-                        className="group flex items-baseline justify-between gap-4 py-1.5 sm:py-2"
-                      >
-                        <span className="flex items-baseline gap-4 sm:gap-7">
-                          <span className="font-mono text-xs tracking-[0.14em] text-[#C46B42]">
-                            {item.num}
-                          </span>
-                          <span className="font-display text-[clamp(2rem,5.2vw,4.35rem)] leading-[0.98] tracking-[0.005em] text-[#E9E5DD] uppercase transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-4 group-hover:text-[#C46B42]">
-                            {item.label}
-                          </span>
-                        </span>
-                        <span
-                          aria-hidden="true"
-                          className="font-serif text-2xl italic text-[#77736D] transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#C46B42]"
-                        >
-                          ↗
-                        </span>
-                      </a>
+                      <DrawerMarqueeLink item={item} menuOpen={menuOpen} onSelect={jumpTo} />
                       <div
                         data-drawer-rule
                         aria-hidden="true"
