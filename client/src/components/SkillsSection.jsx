@@ -367,16 +367,12 @@ export default function SkillsSection() {
             </TypeReveal>
             <TypeReveal
               as="h2"
-              variant="char"
+              variant="manifest"
               contentKey="skills-heading"
               options={{
-                mode: 'scrub',
                 start: 'top 92%',
                 end: 'top 48%',
-                scrub: 0.4,
-                yPercent: 112,
-                fromOpacity: 1,
-                staggerSpan: 0.48,
+                scrub: 0.45,
               }}
               className="font-display mt-2 text-[clamp(3.2rem,10vw,8.8rem)] leading-[0.9] tracking-[-0.02em] text-[#E9E5DD] uppercase"
             >
@@ -387,15 +383,12 @@ export default function SkillsSection() {
           <div className="flex flex-col gap-1.5 lg:items-end">
             <TypeReveal
               as="p"
-              variant="line"
+              variant="bounceLeft"
               contentKey={site.skills?.subtitle || DEFAULT_SITE_SETTINGS.skills.subtitle}
               options={{
-                mode: 'scrub',
                 start: 'top 94%',
-                end: 'top 56%',
-                scrub: 0.45,
-                yPercent: 98,
-                fromOpacity: 0.06,
+                end: 'top 54%',
+                scrub: 0.48,
               }}
               className="max-w-sm font-sans text-xs leading-relaxed text-[#AAA69E] sm:text-[13px] lg:text-right"
             >

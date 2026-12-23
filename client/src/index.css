@@ -175,6 +175,33 @@ html.lenis body {
   margin-left: -0.04em;
 }
 
+/* CapCut-inspired Manifest heading reveal (progressive angled feathered mask, zero layout shift) */
+.manifest-line {
+  width: fit-content;
+  max-width: calc(100% + 0.2em);
+  padding: 0.08em 0.14em 0.14em 0.06em;
+  margin: -0.08em -0.14em -0.14em -0.06em;
+  will-change: transform, opacity, filter;
+  --manifest-p: 0;
+  -webkit-mask-image: linear-gradient(
+    104deg,
+    #000 calc(var(--manifest-p) * 126% - 26%),
+    transparent calc(var(--manifest-p) * 126%)
+  );
+  mask-image: linear-gradient(
+    104deg,
+    #000 calc(var(--manifest-p) * 126% - 26%),
+    transparent calc(var(--manifest-p) * 126%)
+  );
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+/* CapCut-inspired Bounce Left supporting paragraph line wrapper */
+.bounce-left-line {
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .gsap-pre-hide {
     opacity: 0;

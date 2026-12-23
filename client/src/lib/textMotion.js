@@ -580,6 +580,264 @@ export function animateSettle(el, options = {}) {
   return () => tween.kill();
 }
 
+/**
+ * CapCut-inspired Manifest Reveal — progressive angled feathered mask sweep
+ * paired with subtle horizontal glide, restrained scale settle, and brief
+ * optical edge focus (zero character splitting, zero layout shift, always
+ * reversible via scrubbed ScrollTrigger).
+ */
+export function animateManifest(el, options = {}) {
+  if (!el || prefersReducedMotion()) return () => {};
+
+  const {
+    start = 'top 92%',
+    end = 'top 48%',
+    scrub = 0.45,
+    trigger = el,
+    fromX = -20,
+    fromY = 6,
+    fromScale = 1.04,
+    fromBlur = 3,
+    maskDuration = 0.8,
+    blurDuration = 0.7,
+  } = options;
+
+  const state = { tl: null, tween: null };
+  let split;
+
+  try {
+    const computedAlign = window.getComputedStyle(el).textAlign;
+    const isRight = computedAlign === 'right' || computedAlign === 'end';
+    const isCenter = computedAlign === 'center';
+    const origin = isRight ? '100% 55%' : isCenter ? '50% 55%' : '0% 55%';
+
+    split = SplitText.create(el, {
+      type: 'lines',
+      autoSplit: true,
+      aria: 'auto',
+      onSplit(self) {
+        if (!self.lines?.length) return undefined;
+
+        state.tl?.kill();
+        state.tween?.kill();
+
+        self.lines.forEach((line) => {
+          line.classList.add('manifest-line');
+          line.style.transformOrigin = origin;
+          if (isRight) line.style.marginLeft = 'auto';
+          else if (isCenter) line.style.marginInline = 'auto';
+        });
+
+        const initialFilter = fromBlur > 0 ? `blur(${fromBlur}px)` : 'none';
+        const settledFilter = fromBlur > 0 ? 'blur(0px)' : 'none';
+
+        gsap.set(self.lines, {
+          '--manifest-p': 0,
+          opacity: 0,
+          x: fromX,
+          y: fromY,
+          scale: fromScale,
+          filter: initialFilter,
+          force3D: true,
+        });
+
+        const count = self.lines.length;
+        const staggerSpan = count > 1 ? Math.min(0.28, (count - 1) * 0.14) : 0;
+        const dur = 1 - staggerSpan;
+
+        const tl = gsap.timeline({
+          scrollTrigger: makeScrub(trigger, { start, end, scrub }),
+        });
+
+        self.lines.forEach((line, i) => {
+          const pos = count > 1 ? (i / (count - 1)) * staggerSpan : 0;
+
+          // Progressive feathered linear mask sweep (concealed -> cleanly revealed)
+          tl.fromTo(
+            line,
+            { '--manifest-p': 0 },
+            {
+              '--manifest-p': 1,
+              duration: dur * maskDuration,
+              ease: 'none',
+              immediateRender: false,
+            },
+            pos
+          );
+
+          // Fast opacity anchor so concealed frames stay clean while revealed ink stays vivid
+          tl.fromTo(
+            line,
+            { opacity: 0 },
+            {
+              opacity: 1,
+              duration: dur * 0.22,
+              ease: 'power1.out',
+              immediateRender: false,
+            },
+            pos
+          );
+
+          // Restrained optical edge focus clearing before the final settling phase
+          if (fromBlur > 0) {
+            tl.fromTo(
+              line,
+              { filter: initialFilter },
+              {
+                filter: settledFilter,
+                duration: dur * blurDuration,
+                ease: 'power1.out',
+                immediateRender: false,
+              },
+              pos
+            );
+          }
+
+          // Subtle directional glide + scale settle completing cleanly at t = 1
+          tl.fromTo(
+            line,
+            { x: fromX, y: fromY, scale: fromScale },
+            {
+              x: 0,
+              y: 0,
+              scale: 1,
+              duration: dur,
+              ease: 'power2.out',
+              immediateRender: false,
+            },
+            pos
+          );
+        });
+
+        state.tl = tl;
+        return tl;
+      },
+    });
+  } catch {
+    return () => {};
+  }
+
+  return attachSplitCleanup(split, state);
+}
+
+/**
+ * CapCut-inspired Bounce Left Reveal — line-grouped horizontal entrance from
+ * the left with a restrained overshoot and damped recoil encoded directly
+ * inside the scrubbed ScrollTrigger timeline so reverse scrolling mirrors it
+ * deterministically (zero character splitting, zero layout shift).
+ */
+export function animateBounceLeft(el, options = {}) {
+  if (!el || prefersReducedMotion()) return () => {};
+
+  const {
+    start = 'top 94%',
+    end = 'top 54%',
+    scrub = 0.48,
+    trigger = el,
+    fromX = -46,
+    overshootX = 10,
+    recoilX = -3,
+  } = options;
+
+  const state = { tl: null, tween: null };
+  let split;
+
+  try {
+    split = SplitText.create(el, {
+      type: 'lines',
+      autoSplit: true,
+      aria: 'auto',
+      onSplit(self) {
+        if (!self.lines?.length) return undefined;
+
+        state.tl?.kill();
+        state.tween?.kill();
+
+        self.lines.forEach((line) => {
+          line.classList.add('bounce-left-line');
+        });
+
+        gsap.set(self.lines, {
+          x: fromX,
+          opacity: 0,
+          force3D: true,
+        });
+
+        const count = self.lines.length;
+        const staggerSpan = count > 1 ? Math.min(0.36, (count - 1) * 0.14) : 0;
+        const dur = 1 - staggerSpan;
+
+        const tl = gsap.timeline({
+          scrollTrigger: makeScrub(trigger, { start, end, scrub }),
+        });
+
+        self.lines.forEach((line, i) => {
+          const pos = count > 1 ? (i / (count - 1)) * staggerSpan : 0;
+
+          // Bring text to full legibility early so the bounce reads crisply
+          tl.fromTo(
+            line,
+            { opacity: 0 },
+            {
+              opacity: 1,
+              duration: dur * 0.3,
+              ease: 'power1.out',
+              immediateRender: false,
+            },
+            pos
+          );
+
+          // Phase 1: Controlled horizontal rush from left into subtle overshoot
+          tl.fromTo(
+            line,
+            { x: fromX },
+            {
+              x: overshootX,
+              duration: dur * 0.48,
+              ease: 'power2.out',
+              immediateRender: false,
+            },
+            pos
+          );
+
+          // Phase 2: Restrained elastic recoil back past rest
+          tl.fromTo(
+            line,
+            { x: overshootX },
+            {
+              x: recoilX,
+              duration: dur * 0.26,
+              ease: 'sine.inOut',
+              immediateRender: false,
+            },
+            pos + dur * 0.48
+          );
+
+          // Phase 3: Refined damped settle at natural resting position
+          tl.fromTo(
+            line,
+            { x: recoilX },
+            {
+              x: 0,
+              duration: dur * 0.26,
+              ease: 'power2.out',
+              immediateRender: false,
+            },
+            pos + dur * 0.74
+          );
+        });
+
+        state.tl = tl;
+        return tl;
+      },
+    });
+  } catch {
+    return () => {};
+  }
+
+  return attachSplitCleanup(split, state);
+}
+
 export function refreshScrollTriggers() {
   if (typeof window === 'undefined') return;
   requestAnimationFrame(() => ScrollTrigger.refresh());
