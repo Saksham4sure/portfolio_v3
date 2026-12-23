@@ -28,105 +28,16 @@ function shortTitle(title) {
 }
 
 /**
- * Adaptive oversized display scale based on title length so short words
- * (e.g. VAONIS, PIXEL) render at monumental poster scale while longer
- * multi-word titles remain bold, legible, and intentionally cropped in motion.
+ * Balanced display scale based on title length so short words
+ * (e.g. VAONIS, PIXEL) carry editorial weight at a slightly more compact height
+ * while longer multi-word titles remain clean and legible.
  */
 function getTitleSizeClass(title) {
   const len = String(title || '').trim().length;
-  if (len <= 6) return 'text-[clamp(4.6rem,23vw,24rem)]';
-  if (len <= 11) return 'text-[clamp(4rem,18.5vw,19rem)]';
-  if (len <= 16) return 'text-[clamp(3.4rem,14.5vw,15rem)]';
-  return 'text-[clamp(3rem,12vw,12.2rem)]';
-}
-
-/**
- * Distinct per-project scroll-linked choreography presets (in vw / px / tracking units).
- * Alternates horizontal direction, starting offset, scale curve, vertical drift,
- * tracking breath, and opposing image parallax so consecutive exhibitions never feel cloned.
- */
-const TITLE_PRESETS = [
-  {
-    // Right -> Left heroic pass (e.g. 01 VAONIS)
-    xFromVw: 0.48,
-    xMidVw: 0.04,
-    xToVw: -0.36,
-    scaleFrom: 1.08,
-    scaleMid: 1.0,
-    scaleTo: 0.93,
-    yFrom: 34,
-    yMid: 0,
-    yTo: -28,
-    trackFrom: 0.85,
-    trackMid: -0.2,
-    trackTo: 0.65,
-    imgXFrom: -1.8,
-    imgXTo: 1.8,
-  },
-  {
-    // Left -> Right counter-current pass (e.g. 02 ECHOES OF ETERNITY)
-    xFromVw: -0.38,
-    xMidVw: -0.02,
-    xToVw: 0.38,
-    scaleFrom: 0.94,
-    scaleMid: 1.05,
-    scaleTo: 0.96,
-    yFrom: 26,
-    yMid: -4,
-    yTo: -30,
-    trackFrom: -0.15,
-    trackMid: 0.55,
-    trackTo: -0.1,
-    imgXFrom: 1.8,
-    imgXTo: -1.8,
-  },
-  {
-    // Right -> Left sweeping pass with wider arrival & exit (e.g. 03 PIXEL)
-    xFromVw: 0.52,
-    xMidVw: 0.07,
-    xToVw: -0.38,
-    scaleFrom: 1.1,
-    scaleMid: 1.02,
-    scaleTo: 0.91,
-    yFrom: 40,
-    yMid: 0,
-    yTo: -24,
-    trackFrom: 0.7,
-    trackMid: -0.25,
-    trackTo: 0.95,
-    imgXFrom: -2.0,
-    imgXTo: 2.0,
-  },
-  {
-    // Left -> Right alternate sweep for additional CMS projects
-    xFromVw: -0.42,
-    xMidVw: -0.04,
-    xToVw: 0.36,
-    scaleFrom: 0.95,
-    scaleMid: 1.07,
-    scaleTo: 0.94,
-    yFrom: 30,
-    yMid: 0,
-    yTo: -26,
-    trackFrom: 0.35,
-    trackMid: -0.15,
-    trackTo: 0.75,
-    imgXFrom: 1.8,
-    imgXTo: -1.8,
-  },
-];
-
-function getTitlePreset(index) {
-  return TITLE_PRESETS[index % TITLE_PRESETS.length];
-}
-
-function charTrackingOffset(charEl, charIndex, totalChars, factor) {
-  if (totalChars <= 1) return 0;
-  const heading = charEl.closest('h3');
-  const fontSize = (heading && parseFloat(window.getComputedStyle(heading).fontSize)) || 120;
-  const halfSpan = (totalChars - 1) / 2;
-  const perPairPx = Math.min(fontSize * 0.04, 15, 70 / Math.max(halfSpan, 1));
-  return (charIndex - halfSpan) * perPairPx * factor;
+  if (len <= 6) return 'text-[clamp(3.6rem,15.5vw,15rem)]';
+  if (len <= 11) return 'text-[clamp(3rem,12.5vw,12rem)]';
+  if (len <= 16) return 'text-[clamp(2.6rem,10vw,9.8rem)]';
+  return 'text-[clamp(2.2rem,8.4vw,8.2rem)]';
 }
 
 function FallbackPoster({ project, num }) {
@@ -166,7 +77,6 @@ function FullBleedCollisionPoster({ project, index }) {
   const repoHref = safeUrl(project.repoUrl);
   const mainTitle = shortTitle(project.title);
   const titleSizeClass = getTitleSizeClass(mainTitle);
-  const preset = getTitlePreset(index);
 
   useGSAP(
     () => {
@@ -177,7 +87,8 @@ function FullBleedCollisionPoster({ project, index }) {
       if (!trigger) return undefined;
 
       let alive = true;
-      let titleTl = null;
+      let charTl = null;
+      let driftTween = null;
       let split = null;
       let refreshTimer = 0;
 
@@ -190,19 +101,19 @@ function FullBleedCollisionPoster({ project, index }) {
         }, 80);
       };
 
-      // Synchronized opposing image parallax (vertical depth + gentle scale + subtle counter-X)
+      // Synchronized subtle opposing image parallax
       if (mediaInnerRef.current) {
         gsap.fromTo(
           mediaInnerRef.current,
           {
-            yPercent: -7,
-            xPercent: preset.imgXFrom,
-            scale: 1.07,
+            yPercent: -6,
+            xPercent: isRight ? 1.4 : -1.4,
+            scale: 1.06,
             force3D: true,
           },
           {
-            yPercent: 7,
-            xPercent: preset.imgXTo,
+            yPercent: 6,
+            xPercent: isRight ? -1.4 : 1.4,
             scale: 1.0,
             ease: 'none',
             force3D: true,
@@ -217,137 +128,83 @@ function FullBleedCollisionPoster({ project, index }) {
         );
       }
 
-      // Continuous scroll-linked kinetic display title (zero entrance-and-stop, zero layout reflow)
       if (titleStage && titleEl) {
-        const vwScale = () => (window.innerWidth < 768 ? 0.82 : 1);
-        const buildTitleTimeline = (chars) => {
-          titleTl?.kill();
+        // Subtle continuous horizontal parallax drift (restrained so title never flies off from the side)
+        const driftPx = () => window.innerWidth * 0.025;
+        driftTween = gsap.fromTo(
+          titleEl,
+          { x: () => (isRight ? -driftPx() : driftPx()), force3D: true },
+          {
+            x: () => (isRight ? driftPx() : -driftPx()),
+            ease: 'none',
+            force3D: true,
+            scrollTrigger: {
+              trigger: titleStage,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: 0.65,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
 
-          const origin = isRight ? '100% 55%' : '0% 55%';
-          gsap.set(titleEl, {
-            x: () => window.innerWidth * preset.xFromVw * vwScale(),
-            y: preset.yFrom,
-            scale: preset.scaleFrom,
-            transformOrigin: origin,
+        // Smooth reversible character-by-character rise from slightly below
+        const buildCharTimeline = (chars) => {
+          charTl?.kill();
+          if (!chars?.length) return undefined;
+
+          const ordered = isRight ? [...chars].reverse() : chars;
+          const count = ordered.length;
+          const staggerSpan = count > 1 ? Math.min(0.54, (count - 1) * 0.085) : 0;
+          const dur = 1 - staggerSpan;
+
+          gsap.set(ordered, {
+            yPercent: 48,
+            scale: 0.94,
+            opacity: 0,
+            transformOrigin: '50% 80%',
             force3D: true,
           });
-
-          if (chars?.length) {
-            gsap.set(chars, {
-              x: (i, el) => charTrackingOffset(el, i, chars.length, preset.trackFrom),
-              force3D: true,
-            });
-          }
 
           const tl = gsap.timeline({
             scrollTrigger: {
               trigger: titleStage,
-              start: 'top bottom+=10%',
-              end: 'bottom top-=10%',
-              scrub: 0.65,
+              start: 'top 95%',
+              end: 'top 42%',
+              scrub: 0.55,
               invalidateOnRefresh: true,
             },
           });
 
-          // Continuous two-segment horizontal travel (keeps momentum steady through visual center)
-          tl.fromTo(
-            titleEl,
-            { x: () => window.innerWidth * preset.xFromVw * vwScale() },
-            {
-              x: () => window.innerWidth * preset.xMidVw * vwScale(),
-              duration: 0.5,
-              ease: 'none',
-              immediateRender: false,
-            },
-            0
-          );
-          tl.fromTo(
-            titleEl,
-            { x: () => window.innerWidth * preset.xMidVw * vwScale() },
-            {
-              x: () => window.innerWidth * preset.xToVw * vwScale(),
-              duration: 0.5,
-              ease: 'none',
-              immediateRender: false,
-            },
-            0.5
-          );
+          ordered.forEach((ch, i) => {
+            const pos = count > 1 ? (i / (count - 1)) * staggerSpan : 0;
 
-          // Subtle scale swell / recede coordinated with viewport focus
-          tl.fromTo(
-            titleEl,
-            { scale: preset.scaleFrom },
-            {
-              scale: preset.scaleMid,
-              duration: 0.5,
-              ease: 'sine.inOut',
-              immediateRender: false,
-            },
-            0
-          );
-          tl.fromTo(
-            titleEl,
-            { scale: preset.scaleMid },
-            {
-              scale: preset.scaleTo,
-              duration: 0.5,
-              ease: 'sine.inOut',
-              immediateRender: false,
-            },
-            0.5
-          );
-
-          // Vertical counter-drift for physical layered depth against the photograph
-          tl.fromTo(
-            titleEl,
-            { y: preset.yFrom },
-            {
-              y: preset.yMid,
-              duration: 0.5,
-              ease: 'sine.out',
-              immediateRender: false,
-            },
-            0
-          );
-          tl.fromTo(
-            titleEl,
-            { y: preset.yMid },
-            {
-              y: preset.yTo,
-              duration: 0.5,
-              ease: 'sine.in',
-              immediateRender: false,
-            },
-            0.5
-          );
-
-          // Controlled GPU-only tracking breath (translate3d per char — zero letter-spacing reflow)
-          if (chars?.length > 1) {
             tl.fromTo(
-              chars,
-              { x: (i, el) => charTrackingOffset(el, i, chars.length, preset.trackFrom) },
+              ch,
+              { yPercent: 48, scale: 0.94 },
               {
-                x: (i, el) => charTrackingOffset(el, i, chars.length, preset.trackMid),
-                duration: 0.5,
-                ease: 'sine.inOut',
+                yPercent: 0,
+                scale: 1,
+                duration: dur,
+                ease: 'power2.out',
                 immediateRender: false,
               },
-              0
+              pos
             );
             tl.fromTo(
-              chars,
-              { x: (i, el) => charTrackingOffset(el, i, chars.length, preset.trackMid) },
+              ch,
+              { opacity: 0 },
               {
-                x: (i, el) => charTrackingOffset(el, i, chars.length, preset.trackTo),
-                duration: 0.5,
-                ease: 'sine.inOut',
+                opacity: 1,
+                duration: dur * 0.68,
+                ease: 'power1.out',
                 immediateRender: false,
               },
-              0.5
+              pos
             );
-          }
+          });
 
-          titleTl = tl;
+          charTl = tl;
           return tl;
         };
 
@@ -357,11 +214,11 @@ function FullBleedCollisionPoster({ project, index }) {
             autoSplit: true,
             aria: 'auto',
             onSplit(self) {
-              return buildTitleTimeline(self.chars);
+              return buildCharTimeline(self.chars);
             },
           });
         } catch {
-          buildTitleTimeline([]);
+          // Graceful fallback if SplitText fails
         }
       }
 
@@ -381,7 +238,8 @@ function FullBleedCollisionPoster({ project, index }) {
           img.removeEventListener('load', scheduleRefresh);
           img.removeEventListener('error', scheduleRefresh);
         });
-        titleTl?.kill();
+        driftTween?.kill();
+        charTl?.kill();
         try {
           split?.revert?.();
         } catch {
