@@ -11,13 +11,16 @@ const skillCategorySchema = new mongoose.Schema(
     id: { type: String, trim: true, maxlength: 40, default: '' },
     index: { type: String, trim: true, maxlength: 10, default: '' },
     title: { type: String, trim: true, maxlength: 80, required: true },
-    description: { type: String, trim: true, maxlength: 260, default: '' },
+    meta: { type: String, trim: true, maxlength: 100, default: '' },
+    description: { type: String, trim: true, maxlength: 600, default: '' },
+    imageUrl: { type: String, trim: true, maxlength: 800, default: '', validate: safeUrlValidator },
+    imagePublicId: { type: String, trim: true, maxlength: 240, default: '' },
     items: {
       type: [String],
       default: [],
       validate: {
         validator: (arr) => Array.isArray(arr) && arr.length <= 16,
-        message: 'Each skill category cannot exceed 16 technologies',
+        message: 'Each skill cannot exceed 16 legacy items',
       },
     },
   },

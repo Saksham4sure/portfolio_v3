@@ -42,44 +42,59 @@ export const DEFAULT_SITE_SETTINGS = {
     subtitle: 'Curated index of engineering foundations, motion systems, and workflows used in production.',
     categories: [
       {
-        id: 'frontend',
+        id: 'interfaces',
         index: '01',
-        title: 'FRONTEND',
+        title: 'INTERFACES',
+        meta: 'Design Systems & React UI',
         description:
-          'Responsive component architectures built for clarity, visual precision, and effortless frame rates across every screen.',
-        items: ['React', 'JavaScript', 'TypeScript', 'HTML', 'CSS', 'Tailwind CSS'],
+          'Responsive component architectures built around clear visual hierarchy, typographic precision, and effortless frame rates across every screen.',
+        imageUrl: '',
+        imagePublicId: '',
+        items: [],
       },
       {
-        id: 'backend',
+        id: 'engineering',
         index: '02',
-        title: 'BACKEND',
+        title: 'ENGINEERING',
+        meta: 'APIs, Data & Full-Stack Core',
         description:
-          'Predictable server-side systems engineered around clean data modeling, secure endpoints, and resilient REST APIs.',
-        items: ['Node.js', 'Express.js', 'MongoDB', 'PostgreSQL', 'REST APIs'],
+          'Predictable server-side systems engineered around structured data models, hardened authentication, and resilient REST APIs.',
+        imageUrl: '',
+        imagePublicId: '',
+        items: [],
       },
       {
-        id: 'creative',
+        id: 'interactions',
         index: '03',
-        title: 'CREATIVE DEVELOPMENT',
+        title: 'INTERACTIONS',
+        meta: 'Motion Choreography & 3D',
         description:
-          'Editorial art direction translated into scroll-driven choreography, smooth scrolling, and real-time 3D web graphics.',
-        items: ['GSAP', 'ScrollTrigger', 'Lenis', 'Three.js', 'React Three Fiber'],
+          'Editorial art direction translated into scroll-linked choreography, tactile pointer physics, smooth scrolling, and real-time graphics.',
+        imageUrl: '',
+        imagePublicId: '',
+        items: [],
       },
       {
-        id: 'design',
+        id: 'infrastructure',
         index: '04',
-        title: 'DESIGN & INTERACTION',
+        title: 'INFRASTRUCTURE',
+        meta: 'Tooling, Media & Delivery',
         description:
-          'Expressive digital interfaces shaped by typographic hierarchy, tactile feedback, and intentional visual pacing.',
-        items: ['Interactive interfaces', 'Motion design', 'Responsive design', 'Visual storytelling'],
+          'Disciplined workflows for version control, interface prototyping, media optimization pipelines, and reliable production deployments.',
+        imageUrl: '',
+        imagePublicId: '',
+        items: [],
       },
       {
-        id: 'workflow',
+        id: 'experiments',
         index: '05',
-        title: 'TOOLS & WORKFLOW',
+        title: 'EXPERIMENTS',
+        meta: 'Creative Coding & Shaders',
         description:
-          'Disciplined tooling for version control, interface prototyping, asset optimization, and dependable shipping.',
-        items: ['Git', 'GitHub', 'Figma', 'Cloudinary', 'Development workflows'],
+          'Ongoing sandboxes exploring procedural canvas systems, custom GLSL shaders, variable typography, and AI-assisted prototyping.',
+        imageUrl: '',
+        imagePublicId: '',
+        items: [],
       },
     ],
   },
@@ -265,6 +280,17 @@ function mergeSiteSettings(doc) {
   };
 }
 
+function collectSkillImageIds(doc) {
+  const ids = new Set();
+  const list = doc?.skills?.categories;
+  if (Array.isArray(list)) {
+    for (const item of list) {
+      if (item?.imagePublicId) ids.add(item.imagePublicId);
+    }
+  }
+  return ids;
+}
+
 function normalizeSiteUpdate(body = {}) {
   const update = {};
 
@@ -317,14 +343,28 @@ function normalizeSiteUpdate(body = {}) {
     const categories = Array.isArray(body.skills.categories)
       ? body.skills.categories
           .filter((c) => c && typeof c === 'object' && typeof c.title === 'string' && c.title.trim())
-          .slice(0, 8)
-          .map((c, idx) => ({
-            id: cleanStr(c.id, 40) || `cat-${idx + 1}`,
-            index: cleanStr(c.index, 10) || String(idx + 1).padStart(2, '0'),
-            title: cleanStr(c.title, 80),
-            description: cleanStr(c.description, 260),
-            items: cleanStrArray(c.items, 16, 48),
-          }))
+          .slice(0, 12)
+          .map((c, idx) => {
+            const imageUrl = sanitizeUrlField(c.imageUrl ?? '', `Skill ${idx + 1} image URL`);
+            let imagePublicId = '';
+            if (typeof c.imagePublicId === 'string' && c.imagePublicId.trim()) {
+              const id = c.imagePublicId.trim();
+              if (!isOwnedCloudinaryId(id)) {
+                throw new AppError('Skill image asset ID must belong to the configured Cloudinary folder', 400);
+              }
+              imagePublicId = id;
+            }
+            return {
+              id: cleanStr(c.id, 40) || `skill-${idx + 1}`,
+              index: cleanStr(c.index, 10) || String(idx + 1).padStart(2, '0'),
+              title: cleanStr(c.title, 80),
+              meta: cleanStr(c.meta, 100),
+              description: cleanStr(c.description, 600),
+              imageUrl: imageUrl || '',
+              imagePublicId: imageUrl ? imagePublicId : '',
+              items: Array.isArray(c.items) ? cleanStrArray(c.items, 16, 48) : [],
+            };
+          })
       : [];
     update.skills = {
       eyebrow: cleanStr(body.skills.eyebrow, 80),
@@ -423,6 +463,7 @@ export async function updateSiteSettings(req, res) {
   const existing = await SiteSettings.findOne({ key: 'default' }).lean();
   const payload = normalizeSiteUpdate(req.body || {});
   const oldPortraitId = existing?.hero?.portraitPublicId || '';
+  const oldSkillImageIds = collectSkillImageIds(existing);
 
   const updated = await SiteSettings.findOneAndUpdate(
     { key: 'default' },
@@ -433,6 +474,13 @@ export async function updateSiteSettings(req, res) {
   const newPortraitId = updated?.hero?.portraitPublicId || '';
   if (oldPortraitId && oldPortraitId !== newPortraitId) {
     await deleteCloudinaryAsset(oldPortraitId);
+  }
+
+  const newSkillImageIds = collectSkillImageIds(updated);
+  for (const oldId of oldSkillImageIds) {
+    if (!newSkillImageIds.has(oldId)) {
+      await deleteCloudinaryAsset(oldId);
+    }
   }
 
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');

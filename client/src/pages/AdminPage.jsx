@@ -82,12 +82,15 @@ function cloneSiteDraft(site) {
     },
     skills: {
       subtitle: site.skills?.subtitle || '',
-      categories: (site.skills?.categories || []).map((c) => ({
+      categories: (site.skills?.categories || []).map((c, idx) => ({
         id: c.id || '',
-        index: c.index || '',
+        index: c.index || String(idx + 1).padStart(2, '0'),
         title: c.title || '',
+        meta: c.meta || '',
         description: c.description || '',
-        itemsText: (c.items || []).join(', '),
+        imageUrl: c.imageUrl || '',
+        imagePublicId: c.imagePublicId || '',
+        items: Array.isArray(c.items) ? c.items : [],
       })),
     },
     about: {
@@ -137,6 +140,7 @@ export default function AdminPage() {
   const [siteDraft, setSiteDraft] = useState(() => cloneSiteDraft(site));
   const [savingSite, setSavingSite] = useState(false);
   const [uploadingPortrait, setUploadingPortrait] = useState(false);
+  const [uploadingSkillIdx, setUploadingSkillIdx] = useState(-1);
 
   useEffect(() => {
     setSiteDraft(cloneSiteDraft(site));
@@ -242,6 +246,32 @@ export default function AdminPage() {
       handleApiError(err, 'Portrait upload failed');
     } finally {
       setUploadingPortrait(false);
+    }
+  };
+
+  const handleSkillImageUpload = async (idx, e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !validateImageFile(file)) return;
+    setUploadingSkillIdx(idx);
+    setPanelError('');
+    try {
+      const uploaded = await api.projects.uploadImage(file);
+      setSiteDraft((p) => ({
+        ...p,
+        skills: {
+          ...p.skills,
+          categories: p.skills.categories.map((c, i) =>
+            i === idx
+              ? { ...c, imageUrl: uploaded.imageUrl, imagePublicId: uploaded.imagePublicId || '' }
+              : c
+          ),
+        },
+      }));
+    } catch (err) {
+      handleApiError(err, 'Skill image upload failed');
+    } finally {
+      setUploadingSkillIdx(-1);
     }
   };
 
@@ -417,12 +447,16 @@ export default function AdminPage() {
           subtitle: siteDraft.skills.subtitle,
           categories: siteDraft.skills.categories
             .filter((c) => c.title.trim())
+            .slice(0, 12)
             .map((c, i) => ({
-              id: c.id || `cat-${i + 1}`,
-              index: c.index || String(i + 1).padStart(2, '0'),
+              id: c.id || `skill-${i + 1}`,
+              index: c.index.trim() || String(i + 1).padStart(2, '0'),
               title: c.title.trim(),
+              meta: (c.meta || '').trim(),
               description: c.description.trim(),
-              items: c.itemsText.split(',').map((s) => s.trim()).filter(Boolean),
+              imageUrl: (c.imageUrl || '').trim(),
+              imagePublicId: (c.imageUrl || '').trim() ? c.imagePublicId || '' : '',
+              items: Array.isArray(c.items) ? c.items : [],
             })),
         },
         about: {
@@ -976,10 +1010,11 @@ export default function AdminPage() {
           <div className="border border-[rgba(233,229,221,0.14)] bg-[#111110] p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-mono text-[11px] tracking-[0.18em] text-[#C46B42] uppercase">
-                04 // Skills &amp; Categories
+                04 // Skills
               </h2>
               <button
                 type="button"
+                disabled={siteDraft.skills.categories.length >= 12}
                 onClick={() =>
                   setSiteDraft((p) => ({
                     ...p,
@@ -987,14 +1022,23 @@ export default function AdminPage() {
                       ...p.skills,
                       categories: [
                         ...p.skills.categories,
-                        { id: `cat-${Date.now()}`, index: String(p.skills.categories.length + 1).padStart(2, '0'), title: 'New Category', description: '', itemsText: '' },
+                        {
+                          id: `skill-${Date.now()}`,
+                          index: String(p.skills.categories.length + 1).padStart(2, '0'),
+                          title: 'New Skill',
+                          meta: '',
+                          description: '',
+                          imageUrl: '',
+                          imagePublicId: '',
+                          items: [],
+                        },
                       ],
                     },
                   }))
                 }
-                className="cursor-pointer border border-[rgba(233,229,221,0.2)] px-3 py-1 font-mono text-[10px] uppercase hover:border-[#C46B42]"
+                className="cursor-pointer border border-[rgba(233,229,221,0.2)] px-3 py-1 font-mono text-[10px] uppercase hover:border-[#C46B42] disabled:cursor-not-allowed disabled:opacity-40"
               >
-                + Add Category
+                + Add Skill
               </button>
             </div>
             <div>
@@ -1009,22 +1053,43 @@ export default function AdminPage() {
 
             {siteDraft.skills.categories.map((cat, idx) => (
               <div key={cat.id || idx} className="space-y-3 border border-[rgba(233,229,221,0.1)] bg-[#171715] p-4">
-                <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
-                  <input
-                    type="text"
-                    value={cat.title}
-                    onChange={(e) =>
-                      setSiteDraft((p) => ({
-                        ...p,
-                        skills: {
-                          ...p.skills,
-                          categories: p.skills.categories.map((c, i) => (i === idx ? { ...c, title: e.target.value } : c)),
-                        },
-                      }))
-                    }
-                    placeholder="Category title"
-                    className={INPUT_CLASS}
-                  />
+                <div className="grid gap-3 sm:grid-cols-[88px_1fr_auto] sm:items-end">
+                  <div>
+                    <label className={LABEL_CLASS}>Number</label>
+                    <input
+                      type="text"
+                      value={cat.index}
+                      onChange={(e) =>
+                        setSiteDraft((p) => ({
+                          ...p,
+                          skills: {
+                            ...p.skills,
+                            categories: p.skills.categories.map((c, i) => (i === idx ? { ...c, index: e.target.value } : c)),
+                          },
+                        }))
+                      }
+                      placeholder={String(idx + 1).padStart(2, '0')}
+                      className={`mt-1.5 ${INPUT_CLASS}`}
+                    />
+                  </div>
+                  <div>
+                    <label className={LABEL_CLASS}>Skill Name</label>
+                    <input
+                      type="text"
+                      value={cat.title}
+                      onChange={(e) =>
+                        setSiteDraft((p) => ({
+                          ...p,
+                          skills: {
+                            ...p.skills,
+                            categories: p.skills.categories.map((c, i) => (i === idx ? { ...c, title: e.target.value } : c)),
+                          },
+                        }))
+                      }
+                      placeholder="Skill name"
+                      className={`mt-1.5 ${INPUT_CLASS}`}
+                    />
+                  </div>
                   <button
                     type="button"
                     onClick={() =>
@@ -1033,41 +1098,120 @@ export default function AdminPage() {
                         skills: { ...p.skills, categories: p.skills.categories.filter((_, i) => i !== idx) },
                       }))
                     }
-                    className="cursor-pointer font-mono text-[10px] text-rose-300 uppercase"
+                    className="cursor-pointer pb-2.5 font-mono text-[10px] text-rose-300 uppercase hover:text-rose-200"
                   >
                     Remove
                   </button>
                 </div>
-                <textarea
-                  rows={2}
-                  value={cat.description}
-                  placeholder="Short description"
-                  onChange={(e) =>
-                    setSiteDraft((p) => ({
-                      ...p,
-                      skills: {
-                        ...p.skills,
-                        categories: p.skills.categories.map((c, i) => (i === idx ? { ...c, description: e.target.value } : c)),
-                      },
-                    }))
-                  }
-                  className={INPUT_CLASS}
-                />
-                <input
-                  type="text"
-                  value={cat.itemsText}
-                  placeholder="Comma-separated technologies"
-                  onChange={(e) =>
-                    setSiteDraft((p) => ({
-                      ...p,
-                      skills: {
-                        ...p.skills,
-                        categories: p.skills.categories.map((c, i) => (i === idx ? { ...c, itemsText: e.target.value } : c)),
-                      },
-                    }))
-                  }
-                  className={INPUT_CLASS}
-                />
+
+                <div>
+                  <label className={LABEL_CLASS}>Short Right-Side Label (optional)</label>
+                  <input
+                    type="text"
+                    value={cat.meta || ''}
+                    placeholder="e.g. Design Systems & React UI"
+                    onChange={(e) =>
+                      setSiteDraft((p) => ({
+                        ...p,
+                        skills: {
+                          ...p.skills,
+                          categories: p.skills.categories.map((c, i) => (i === idx ? { ...c, meta: e.target.value } : c)),
+                        },
+                      }))
+                    }
+                    className={`mt-1.5 ${INPUT_CLASS}`}
+                  />
+                </div>
+
+                <div>
+                  <label className={LABEL_CLASS}>Skill Description (shown on View)</label>
+                  <textarea
+                    rows={3}
+                    value={cat.description}
+                    placeholder="Describe this skill..."
+                    onChange={(e) =>
+                      setSiteDraft((p) => ({
+                        ...p,
+                        skills: {
+                          ...p.skills,
+                          categories: p.skills.categories.map((c, i) => (i === idx ? { ...c, description: e.target.value } : c)),
+                        },
+                      }))
+                    }
+                    className={`mt-1.5 ${INPUT_CLASS}`}
+                  />
+                </div>
+
+                <div className="space-y-2 border border-[rgba(233,229,221,0.12)] bg-[#111110] p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className={LABEL_CLASS}>Hover Preview Image (leave blank for default)</span>
+                    <div className="flex items-center gap-2">
+                      {cat.imageUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSiteDraft((p) => ({
+                              ...p,
+                              skills: {
+                                ...p.skills,
+                                categories: p.skills.categories.map((c, i) =>
+                                  i === idx ? { ...c, imageUrl: '', imagePublicId: '' } : c
+                                ),
+                              },
+                            }))
+                          }
+                          className="cursor-pointer border border-[rgba(233,229,221,0.2)] px-2.5 py-1 font-mono text-[10px] text-[#AAA69E] uppercase hover:border-rose-400 hover:text-rose-300"
+                        >
+                          Clear
+                        </button>
+                      )}
+                      <label className="cursor-pointer border border-[#C46B42] bg-[#C46B42]/15 px-3 py-1 font-mono text-[10px] uppercase hover:bg-[#C46B42] hover:text-[#090909]">
+                        {uploadingSkillIdx === idx ? 'Uploading...' : 'Upload Image'}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/avif"
+                          disabled={uploadingSkillIdx === idx}
+                          onChange={(e) => handleSkillImageUpload(idx, e)}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {cat.imageUrl ? (
+                      <div className="h-14 w-14 shrink-0 overflow-hidden border border-[rgba(233,229,221,0.14)] bg-[#171715]">
+                        <img src={cat.imageUrl} alt={cat.title || 'Skill preview'} className="h-full w-full object-cover" />
+                      </div>
+                    ) : (
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center border border-dashed border-[rgba(233,229,221,0.16)] font-mono text-[9px] text-[#77736D] uppercase">
+                        Auto
+                      </div>
+                    )}
+                    <input
+                      type="url"
+                      value={cat.imageUrl || ''}
+                      onChange={(e) =>
+                        setSiteDraft((p) => ({
+                          ...p,
+                          skills: {
+                            ...p.skills,
+                            categories: p.skills.categories.map((c, i) =>
+                              i === idx
+                                ? {
+                                    ...c,
+                                    imageUrl: e.target.value,
+                                    imagePublicId: e.target.value ? c.imagePublicId : '',
+                                  }
+                                : c
+                            ),
+                          },
+                        }))
+                      }
+                      placeholder="https://... or upload an image"
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+                </div>
               </div>
             ))}
           </div>

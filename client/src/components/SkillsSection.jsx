@@ -1,81 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import engineeringArt from '../assets/hero-card-02.webp';
 import infrastructureArt from '../assets/hero-card-04.webp';
 import interactionsArt from '../assets/hero-card-03.webp';
 import interfacesArt from '../assets/hero-card-01.webp';
 import { useSite } from '../context/SiteContext.jsx';
+import { DEFAULT_SITE_SETTINGS } from '../data/defaultSite.js';
 import { gsap } from '../lib/gsap.js';
 import { subscribeScrollSync } from '../lib/pointerState.js';
 import { lockScroll } from '../lib/scrollLock.js';
 import { prefersReducedMotion } from '../lib/textMotion.js';
 import TypeReveal from './TypeReveal.jsx';
 
-const SKILL_DISCIPLINES = [
-  {
-    id: 'interfaces',
-    index: '01',
-    title: 'INTERFACES',
-    meta: 'Design Systems & React UI',
-    tag: 'ARC // UI',
-    description:
-      'Responsive component architectures built around clear visual hierarchy, typographic precision, and effortless frame rates across every screen.',
-    items: ['React', 'TypeScript', 'JavaScript', 'HTML', 'CSS', 'Tailwind CSS'],
-    image: interfacesArt,
-    alt: 'Brutalist concrete monolith study representing interface architecture',
-    cropOrigin: 'origin-[64%_88%]',
-  },
-  {
-    id: 'engineering',
-    index: '02',
-    title: 'ENGINEERING',
-    meta: 'APIs, Data & Full-Stack Core',
-    tag: 'ARC // SYS',
-    description:
-      'Predictable server-side systems engineered around structured data models, hardened authentication, and resilient REST APIs.',
-    items: ['Node.js', 'Express.js', 'MongoDB', 'PostgreSQL', 'REST APIs'],
-    image: engineeringArt,
-    alt: 'Monolithic volcanic core study representing backend engineering',
-    cropOrigin: 'origin-[60%_86%]',
-  },
-  {
-    id: 'interactions',
-    index: '03',
-    title: 'INTERACTIONS',
-    meta: 'Motion Choreography & 3D',
-    tag: 'ARC // IX',
-    description:
-      'Editorial art direction translated into scroll-linked choreography, tactile pointer physics, smooth scrolling, and real-time graphics.',
-    items: ['GSAP', 'ScrollTrigger', 'Lenis', 'Three.js', 'React Three Fiber'],
-    image: interactionsArt,
-    alt: 'Classical sculpture glitch study representing motion and interaction',
-    cropOrigin: 'origin-[62%_86%]',
-  },
-  {
-    id: 'infrastructure',
-    index: '04',
-    title: 'INFRASTRUCTURE',
-    meta: 'Tooling, Media & Delivery',
-    tag: 'ARC // OPS',
-    description:
-      'Disciplined workflows for version control, interface prototyping, media optimization pipelines, and reliable production deployments.',
-    items: ['Git', 'GitHub', 'Figma', 'Cloudinary', 'Deployment Workflows'],
-    image: infrastructureArt,
-    alt: 'Orbital planetary mechanics study representing infrastructure and pipelines',
-    cropOrigin: 'origin-[60%_88%]',
-  },
-  {
-    id: 'experiments',
-    index: '05',
-    title: 'EXPERIMENTS',
-    meta: 'Creative Coding & Shaders',
-    tag: 'ARC // LAB',
-    description:
-      'Ongoing sandboxes exploring procedural canvas systems, custom GLSL shaders, variable typography, and AI-assisted prototyping.',
-    items: ['Canvas 2D', 'GLSL Shaders', 'Variable Fonts', 'Micro-Interactions', 'AI Workflows'],
-    image: null,
-    alt: '',
-    cropOrigin: 'origin-center',
-  },
+const FALLBACK_ART = [
+  { src: interfacesArt, cropOrigin: 'origin-[64%_88%]' },
+  { src: engineeringArt, cropOrigin: 'origin-[60%_86%]' },
+  { src: interactionsArt, cropOrigin: 'origin-[62%_86%]' },
+  { src: infrastructureArt, cropOrigin: 'origin-[60%_88%]' },
+  null,
 ];
 
 const DEFAULT_SUBTITLE =
@@ -85,28 +26,50 @@ function isFinePointerEvent(e) {
   return e?.pointerType === 'mouse';
 }
 
-function DisciplinePlate({ discipline, isPreview = false }) {
-  if (discipline.image) {
+function SkillPlateFooter({ title }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-2 px-3.5 py-3 pr-20"
+    >
+      <span className="inline-block h-1.5 w-1.5 shrink-0 bg-[#C46B42]" />
+      <span className="truncate font-mono text-[10px] tracking-[0.22em] text-[#E9E5DD] uppercase mix-blend-difference">
+        {title}
+      </span>
+    </div>
+  );
+}
+
+function SkillPlate({ skill, isPreview = false }) {
+  if (skill.imageUrl) {
     return (
       <div className="relative h-full w-full overflow-hidden bg-[#171715]">
-        {/* Crop past top-left baked index stamps from the source artwork */}
         <img
-          src={discipline.image}
-          alt={isPreview ? '' : discipline.alt}
+          src={skill.imageUrl}
+          alt={isPreview ? '' : skill.title}
           aria-hidden={isPreview || undefined}
           loading="lazy"
           decoding="async"
-          className={`h-full w-full scale-[1.22] object-cover grayscale contrast-[1.12] brightness-[0.94] ${discipline.cropOrigin}`}
+          className="h-full w-full object-cover"
         />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-[rgba(233,229,221,0.12)] bg-[#111110]/90 px-3.5 py-2 font-mono text-[9px] tracking-[0.2em] text-[#E9E5DD]/85 uppercase"
-        >
-          <span>{discipline.tag}</span>
-          <span className="text-[#C46B42]">
-            {discipline.index} / {String(SKILL_DISCIPLINES.length).padStart(2, '0')}
-          </span>
-        </div>
+        <SkillPlateFooter title={skill.title} />
+      </div>
+    );
+  }
+
+  if (skill.fallbackArt) {
+    return (
+      <div className="relative h-full w-full overflow-hidden bg-[#171715]">
+        {/* Crop past top-left baked index stamps from the bundled fallback artwork */}
+        <img
+          src={skill.fallbackArt.src}
+          alt={isPreview ? '' : skill.title}
+          aria-hidden={isPreview || undefined}
+          loading="lazy"
+          decoding="async"
+          className={`h-full w-full scale-[1.22] object-cover grayscale contrast-[1.12] brightness-[0.94] ${skill.fallbackArt.cropOrigin}`}
+        />
+        <SkillPlateFooter title={skill.title} />
       </div>
     );
   }
@@ -114,18 +77,13 @@ function DisciplinePlate({ discipline, isPreview = false }) {
   return (
     <div
       aria-hidden={isPreview || undefined}
-      className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-[#161614] p-5"
+      className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-[#161614]"
       style={{
         backgroundImage:
           'linear-gradient(rgba(233,229,221,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(233,229,221,0.055) 1px, transparent 1px)',
         backgroundSize: '28px 28px',
       }}
     >
-      <div className="flex items-center justify-between font-mono text-[9px] tracking-[0.2em] text-[#AAA69E] uppercase">
-        <span>{discipline.tag}</span>
-        <span className="h-1.5 w-1.5 bg-[#C46B42]" />
-      </div>
-
       {/* Architectural wireframe specimen study (zero gradients, zero glow) */}
       <svg
         viewBox="0 0 240 160"
@@ -135,63 +93,56 @@ function DisciplinePlate({ discipline, isPreview = false }) {
       >
         <line x1="120" y1="0" x2="120" y2="160" stroke="rgba(233,229,221,0.1)" strokeWidth="0.75" />
         <line x1="0" y1="80" x2="240" y2="80" stroke="rgba(233,229,221,0.1)" strokeWidth="0.75" />
-        <circle cx="120" cy="80" r="54" stroke="rgba(233,229,221,0.28)" strokeWidth="0.85" />
+        <circle cx="120" cy="76" r="52" stroke="rgba(233,229,221,0.28)" strokeWidth="0.85" />
         <ellipse
           cx="120"
-          cy="80"
-          rx="86"
-          ry="28"
-          transform="rotate(-18 120 80)"
+          cy="76"
+          rx="84"
+          ry="26"
+          transform="rotate(-18 120 76)"
           stroke="rgba(233,229,221,0.2)"
           strokeWidth="0.8"
           strokeDasharray="3 4"
         />
         <ellipse
           cx="120"
-          cy="80"
-          rx="74"
-          ry="20"
-          transform="rotate(24 120 80)"
+          cy="76"
+          rx="72"
+          ry="19"
+          transform="rotate(24 120 76)"
           stroke="rgba(196,107,66,0.55)"
           strokeWidth="0.9"
         />
-        <circle cx="174" cy="64" r="3.5" fill="#C46B42" />
-        <circle cx="120" cy="80" r="2.2" fill="#E9E5DD" />
+        <circle cx="172" cy="60" r="3.5" fill="#C46B42" />
+        <circle cx="120" cy="76" r="2.2" fill="#E9E5DD" />
       </svg>
 
-      <div className="relative flex items-end justify-between border-t border-[rgba(233,229,221,0.12)] pt-2.5">
-        <span className="font-display text-4xl leading-[0.82] text-[#E9E5DD]/90 tabular-nums">
-          {discipline.index}
-        </span>
-        <span className="font-mono text-[9px] tracking-[0.2em] text-[#C46B42] uppercase">
-          LAB // {String(discipline.items.length).padStart(2, '0')} ITEMS
-        </span>
-      </div>
+      <SkillPlateFooter title={skill.title} />
     </div>
   );
 }
 
-function DisciplineDetailModal({ disciplineIndex, onClose, onSelectIndex }) {
+function SkillDetailModal({ skills, skillIndex, onClose, onSelectIndex }) {
   const backdropRef = useRef(null);
   const panelRef = useRef(null);
   const closeBtnRef = useRef(null);
   const contentRef = useRef(null);
-  const prevIndexRef = useRef(disciplineIndex);
-  const discipline =
-    disciplineIndex !== null ? SKILL_DISCIPLINES[disciplineIndex] || null : null;
+  const prevIndexRef = useRef(skillIndex);
+  const skill = skillIndex !== null ? skills[skillIndex] || null : null;
+  const total = skills.length;
 
   useEffect(() => {
-    if (disciplineIndex === null) return undefined;
+    if (skillIndex === null || !skill) return undefined;
     const release = lockScroll();
     closeBtnRef.current?.focus?.({ preventScroll: true });
 
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         onClose();
-      } else if (e.key === 'ArrowRight') {
-        onSelectIndex((disciplineIndex + 1) % SKILL_DISCIPLINES.length);
-      } else if (e.key === 'ArrowLeft') {
-        onSelectIndex((disciplineIndex - 1 + SKILL_DISCIPLINES.length) % SKILL_DISCIPLINES.length);
+      } else if (e.key === 'ArrowRight' && total > 1) {
+        onSelectIndex((skillIndex + 1) % total);
+      } else if (e.key === 'ArrowLeft' && total > 1) {
+        onSelectIndex((skillIndex - 1 + total) % total);
       }
     };
 
@@ -200,19 +151,19 @@ function DisciplineDetailModal({ disciplineIndex, onClose, onSelectIndex }) {
       release();
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [disciplineIndex, onClose, onSelectIndex]);
+  }, [skillIndex, skill, total, onClose, onSelectIndex]);
 
   useEffect(() => {
-    if (disciplineIndex === null || prefersReducedMotion()) {
-      prevIndexRef.current = disciplineIndex;
+    if (skillIndex === null || !skill || prefersReducedMotion()) {
+      prevIndexRef.current = skillIndex;
       return undefined;
     }
 
     const backdrop = backdropRef.current;
     const panel = panelRef.current;
     const content = contentRef.current;
-    const switched = prevIndexRef.current !== null && prevIndexRef.current !== disciplineIndex;
-    prevIndexRef.current = disciplineIndex;
+    const switched = prevIndexRef.current !== null && prevIndexRef.current !== skillIndex;
+    prevIndexRef.current = skillIndex;
 
     if (!switched) {
       if (backdrop) {
@@ -238,13 +189,12 @@ function DisciplineDetailModal({ disciplineIndex, onClose, onSelectIndex }) {
       if (panel) gsap.killTweensOf(panel);
       if (content) gsap.killTweensOf(content);
     };
-  }, [disciplineIndex]);
+  }, [skillIndex, skill]);
 
-  if (!discipline) return null;
+  if (!skill) return null;
 
-  const total = SKILL_DISCIPLINES.length;
-  const goPrev = () => onSelectIndex((disciplineIndex - 1 + total) % total);
-  const goNext = () => onSelectIndex((disciplineIndex + 1) % total);
+  const goPrev = () => onSelectIndex((skillIndex - 1 + total) % total);
+  const goNext = () => onSelectIndex((skillIndex + 1) % total);
 
   return (
     <div
@@ -265,61 +215,49 @@ function DisciplineDetailModal({ disciplineIndex, onClose, onSelectIndex }) {
 
         {/* Top hairline control bar */}
         <div className="flex items-center justify-between gap-4 border-b border-[rgba(233,229,221,0.12)] px-5 py-3.5 sm:px-7">
-          <span className="font-mono text-[10px] tracking-[0.22em] text-[#C46B42] uppercase tabular-nums">
-            {discipline.index} / {String(total).padStart(2, '0')} — {discipline.tag}
+          <span className="truncate font-mono text-[10px] tracking-[0.22em] text-[#C46B42] uppercase tabular-nums">
+            {skill.index} — {skill.title}
           </span>
           <button
             ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Close skill preview"
-            className="cursor-pointer font-mono text-[10px] tracking-[0.2em] text-[#AAA69E] uppercase transition-colors hover:text-[#E9E5DD]"
+            className="shrink-0 cursor-pointer font-mono text-[10px] tracking-[0.2em] text-[#AAA69E] uppercase transition-colors hover:text-[#E9E5DD]"
           >
             Close [Esc]
           </button>
         </div>
 
-        {/* Unboxed editorial two-column discipline plate */}
-        <div ref={contentRef} className="grid gap-6 p-5 sm:gap-8 sm:p-7 md:grid-cols-12 md:items-center">
+        {/* Unboxed editorial two-column skill plate */}
+        <div ref={contentRef} className="grid gap-8 p-5 sm:gap-10 sm:p-7 md:grid-cols-12 md:items-center">
           <div className="relative aspect-[4/4.2] w-full overflow-hidden border border-[rgba(233,229,221,0.12)] md:col-span-5">
-            <DisciplinePlate discipline={discipline} />
+            <SkillPlate skill={skill} />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-2 right-3 z-20 select-none font-display text-[3.8rem] leading-[0.78] tracking-[-0.03em] text-[#C46B42] tabular-nums sm:bottom-2.5 sm:right-3.5 sm:text-[4.5rem]"
+            >
+              {skill.index}
+            </span>
           </div>
 
-          <div className="flex flex-col justify-between gap-6 md:col-span-7">
-            <div>
+          <div className="flex flex-col justify-center gap-3 md:col-span-7">
+            {skill.meta && (
               <p className="font-mono text-[10px] tracking-[0.2em] text-[#77736D] uppercase">
-                {discipline.meta}
+                {skill.meta}
               </p>
-              <h3
-                id="skill-modal-title"
-                className="font-display mt-2 text-[clamp(2.4rem,5vw,3.9rem)] leading-[0.9] tracking-[-0.015em] text-[#E9E5DD] uppercase"
-              >
-                {discipline.title}
-              </h3>
-              <p className="mt-4 max-w-[46ch] font-sans text-sm leading-[1.68] text-[#AAA69E] sm:text-[15px]">
-                {discipline.description}
+            )}
+            <h3
+              id="skill-modal-title"
+              className="font-display text-[clamp(2.4rem,5vw,3.9rem)] leading-[0.9] tracking-[-0.015em] text-[#E9E5DD] uppercase"
+            >
+              {skill.title}
+            </h3>
+            {skill.description && (
+              <p className="mt-2 max-w-[46ch] font-sans text-sm leading-[1.7] text-[#AAA69E] sm:text-[15.5px]">
+                {skill.description}
               </p>
-            </div>
-
-            <div className="border-t border-[rgba(233,229,221,0.12)] pt-4">
-              <p className="mb-2.5 font-mono text-[9.5px] tracking-[0.2em] text-[#77736D] uppercase">
-                Stack &amp; Focus
-              </p>
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 font-mono text-[11px] tracking-[0.12em] uppercase">
-                {discipline.items.map((item, idx) => (
-                  <span key={item} className="inline-flex items-baseline gap-3">
-                    <span className={idx === 0 ? 'text-[#C46B42]' : 'text-[#E9E5DD]/90'}>
-                      {item}
-                    </span>
-                    {idx < discipline.items.length - 1 && (
-                      <span aria-hidden="true" className="text-[#77736D]">
-                        /
-                      </span>
-                    )}
-                  </span>
-                ))}
-              </div>
-            </div>
+            )}
           </div>
         </div>
 
@@ -327,18 +265,20 @@ function DisciplineDetailModal({ disciplineIndex, onClose, onSelectIndex }) {
         <div className="flex items-center justify-between border-t border-[rgba(233,229,221,0.12)] px-5 py-3.5 font-mono text-[10px] tracking-[0.2em] uppercase sm:px-7">
           <button
             type="button"
+            disabled={total <= 1}
             onClick={goPrev}
-            className="cursor-pointer text-[#AAA69E] transition-colors hover:text-[#C46B42]"
+            className="cursor-pointer text-[#AAA69E] transition-colors hover:text-[#C46B42] disabled:cursor-not-allowed disabled:opacity-35"
           >
             ← Prev
           </button>
           <span className="text-[#77736D] tabular-nums">
-            {discipline.index} / {String(total).padStart(2, '0')}
+            {skill.index} / {String(total).padStart(2, '0')}
           </span>
           <button
             type="button"
+            disabled={total <= 1}
             onClick={goNext}
-            className="cursor-pointer text-[#AAA69E] transition-colors hover:text-[#C46B42]"
+            className="cursor-pointer text-[#AAA69E] transition-colors hover:text-[#C46B42] disabled:cursor-not-allowed disabled:opacity-35"
           >
             Next →
           </button>
@@ -349,9 +289,9 @@ function DisciplineDetailModal({ disciplineIndex, onClose, onSelectIndex }) {
 }
 
 /**
- * Editorial Horizontal Index Skills Section with a GSAP-choreographed floating
- * preview window and circular muted-orange VIEW indicator on desktop, and
- * tap-to-preview modal inspection on mobile/touch or click.
+ * Editorial Horizontal Index Skills Section powered by CMS site settings.
+ * Each row represents a single skill with its own admin-configurable hover
+ * image, number, subtitle, and View modal description.
  */
 export default function SkillsSection() {
   const { site } = useSite();
@@ -359,12 +299,39 @@ export default function SkillsSection() {
   const listRef = useRef(null);
   const rowRefs = useRef([]);
   const previewRef = useRef(null);
-  const reelRef = useRef(null);
+  const previewNumRef = useRef(null);
+  const slideRefs = useRef([]);
   const badgeRef = useRef(null);
   const activeIdxRef = useRef(-1);
   const previewVisibleRef = useRef(false);
   const quickRef = useRef(null);
   const [selectedIdx, setSelectedIdx] = useState(null);
+
+  const skills = useMemo(() => {
+    const raw =
+      Array.isArray(site.skills?.categories) && site.skills.categories.length > 0
+        ? site.skills.categories
+        : DEFAULT_SITE_SETTINGS.skills.categories;
+
+    return raw
+      .filter((entry) => entry && typeof entry.title === 'string' && entry.title.trim())
+      .map((entry, idx) => ({
+        id: entry.id || `skill-${idx + 1}`,
+        index: (entry.index || '').trim() || String(idx + 1).padStart(2, '0'),
+        title: entry.title.trim(),
+        meta: typeof entry.meta === 'string' ? entry.meta.trim() : '',
+        description: typeof entry.description === 'string' ? entry.description.trim() : '',
+        imageUrl: typeof entry.imageUrl === 'string' ? entry.imageUrl.trim() : '',
+        fallbackArt: FALLBACK_ART[idx] || null,
+      }));
+  }, [site.skills?.categories]);
+
+  // Keep selected index valid if skills list shrinks after admin update
+  useEffect(() => {
+    if (selectedIdx !== null && selectedIdx >= skills.length) {
+      setSelectedIdx(null);
+    }
+  }, [selectedIdx, skills.length]);
 
   const getRowEls = useCallback((idx) => {
     const row = rowRefs.current[idx];
@@ -385,7 +352,7 @@ export default function SkillsSection() {
       const reduced = prefersReducedMotion();
       const hasActive = activeIdx >= 0;
 
-      SKILL_DISCIPLINES.forEach((_, idx) => {
+      skills.forEach((_, idx) => {
         const els = getRowEls(idx);
         if (!els) return;
         const isActive = idx === activeIdx;
@@ -444,13 +411,13 @@ export default function SkillsSection() {
         }
       });
     },
-    [getRowEls]
+    [getRowEls, skills]
   );
 
   const computePreviewTarget = useCallback((clientX, clientY) => {
     const listEl = listRef.current;
     const previewEl = previewRef.current;
-    if (!listEl || !previewEl) return { x: clientX, y: clientY, bx: 0, by: 0 };
+    if (!listEl || !previewEl) return { x: clientX, y: clientY, bx: clientX, by: clientY, overPreview: false };
 
     const listRect = listEl.getBoundingClientRect();
     const pw = previewEl.offsetWidth || 320;
@@ -492,17 +459,24 @@ export default function SkillsSection() {
   const showOrSwitchPreview = useCallback(
     (idx, clientX, clientY) => {
       const previewEl = previewRef.current;
-      const reelEl = reelRef.current;
+      const previewNumEl = previewNumRef.current;
       const badgeEl = badgeRef.current;
+      const slides = slideRefs.current;
       const q = quickRef.current;
       const reduced = prefersReducedMotion();
 
       const wasHidden = !previewVisibleRef.current;
-      const changedIdx = activeIdxRef.current !== idx;
+      const prevIdx = activeIdxRef.current;
+      const changedIdx = prevIdx !== idx;
       activeIdxRef.current = idx;
       applyRowStates(idx);
 
-      if (!previewEl || !reelEl || !q) return;
+      if (!previewEl || !q) return;
+
+      const activeSkill = skills[idx];
+      if (previewNumEl && activeSkill) {
+        previewNumEl.textContent = activeSkill.index;
+      }
 
       const { x, y, bx, by, overPreview } = computePreviewTarget(clientX, clientY);
       syncCursorSuppression(overPreview);
@@ -510,8 +484,19 @@ export default function SkillsSection() {
       if (wasHidden) {
         previewVisibleRef.current = true;
         gsap.set(previewEl, { x, y, xPercent: -50, yPercent: -50 });
-        gsap.set(reelEl, { yPercent: -idx * 100 });
         if (badgeEl) gsap.set(badgeEl, { x: bx, y: by, xPercent: -50, yPercent: -50 });
+        if (previewNumEl) gsap.set(previewNumEl, { y: 0, opacity: 1 });
+
+        // Show only the active slide so adjacent slides can never bleed through subpixel edges
+        slides.forEach((slide, sIdx) => {
+          if (!slide) return;
+          gsap.killTweensOf(slide);
+          if (sIdx === idx) {
+            gsap.set(slide, { yPercent: 0, scale: 1, zIndex: 2, autoAlpha: 1 });
+          } else {
+            gsap.set(slide, { yPercent: 0, scale: 1, zIndex: 0, autoAlpha: 0 });
+          }
+        });
 
         if (reduced) {
           gsap.set(previewEl, { autoAlpha: 1, scale: 1 });
@@ -542,25 +527,70 @@ export default function SkillsSection() {
         }
 
         if (changedIdx) {
+          const incoming = slides[idx];
+          const outgoing = prevIdx >= 0 ? slides[prevIdx] : null;
+          const movingDown = prevIdx < 0 || idx > prevIdx;
+
+          slides.forEach((slide, sIdx) => {
+            if (!slide || sIdx === idx || sIdx === prevIdx) return;
+            gsap.killTweensOf(slide);
+            gsap.set(slide, { yPercent: 0, scale: 1, zIndex: 0, autoAlpha: 0 });
+          });
+
           if (reduced) {
-            gsap.set(reelEl, { yPercent: -idx * 100 });
+            if (outgoing) gsap.set(outgoing, { yPercent: 0, scale: 1, zIndex: 0, autoAlpha: 0 });
+            if (incoming) gsap.set(incoming, { yPercent: 0, scale: 1, zIndex: 2, autoAlpha: 1 });
           } else {
-            gsap.to(reelEl, {
-              yPercent: -idx * 100,
-              duration: 0.56,
-              ease: 'power3.inOut',
-              overwrite: 'auto',
-            });
+            if (outgoing && outgoing !== incoming) {
+              gsap.killTweensOf(outgoing);
+              gsap.set(outgoing, { zIndex: 1, autoAlpha: 1 });
+              gsap.to(outgoing, {
+                yPercent: movingDown ? -100 : 100,
+                duration: 0.52,
+                ease: 'power3.inOut',
+                onComplete: () => {
+                  if (activeIdxRef.current !== prevIdx) {
+                    gsap.set(outgoing, { autoAlpha: 0, yPercent: 0, zIndex: 0 });
+                  }
+                },
+              });
+            }
+            if (incoming) {
+              gsap.killTweensOf(incoming);
+              gsap.fromTo(
+                incoming,
+                { yPercent: movingDown ? 100 : -100, scale: 1.05, zIndex: 2, autoAlpha: 1 },
+                {
+                  yPercent: 0,
+                  scale: 1,
+                  duration: 0.52,
+                  ease: 'power3.inOut',
+                  onComplete: () => {
+                    slides.forEach((slide, sIdx) => {
+                      if (!slide || sIdx === activeIdxRef.current) return;
+                      gsap.set(slide, { autoAlpha: 0, yPercent: 0, scale: 1, zIndex: 0 });
+                    });
+                  },
+                }
+              );
+            }
             gsap.fromTo(
               previewEl,
               { scale: 0.965 },
               { scale: 1, duration: 0.44, ease: 'power3.out', overwrite: 'auto' }
             );
+            if (previewNumEl) {
+              gsap.fromTo(
+                previewNumEl,
+                { y: 12, opacity: 0.35 },
+                { y: 0, opacity: 1, duration: 0.34, ease: 'power3.out', overwrite: 'auto' }
+              );
+            }
           }
         }
       }
     },
-    [applyRowStates, computePreviewTarget, syncCursorSuppression]
+    [applyRowStates, computePreviewTarget, skills, syncCursorSuppression]
   );
 
   const dismissPreview = useCallback(() => {
@@ -602,11 +632,14 @@ export default function SkillsSection() {
     if (selectedIdx !== null) dismissPreview();
   }, [selectedIdx, dismissPreview]);
 
-  // Initialize GSAP quickTo controllers, initial resting styles, and cleanup
+  // Initialize GSAP quickTo controllers, resting row rules, and cleanup
   useEffect(() => {
     const previewEl = previewRef.current;
+    const previewNumEl = previewNumRef.current;
     const badgeEl = badgeRef.current;
-    const reelEl = reelRef.current;
+    const slides = slideRefs.current;
+    rowRefs.current.length = skills.length;
+    slides.length = skills.length;
 
     if (previewEl) {
       gsap.set(previewEl, { xPercent: -50, yPercent: -50, autoAlpha: 0, scale: 0.86 });
@@ -614,8 +647,12 @@ export default function SkillsSection() {
     if (badgeEl) {
       gsap.set(badgeEl, { xPercent: -50, yPercent: -50, scale: 0, autoAlpha: 0 });
     }
+    slides.forEach((slide, idx) => {
+      if (!slide) return;
+      gsap.set(slide, { yPercent: 0, scale: 1, zIndex: idx === 0 ? 2 : 0, autoAlpha: idx === 0 ? 1 : 0 });
+    });
 
-    SKILL_DISCIPLINES.forEach((_, idx) => {
+    skills.forEach((_, idx) => {
       const els = getRowEls(idx);
       if (els?.rule) gsap.set(els.rule, { scaleX: 0, transformOrigin: '0% 50%' });
     });
@@ -633,7 +670,10 @@ export default function SkillsSection() {
       quickRef.current = null;
       listRef.current?.removeAttribute('data-cursor');
       if (previewEl) gsap.killTweensOf(previewEl);
-      if (reelEl) gsap.killTweensOf(reelEl);
+      if (previewNumEl) gsap.killTweensOf(previewNumEl);
+      slides.forEach((slide) => {
+        if (slide) gsap.killTweensOf(slide);
+      });
       if (badgeEl) gsap.killTweensOf(badgeEl);
       rowRefs.current.forEach((row) => {
         if (!row) return;
@@ -644,7 +684,7 @@ export default function SkillsSection() {
         );
       });
     };
-  }, [getRowEls]);
+  }, [getRowEls, skills]);
 
   // Keep hovered row and floating preview synced when page scrolls under a stationary pointer
   useEffect(() => {
@@ -662,13 +702,13 @@ export default function SkillsSection() {
       const nextIdx =
         nextRow && listEl.contains(nextRow) ? rowRefs.current.indexOf(nextRow) : -1;
 
-      if (nextIdx >= 0) {
+      if (nextIdx >= 0 && nextIdx < skills.length) {
         showOrSwitchPreview(nextIdx, p.x, p.y);
       } else if (activeIdxRef.current >= 0) {
         dismissPreview();
       }
     });
-  }, [dismissPreview, selectedIdx, showOrSwitchPreview]);
+  }, [dismissPreview, selectedIdx, showOrSwitchPreview, skills.length]);
 
   const handleRowPointerEnter = useCallback(
     (idx, e) => {
@@ -727,6 +767,7 @@ export default function SkillsSection() {
   }, [applyRowStates]);
 
   const subtitle = site.skills?.subtitle || DEFAULT_SUBTITLE;
+  const countLabel = String(skills.length).padStart(2, '0');
 
   return (
     <section
@@ -741,12 +782,12 @@ export default function SkillsSection() {
             <TypeReveal
               as="p"
               variant="settle"
-              contentKey={`skills-eyebrow-${SKILL_DISCIPLINES.length}`}
+              contentKey={`skills-eyebrow-${countLabel}`}
               options={{ mode: 'scrub', y: 12, start: 'top 94%', end: 'top 64%', scrub: 0.4 }}
               className="font-mono text-[10.5px] tracking-[0.22em] text-[#C46B42] uppercase"
             >
               {site.skills?.eyebrow || '04 / Capability Archive'}
-              <span className="whitespace-nowrap"> — 05 DISCIPLINES</span>
+              <span className="whitespace-nowrap"> — {countLabel} SKILLS</span>
             </TypeReveal>
             <TypeReveal
               as="h2"
@@ -779,21 +820,21 @@ export default function SkillsSection() {
             </TypeReveal>
             <span className="font-mono text-[9.5px] tracking-[0.2em] text-[#77736D] uppercase">
               <span className="hidden md:inline">Hover to preview · Click to inspect ↘</span>
-              <span className="md:hidden">Tap any discipline to preview ↘</span>
+              <span className="md:hidden">Tap any skill to preview ↘</span>
             </span>
           </div>
         </div>
 
-        {/* Full-Width Editorial Index Rows */}
+        {/* Full-Width Editorial Index Rows (one skill per row) */}
         <div
           ref={listRef}
           onPointerMove={handleListPointerMove}
           onPointerLeave={handleListPointerLeave}
           className="relative border-t border-[rgba(233,229,221,0.12)]"
         >
-          {SKILL_DISCIPLINES.map((discipline, idx) => (
+          {skills.map((skill, idx) => (
             <div
-              key={discipline.id}
+              key={skill.id}
               ref={(el) => {
                 rowRefs.current[idx] = el;
               }}
@@ -814,7 +855,7 @@ export default function SkillsSection() {
                 onClick={() => setSelectedIdx(idx)}
                 onFocus={() => handleRowFocus(idx)}
                 onBlur={handleRowBlur}
-                aria-label={`${discipline.index} ${discipline.title} — ${discipline.meta}. Open discipline preview.`}
+                aria-label={`${skill.index} ${skill.title}${skill.meta ? ` — ${skill.meta}` : ''}. Open skill description.`}
                 className="flex w-full cursor-pointer flex-col gap-3 py-8 text-left focus-visible:outline-offset-[-2px] sm:py-11 md:flex-row md:items-center md:justify-between md:gap-8 lg:py-14"
               >
                 <span className="flex min-w-0 items-baseline gap-4 sm:gap-7 md:gap-9">
@@ -822,23 +863,25 @@ export default function SkillsSection() {
                     data-skill-index
                     className="shrink-0 font-mono text-[11px] tracking-[0.22em] text-[#77736D] tabular-nums"
                   >
-                    {discipline.index}
+                    {skill.index}
                   </span>
                   <span
                     data-skill-title
                     className="font-display break-words text-[clamp(2.25rem,5.2vw,5rem)] leading-[0.9] tracking-[-0.015em] text-[#E9E5DD] uppercase will-change-transform"
                   >
-                    {discipline.title}
+                    {skill.title}
                   </span>
                 </span>
 
                 <span className="flex shrink-0 items-center justify-between gap-5 pl-[calc(2ch+1rem)] sm:pl-[calc(2ch+1.75rem)] md:justify-end md:gap-7 md:pl-0 lg:gap-10">
-                  <span
-                    data-skill-meta
-                    className="font-sans text-xs tracking-[0.01em] text-[#AAA69E] sm:text-[13.5px] md:text-right lg:text-[14px]"
-                  >
-                    {discipline.meta}
-                  </span>
+                  {skill.meta && (
+                    <span
+                      data-skill-meta
+                      className="font-sans text-xs tracking-[0.01em] text-[#AAA69E] sm:text-[13.5px] md:text-right lg:text-[14px]"
+                    >
+                      {skill.meta}
+                    </span>
+                  )}
                   <span
                     data-skill-arrow
                     aria-hidden="true"
@@ -857,15 +900,36 @@ export default function SkillsSection() {
       <div
         ref={previewRef}
         aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-40 hidden aspect-[1/1.05] w-[clamp(236px,24vw,356px)] overflow-hidden border border-[rgba(233,229,221,0.16)] bg-[#171715] shadow-[0_32px_80px_rgba(0,0,0,0.6)] will-change-transform md:block"
+        className="pointer-events-none fixed left-0 top-0 z-40 hidden aspect-[1/1.05] w-[clamp(236px,24vw,356px)] overflow-hidden bg-[#111110] shadow-[0_32px_80px_rgba(0,0,0,0.62)] will-change-transform md:block"
       >
-        <div ref={reelRef} className="flex h-full w-full flex-col will-change-transform">
-          {SKILL_DISCIPLINES.map((discipline) => (
-            <div key={discipline.id} className="h-full w-full shrink-0">
-              <DisciplinePlate discipline={discipline} isPreview />
+        {/* Isolated stacked slides — inactive layers are hidden so zero subpixel bleed occurs */}
+        <div className="relative h-full w-full overflow-hidden bg-[#111110]">
+          {skills.map((skill, idx) => (
+            <div
+              key={skill.id}
+              ref={(el) => {
+                slideRefs.current[idx] = el;
+              }}
+              className="absolute inset-0 overflow-hidden will-change-transform"
+            >
+              <SkillPlate skill={skill} isPreview />
             </div>
           ))}
         </div>
+
+        {/* Large skill index inside the box */}
+        <span
+          ref={previewNumRef}
+          className="pointer-events-none absolute bottom-2 right-3 z-20 select-none font-display text-[clamp(3.6rem,5.2vw,5rem)] leading-[0.78] tracking-[-0.03em] text-[#C46B42] tabular-nums will-change-transform sm:bottom-2.5 sm:right-3.5"
+        >
+          {skills[0]?.index || '01'}
+        </span>
+
+        {/* Crisp outer frame hairline rendered above sliding media for a clean finish */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-30 border border-[rgba(233,229,221,0.18)]"
+        />
       </div>
 
       {/* Independent VIEW cursor badge (leads ahead of the trailing preview image) */}
@@ -877,9 +941,10 @@ export default function SkillsSection() {
         VIEW
       </span>
 
-      {/* Interactive Discipline Detail Modal (Desktop Click & Mobile Tap-to-Preview) */}
-      <DisciplineDetailModal
-        disciplineIndex={selectedIdx}
+      {/* Interactive Single-Skill Detail Modal (Desktop Click & Mobile Tap-to-Preview) */}
+      <SkillDetailModal
+        skills={skills}
+        skillIndex={selectedIdx}
         onClose={() => setSelectedIdx(null)}
         onSelectIndex={setSelectedIdx}
       />
