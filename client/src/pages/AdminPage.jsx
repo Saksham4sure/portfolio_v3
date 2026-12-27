@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import SkillImageCropperModal from '../components/SkillImageCropperModal.jsx';
 import StarMark from '../components/StarMark.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useSite } from '../context/SiteContext.jsx';
@@ -141,6 +142,7 @@ export default function AdminPage() {
   const [savingSite, setSavingSite] = useState(false);
   const [uploadingPortrait, setUploadingPortrait] = useState(false);
   const [uploadingSkillIdx, setUploadingSkillIdx] = useState(-1);
+  const [skillCropTarget, setSkillCropTarget] = useState(null);
 
   useEffect(() => {
     setSiteDraft(cloneSiteDraft(site));
@@ -249,27 +251,62 @@ export default function AdminPage() {
     }
   };
 
-  const handleSkillImageUpload = async (idx, e) => {
+  const handleSkillImageSelect = (idx, e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file || !validateImageFile(file)) return;
-    setUploadingSkillIdx(idx);
+    if (!file) return;
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      setPanelError('Only PNG, JPEG, WebP, or AVIF images are allowed.');
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      setPanelError('Source image exceeds the 20 MB cropper limit.');
+      return;
+    }
+    setPanelError('');
+    setSkillCropTarget({
+      idx,
+      file,
+      imageUrl: '',
+      title: siteDraft.skills.categories[idx]?.title || `Skill ${idx + 1}`,
+    });
+  };
+
+  const handleOpenExistingSkillCrop = (idx) => {
+    const cat = siteDraft.skills.categories[idx];
+    if (!cat?.imageUrl) return;
+    setPanelError('');
+    setSkillCropTarget({
+      idx,
+      file: null,
+      imageUrl: cat.imageUrl,
+      title: cat.title || `Skill ${idx + 1}`,
+    });
+  };
+
+  const handleConfirmSkillCrop = async (croppedFile) => {
+    const target = skillCropTarget;
+    if (!target || !croppedFile) return;
+    setUploadingSkillIdx(target.idx);
     setPanelError('');
     try {
-      const uploaded = await api.projects.uploadImage(file);
+      const uploaded = await api.projects.uploadImage(croppedFile);
       setSiteDraft((p) => ({
         ...p,
         skills: {
           ...p.skills,
           categories: p.skills.categories.map((c, i) =>
-            i === idx
+            i === target.idx
               ? { ...c, imageUrl: uploaded.imageUrl, imagePublicId: uploaded.imagePublicId || '' }
               : c
           ),
         },
       }));
+      setSkillCropTarget(null);
+      setPanelNotice(`Cropped & uploaded image for "${target.title}". Save site content to publish.`);
     } catch (err) {
       handleApiError(err, 'Skill image upload failed');
+      throw err;
     } finally {
       setUploadingSkillIdx(-1);
     }
@@ -1145,33 +1182,44 @@ export default function AdminPage() {
                 <div className="space-y-2 border border-[rgba(233,229,221,0.12)] bg-[#111110] p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className={LABEL_CLASS}>Hover Preview Image (leave blank for default)</span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {cat.imageUrl && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSiteDraft((p) => ({
-                              ...p,
-                              skills: {
-                                ...p.skills,
-                                categories: p.skills.categories.map((c, i) =>
-                                  i === idx ? { ...c, imageUrl: '', imagePublicId: '' } : c
-                                ),
-                              },
-                            }))
-                          }
-                          className="cursor-pointer border border-[rgba(233,229,221,0.2)] px-2.5 py-1 font-mono text-[10px] text-[#AAA69E] uppercase hover:border-rose-400 hover:text-rose-300"
-                        >
-                          Clear
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            disabled={uploadingSkillIdx === idx}
+                            onClick={() => handleOpenExistingSkillCrop(idx)}
+                            className="cursor-pointer border border-[rgba(233,229,221,0.2)] px-2.5 py-1 font-mono text-[10px] text-[#E9E5DD] uppercase hover:border-[#C46B42] hover:text-[#C46B42] disabled:opacity-40"
+                          >
+                            Crop / Resize
+                          </button>
+                          <button
+                            type="button"
+                            disabled={uploadingSkillIdx === idx}
+                            onClick={() =>
+                              setSiteDraft((p) => ({
+                                ...p,
+                                skills: {
+                                  ...p.skills,
+                                  categories: p.skills.categories.map((c, i) =>
+                                    i === idx ? { ...c, imageUrl: '', imagePublicId: '' } : c
+                                  ),
+                                },
+                              }))
+                            }
+                            className="cursor-pointer border border-[rgba(233,229,221,0.2)] px-2.5 py-1 font-mono text-[10px] text-[#AAA69E] uppercase hover:border-rose-400 hover:text-rose-300 disabled:opacity-40"
+                          >
+                            Clear
+                          </button>
+                        </>
                       )}
                       <label className="cursor-pointer border border-[#C46B42] bg-[#C46B42]/15 px-3 py-1 font-mono text-[10px] uppercase hover:bg-[#C46B42] hover:text-[#090909]">
-                        {uploadingSkillIdx === idx ? 'Uploading...' : 'Upload Image'}
+                        {uploadingSkillIdx === idx ? 'Uploading...' : 'Upload & Crop'}
                         <input
                           type="file"
                           accept="image/png,image/jpeg,image/webp,image/avif"
                           disabled={uploadingSkillIdx === idx}
-                          onChange={(e) => handleSkillImageUpload(idx, e)}
+                          onChange={(e) => handleSkillImageSelect(idx, e)}
                           className="sr-only"
                         />
                       </label>
@@ -1351,6 +1399,18 @@ export default function AdminPage() {
             </div>
           )}
         </section>
+      )}
+      {skillCropTarget && (
+        <SkillImageCropperModal
+          file={skillCropTarget.file}
+          imageUrl={skillCropTarget.imageUrl}
+          skillTitle={skillCropTarget.title}
+          uploading={uploadingSkillIdx === skillCropTarget.idx}
+          onCancel={() => {
+            if (uploadingSkillIdx < 0) setSkillCropTarget(null);
+          }}
+          onConfirm={handleConfirmSkillCrop}
+        />
       )}
     </main>
   );
