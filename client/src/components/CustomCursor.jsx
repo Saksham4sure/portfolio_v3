@@ -40,10 +40,29 @@ export default function CustomCursor() {
     let visible = false;
     let currentInteractive = false;
     let currentLabel = '';
+    let currentHidden = false;
     let lastX = -100;
     let lastY = -100;
 
     const evaluateTarget = (target) => {
+      const hidden = Boolean(target?.closest('[data-cursor="hidden"]'));
+      if (hidden) {
+        if (!currentHidden) {
+          currentHidden = true;
+          currentInteractive = false;
+          currentLabel = '';
+          gsap.to(labelEl, { opacity: 0, scale: 0.85, duration: 0.12, overwrite: 'auto' });
+          gsap.to([dot, ring], { opacity: 0, duration: 0.14, overwrite: 'auto' });
+        }
+        return;
+      }
+
+      if (currentHidden) {
+        currentHidden = false;
+        gsap.to(dot, { opacity: 1, scale: 1, duration: 0.16, overwrite: 'auto' });
+        gsap.to(ring, { opacity: 1, scale: 1, duration: 0.18, overwrite: 'auto' });
+      }
+
       const labeledEl = target?.closest('[data-cursor-label]');
       const label = labeledEl?.getAttribute('data-cursor-label') || '';
       const isTextField = Boolean(target?.closest('input, textarea, select'));
@@ -136,6 +155,7 @@ export default function CustomCursor() {
       visible = false;
       currentInteractive = false;
       currentLabel = '';
+      currentHidden = false;
       gsap.to([dot, ring], { opacity: 0, duration: 0.16, overwrite: 'auto' });
     };
 

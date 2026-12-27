@@ -1,71 +1,111 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import backendArt from '../assets/hero-card-02.webp';
-import creativeArt from '../assets/hero-card-04.webp';
-import designArt from '../assets/hero-card-03.webp';
-import frontendArt from '../assets/hero-card-01.webp';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import engineeringArt from '../assets/hero-card-02.webp';
+import infrastructureArt from '../assets/hero-card-04.webp';
+import interactionsArt from '../assets/hero-card-03.webp';
+import interfacesArt from '../assets/hero-card-01.webp';
 import { useSite } from '../context/SiteContext.jsx';
-import { DEFAULT_SITE_SETTINGS } from '../data/defaultSite.js';
 import { gsap } from '../lib/gsap.js';
 import { subscribeScrollSync } from '../lib/pointerState.js';
+import { lockScroll } from '../lib/scrollLock.js';
 import { prefersReducedMotion } from '../lib/textMotion.js';
 import TypeReveal from './TypeReveal.jsx';
 
-const ROW_MEDIA_BY_ID = {
-  frontend: { src: frontendArt, alt: 'Brutalist architectural study for frontend craft', tag: 'SYS // UI' },
-  backend: { src: backendArt, alt: 'Monolithic volcanic core study for backend architecture', tag: 'SYS // API' },
-  creative: { src: creativeArt, alt: 'Kinetic orbital ring study for creative development', tag: 'SYS // GL' },
-  design: { src: designArt, alt: 'Editorial classical bust study for design and interaction', tag: 'SYS // IX' },
-  workflow: { src: null, alt: '', tag: 'SYS // OPS' },
-};
-
-const FALLBACK_MEDIA = [
-  ROW_MEDIA_BY_ID.frontend,
-  ROW_MEDIA_BY_ID.backend,
-  ROW_MEDIA_BY_ID.creative,
-  ROW_MEDIA_BY_ID.design,
-  ROW_MEDIA_BY_ID.workflow,
+const SKILL_DISCIPLINES = [
+  {
+    id: 'interfaces',
+    index: '01',
+    title: 'INTERFACES',
+    meta: 'Design Systems & React UI',
+    tag: 'ARC // UI',
+    description:
+      'Responsive component architectures built around clear visual hierarchy, typographic precision, and effortless frame rates across every screen.',
+    items: ['React', 'TypeScript', 'JavaScript', 'HTML', 'CSS', 'Tailwind CSS'],
+    image: interfacesArt,
+    alt: 'Brutalist concrete monolith study representing interface architecture',
+    cropOrigin: 'origin-[64%_88%]',
+  },
+  {
+    id: 'engineering',
+    index: '02',
+    title: 'ENGINEERING',
+    meta: 'APIs, Data & Full-Stack Core',
+    tag: 'ARC // SYS',
+    description:
+      'Predictable server-side systems engineered around structured data models, hardened authentication, and resilient REST APIs.',
+    items: ['Node.js', 'Express.js', 'MongoDB', 'PostgreSQL', 'REST APIs'],
+    image: engineeringArt,
+    alt: 'Monolithic volcanic core study representing backend engineering',
+    cropOrigin: 'origin-[60%_86%]',
+  },
+  {
+    id: 'interactions',
+    index: '03',
+    title: 'INTERACTIONS',
+    meta: 'Motion Choreography & 3D',
+    tag: 'ARC // IX',
+    description:
+      'Editorial art direction translated into scroll-linked choreography, tactile pointer physics, smooth scrolling, and real-time graphics.',
+    items: ['GSAP', 'ScrollTrigger', 'Lenis', 'Three.js', 'React Three Fiber'],
+    image: interactionsArt,
+    alt: 'Classical sculpture glitch study representing motion and interaction',
+    cropOrigin: 'origin-[62%_86%]',
+  },
+  {
+    id: 'infrastructure',
+    index: '04',
+    title: 'INFRASTRUCTURE',
+    meta: 'Tooling, Media & Delivery',
+    tag: 'ARC // OPS',
+    description:
+      'Disciplined workflows for version control, interface prototyping, media optimization pipelines, and reliable production deployments.',
+    items: ['Git', 'GitHub', 'Figma', 'Cloudinary', 'Deployment Workflows'],
+    image: infrastructureArt,
+    alt: 'Orbital planetary mechanics study representing infrastructure and pipelines',
+    cropOrigin: 'origin-[60%_88%]',
+  },
+  {
+    id: 'experiments',
+    index: '05',
+    title: 'EXPERIMENTS',
+    meta: 'Creative Coding & Shaders',
+    tag: 'ARC // LAB',
+    description:
+      'Ongoing sandboxes exploring procedural canvas systems, custom GLSL shaders, variable typography, and AI-assisted prototyping.',
+    items: ['Canvas 2D', 'GLSL Shaders', 'Variable Fonts', 'Micro-Interactions', 'AI Workflows'],
+    image: null,
+    alt: '',
+    cropOrigin: 'origin-center',
+  },
 ];
 
-function resolveRowMedia(cat, idx) {
-  const id = String(cat?.id || '').toLowerCase();
-  const title = String(cat?.title || '').toLowerCase();
-  if (ROW_MEDIA_BY_ID[id]) return ROW_MEDIA_BY_ID[id];
-  if (title.includes('front')) return ROW_MEDIA_BY_ID.frontend;
-  if (title.includes('back')) return ROW_MEDIA_BY_ID.backend;
-  if (title.includes('creative') || title.includes('motion')) return ROW_MEDIA_BY_ID.creative;
-  if (title.includes('design') || title.includes('interaction')) return ROW_MEDIA_BY_ID.design;
-  if (title.includes('tool') || title.includes('work') || title.includes('infra')) return ROW_MEDIA_BY_ID.workflow;
-  return FALLBACK_MEDIA[idx % FALLBACK_MEDIA.length];
+const DEFAULT_SUBTITLE =
+  'Curated index of engineering foundations, motion systems, and workflows used in production.';
+
+function isFinePointerEvent(e) {
+  return e?.pointerType === 'mouse';
 }
 
-function getPointerEdge(e, el) {
-  const rect = el.getBoundingClientRect();
-  return e.clientY - rect.top > rect.height * 0.5 ? 'bottom' : 'top';
-}
-
-function RowVisualPreview({ media, num, title, items }) {
-  if (media.src) {
+function DisciplinePlate({ discipline, isPreview = false }) {
+  if (discipline.image) {
     return (
-      <div
-        data-row-media-wrap
-        className="relative aspect-[16/10] w-full overflow-hidden border border-[rgba(233,229,221,0.14)] bg-[#141412]"
-      >
-        {/* Subtle zoom crops out baked corner index numbers from the source artwork */}
+      <div className="relative h-full w-full overflow-hidden bg-[#171715]">
+        {/* Crop past top-left baked index stamps from the source artwork */}
         <img
-          data-row-media-img
-          src={media.src}
-          alt={media.alt}
+          src={discipline.image}
+          alt={isPreview ? '' : discipline.alt}
+          aria-hidden={isPreview || undefined}
           loading="lazy"
           decoding="async"
-          className="h-full w-full origin-[60%_65%] scale-[1.2] object-cover grayscale contrast-110"
+          className={`h-full w-full scale-[1.22] object-cover grayscale contrast-[1.12] brightness-[0.94] ${discipline.cropOrigin}`}
         />
-        <span
+        <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090909]/75 via-transparent to-[#090909]/15"
-        />
-        <div className="pointer-events-none absolute inset-x-3 bottom-2.5 flex items-center justify-between font-mono text-[9px] tracking-[0.18em] text-[#E9E5DD]/85 uppercase">
-          <span>{media.tag}</span>
-          <span className="text-[#C46B42]">/{num}</span>
+          className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-[rgba(233,229,221,0.12)] bg-[#111110]/90 px-3.5 py-2 font-mono text-[9px] tracking-[0.2em] text-[#E9E5DD]/85 uppercase"
+        >
+          <span>{discipline.tag}</span>
+          <span className="text-[#C46B42]">
+            {discipline.index} / {String(SKILL_DISCIPLINES.length).padStart(2, '0')}
+          </span>
         </div>
       </div>
     );
@@ -73,26 +113,235 @@ function RowVisualPreview({ media, num, title, items }) {
 
   return (
     <div
-      data-row-media-wrap
-      aria-hidden="true"
-      className="relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden border border-[rgba(233,229,221,0.14)] bg-[#111110] p-4"
+      aria-hidden={isPreview || undefined}
+      className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-[#161614] p-5"
       style={{
         backgroundImage:
           'linear-gradient(rgba(233,229,221,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(233,229,221,0.055) 1px, transparent 1px)',
         backgroundSize: '28px 28px',
       }}
     >
-      <div className="flex items-center justify-between font-mono text-[9px] tracking-[0.18em] text-[#AAA69E] uppercase">
-        <span>{media.tag}</span>
-        <span className="inline-block h-1.5 w-1.5 bg-[#C46B42]" />
+      <div className="flex items-center justify-between font-mono text-[9px] tracking-[0.2em] text-[#AAA69E] uppercase">
+        <span>{discipline.tag}</span>
+        <span className="h-1.5 w-1.5 bg-[#C46B42]" />
       </div>
-      <div data-row-media-typo className="flex origin-bottom items-end justify-between gap-3">
-        <span className="font-display text-[clamp(2.6rem,4vw,3.9rem)] leading-[0.82] text-[#E9E5DD]/90 tabular-nums">
-          {num}
+
+      {/* Architectural wireframe specimen study (zero gradients, zero glow) */}
+      <svg
+        viewBox="0 0 240 160"
+        fill="none"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+      >
+        <line x1="120" y1="0" x2="120" y2="160" stroke="rgba(233,229,221,0.1)" strokeWidth="0.75" />
+        <line x1="0" y1="80" x2="240" y2="80" stroke="rgba(233,229,221,0.1)" strokeWidth="0.75" />
+        <circle cx="120" cy="80" r="54" stroke="rgba(233,229,221,0.28)" strokeWidth="0.85" />
+        <ellipse
+          cx="120"
+          cy="80"
+          rx="86"
+          ry="28"
+          transform="rotate(-18 120 80)"
+          stroke="rgba(233,229,221,0.2)"
+          strokeWidth="0.8"
+          strokeDasharray="3 4"
+        />
+        <ellipse
+          cx="120"
+          cy="80"
+          rx="74"
+          ry="20"
+          transform="rotate(24 120 80)"
+          stroke="rgba(196,107,66,0.55)"
+          strokeWidth="0.9"
+        />
+        <circle cx="174" cy="64" r="3.5" fill="#C46B42" />
+        <circle cx="120" cy="80" r="2.2" fill="#E9E5DD" />
+      </svg>
+
+      <div className="relative flex items-end justify-between border-t border-[rgba(233,229,221,0.12)] pt-2.5">
+        <span className="font-display text-4xl leading-[0.82] text-[#E9E5DD]/90 tabular-nums">
+          {discipline.index}
         </span>
-        <div className="text-right font-mono text-[9px] leading-relaxed tracking-[0.14em] uppercase">
-          <p className="text-[#E9E5DD]/80">{String(items.length).padStart(2, '0')} ITEMS</p>
-          <p className="text-[#C46B42]">{String(title || '').split('&').pop().trim()}</p>
+        <span className="font-mono text-[9px] tracking-[0.2em] text-[#C46B42] uppercase">
+          LAB // {String(discipline.items.length).padStart(2, '0')} ITEMS
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function DisciplineDetailModal({ disciplineIndex, onClose, onSelectIndex }) {
+  const backdropRef = useRef(null);
+  const panelRef = useRef(null);
+  const closeBtnRef = useRef(null);
+  const contentRef = useRef(null);
+  const prevIndexRef = useRef(disciplineIndex);
+  const discipline =
+    disciplineIndex !== null ? SKILL_DISCIPLINES[disciplineIndex] || null : null;
+
+  useEffect(() => {
+    if (disciplineIndex === null) return undefined;
+    const release = lockScroll();
+    closeBtnRef.current?.focus?.({ preventScroll: true });
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        onClose();
+      } else if (e.key === 'ArrowRight') {
+        onSelectIndex((disciplineIndex + 1) % SKILL_DISCIPLINES.length);
+      } else if (e.key === 'ArrowLeft') {
+        onSelectIndex((disciplineIndex - 1 + SKILL_DISCIPLINES.length) % SKILL_DISCIPLINES.length);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      release();
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [disciplineIndex, onClose, onSelectIndex]);
+
+  useEffect(() => {
+    if (disciplineIndex === null || prefersReducedMotion()) {
+      prevIndexRef.current = disciplineIndex;
+      return undefined;
+    }
+
+    const backdrop = backdropRef.current;
+    const panel = panelRef.current;
+    const content = contentRef.current;
+    const switched = prevIndexRef.current !== null && prevIndexRef.current !== disciplineIndex;
+    prevIndexRef.current = disciplineIndex;
+
+    if (!switched) {
+      if (backdrop) {
+        gsap.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.28, ease: 'power2.out' });
+      }
+      if (panel) {
+        gsap.fromTo(
+          panel,
+          { opacity: 0, y: 18, scale: 0.97 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.38, ease: 'power3.out' }
+        );
+      }
+    } else if (content) {
+      gsap.fromTo(
+        content,
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.32, ease: 'power3.out', overwrite: 'auto' }
+      );
+    }
+
+    return () => {
+      if (backdrop) gsap.killTweensOf(backdrop);
+      if (panel) gsap.killTweensOf(panel);
+      if (content) gsap.killTweensOf(content);
+    };
+  }, [disciplineIndex]);
+
+  if (!discipline) return null;
+
+  const total = SKILL_DISCIPLINES.length;
+  const goPrev = () => onSelectIndex((disciplineIndex - 1 + total) % total);
+  const goNext = () => onSelectIndex((disciplineIndex + 1) % total);
+
+  return (
+    <div
+      ref={backdropRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="skill-modal-title"
+      data-lenis-prevent
+      onClick={onClose}
+      className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-[#090909]/84 p-4 sm:p-8"
+    >
+      <div
+        ref={panelRef}
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-3xl border border-[rgba(233,229,221,0.16)] bg-[#111110] text-[#E9E5DD]"
+      >
+        <span aria-hidden="true" className="block h-[2px] w-full bg-[#C46B42]" />
+
+        {/* Top hairline control bar */}
+        <div className="flex items-center justify-between gap-4 border-b border-[rgba(233,229,221,0.12)] px-5 py-3.5 sm:px-7">
+          <span className="font-mono text-[10px] tracking-[0.22em] text-[#C46B42] uppercase tabular-nums">
+            {discipline.index} / {String(total).padStart(2, '0')} — {discipline.tag}
+          </span>
+          <button
+            ref={closeBtnRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close skill preview"
+            className="cursor-pointer font-mono text-[10px] tracking-[0.2em] text-[#AAA69E] uppercase transition-colors hover:text-[#E9E5DD]"
+          >
+            Close [Esc]
+          </button>
+        </div>
+
+        {/* Unboxed editorial two-column discipline plate */}
+        <div ref={contentRef} className="grid gap-6 p-5 sm:gap-8 sm:p-7 md:grid-cols-12 md:items-center">
+          <div className="relative aspect-[4/4.2] w-full overflow-hidden border border-[rgba(233,229,221,0.12)] md:col-span-5">
+            <DisciplinePlate discipline={discipline} />
+          </div>
+
+          <div className="flex flex-col justify-between gap-6 md:col-span-7">
+            <div>
+              <p className="font-mono text-[10px] tracking-[0.2em] text-[#77736D] uppercase">
+                {discipline.meta}
+              </p>
+              <h3
+                id="skill-modal-title"
+                className="font-display mt-2 text-[clamp(2.4rem,5vw,3.9rem)] leading-[0.9] tracking-[-0.015em] text-[#E9E5DD] uppercase"
+              >
+                {discipline.title}
+              </h3>
+              <p className="mt-4 max-w-[46ch] font-sans text-sm leading-[1.68] text-[#AAA69E] sm:text-[15px]">
+                {discipline.description}
+              </p>
+            </div>
+
+            <div className="border-t border-[rgba(233,229,221,0.12)] pt-4">
+              <p className="mb-2.5 font-mono text-[9.5px] tracking-[0.2em] text-[#77736D] uppercase">
+                Stack &amp; Focus
+              </p>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 font-mono text-[11px] tracking-[0.12em] uppercase">
+                {discipline.items.map((item, idx) => (
+                  <span key={item} className="inline-flex items-baseline gap-3">
+                    <span className={idx === 0 ? 'text-[#C46B42]' : 'text-[#E9E5DD]/90'}>
+                      {item}
+                    </span>
+                    {idx < discipline.items.length - 1 && (
+                      <span aria-hidden="true" className="text-[#77736D]">
+                        /
+                      </span>
+                    )}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer index switcher */}
+        <div className="flex items-center justify-between border-t border-[rgba(233,229,221,0.12)] px-5 py-3.5 font-mono text-[10px] tracking-[0.2em] uppercase sm:px-7">
+          <button
+            type="button"
+            onClick={goPrev}
+            className="cursor-pointer text-[#AAA69E] transition-colors hover:text-[#C46B42]"
+          >
+            ← Prev
+          </button>
+          <span className="text-[#77736D] tabular-nums">
+            {discipline.index} / {String(total).padStart(2, '0')}
+          </span>
+          <button
+            type="button"
+            onClick={goNext}
+            className="cursor-pointer text-[#AAA69E] transition-colors hover:text-[#C46B42]"
+          >
+            Next →
+          </button>
         </div>
       </div>
     </div>
@@ -100,313 +349,404 @@ function RowVisualPreview({ media, num, title, items }) {
 }
 
 /**
- * Editorial Unfolding Rows Skills Exhibition.
- * Desktop mouse: smoothly unfolds on hover (direction-aware media clip) and
- * folds cleanly closed when the pointer leaves.
- * Touch / Keyboard: tap or press Enter/Space to toggle any row open/closed.
- * Reduced motion: keeps every row open and immediately readable.
+ * Editorial Horizontal Index Skills Section with a GSAP-choreographed floating
+ * preview window and circular muted-orange VIEW indicator on desktop, and
+ * tap-to-preview modal inspection on mobile/touch or click.
  */
 export default function SkillsSection() {
   const { site } = useSite();
   const sectionRef = useRef(null);
+  const listRef = useRef(null);
   const rowRefs = useRef([]);
-  const rowTlsRef = useRef([]);
-  const openSetRef = useRef(new Set());
-  const hoveredRowIdxRef = useRef(-1);
-  const [openStates, setOpenStates] = useState({});
-
-  const categories = useMemo(() => {
-    const live = site.skills?.categories;
-    if (Array.isArray(live) && live.length > 0) return live;
-    return DEFAULT_SITE_SETTINGS.skills.categories;
-  }, [site.skills?.categories]);
+  const previewRef = useRef(null);
+  const reelRef = useRef(null);
+  const badgeRef = useRef(null);
+  const activeIdxRef = useRef(-1);
+  const previewVisibleRef = useRef(false);
+  const quickRef = useRef(null);
+  const [selectedIdx, setSelectedIdx] = useState(null);
 
   const getRowEls = useCallback((idx) => {
     const row = rowRefs.current[idx];
     if (!row) return null;
     return {
-      panel: row.querySelector('[data-row-panel]'),
-      inner: row.querySelector('[data-row-inner]'),
-      accentRule: row.querySelector('[data-row-accent-rule]'),
-      indexLabel: row.querySelector('[data-row-index]'),
-      title: row.querySelector('[data-row-title]'),
-      desc: row.querySelector('[data-row-desc]'),
-      chips: row.querySelectorAll('[data-row-chip]'),
-      mediaWrap: row.querySelector('[data-row-media-wrap]'),
-      mediaImg: row.querySelector('[data-row-media-img]'),
-      mediaTypo: row.querySelector('[data-row-media-typo]'),
-      countTag: row.querySelector('[data-row-count]'),
+      row,
+      button: row.querySelector('[data-skill-btn]'),
+      rule: row.querySelector('[data-skill-rule]'),
+      index: row.querySelector('[data-skill-index]'),
+      title: row.querySelector('[data-skill-title]'),
+      meta: row.querySelector('[data-skill-meta]'),
+      arrow: row.querySelector('[data-skill-arrow]'),
     };
   }, []);
 
-  const setRestingClosed = useCallback(
-    (idx) => {
-      const r = getRowEls(idx);
-      if (!r) return;
-      if (r.panel) gsap.set(r.panel, { height: 0, overflow: 'hidden' });
-      if (r.accentRule) gsap.set(r.accentRule, { scaleX: 0, transformOrigin: '0% 50%' });
-      if (r.title) gsap.set(r.title, { x: 0, color: 'rgba(233, 229, 221, 0.62)' });
-      if (r.indexLabel) gsap.set(r.indexLabel, { color: '#77736D' });
-      if (r.countTag) gsap.set(r.countTag, { opacity: 0.5 });
-      if (r.desc) gsap.set(r.desc, { y: 14, opacity: 0 });
-      if (r.chips.length) gsap.set(r.chips, { y: 10, opacity: 0 });
-      if (r.mediaWrap) gsap.set(r.mediaWrap, { clipPath: 'inset(100% 0% 0% 0%)' });
-      if (r.mediaImg) gsap.set(r.mediaImg, { scale: 1.32 });
-      if (r.mediaTypo) gsap.set(r.mediaTypo, { y: 14, scale: 1.04 });
+  const applyRowStates = useCallback(
+    (activeIdx) => {
+      const reduced = prefersReducedMotion();
+      const hasActive = activeIdx >= 0;
+
+      SKILL_DISCIPLINES.forEach((_, idx) => {
+        const els = getRowEls(idx);
+        if (!els) return;
+        const isActive = idx === activeIdx;
+        const dur = reduced ? 0 : isActive ? 0.38 : 0.32;
+        const targetOpacity = !hasActive || isActive ? 1 : 0.28;
+
+        if (els.button) {
+          gsap.to(els.button, {
+            opacity: targetOpacity,
+            duration: dur,
+            ease: 'power2.out',
+            overwrite: 'auto',
+          });
+        }
+        if (els.rule) {
+          gsap.to(els.rule, {
+            scaleX: isActive ? 1 : 0,
+            duration: reduced ? 0 : 0.44,
+            ease: 'power3.out',
+            overwrite: 'auto',
+          });
+        }
+        if (els.index) {
+          gsap.to(els.index, {
+            color: isActive ? '#C46B42' : '#77736D',
+            duration: dur,
+            ease: 'power2.out',
+            overwrite: 'auto',
+          });
+        }
+        if (els.title) {
+          gsap.to(els.title, {
+            x: reduced ? 0 : isActive ? 12 : 0,
+            duration: reduced ? 0 : 0.44,
+            ease: 'power3.out',
+            overwrite: 'auto',
+          });
+        }
+        if (els.meta) {
+          gsap.to(els.meta, {
+            color: isActive ? '#E9E5DD' : '#AAA69E',
+            duration: dur,
+            ease: 'power2.out',
+            overwrite: 'auto',
+          });
+        }
+        if (els.arrow) {
+          gsap.to(els.arrow, {
+            x: reduced ? 0 : isActive ? 4 : 0,
+            y: reduced ? 0 : isActive ? -4 : 0,
+            color: isActive ? '#C46B42' : '#77736D',
+            duration: reduced ? 0 : 0.38,
+            ease: 'power3.out',
+            overwrite: 'auto',
+          });
+        }
+      });
     },
     [getRowEls]
   );
 
-  // Initialize rows cleanly (closed for interaction, or fully open for reduced motion)
-  useEffect(() => {
-    const reduced = prefersReducedMotion();
-    const tls = rowTlsRef.current;
-    const openSet = openSetRef.current;
+  const computePreviewTarget = useCallback((clientX, clientY) => {
+    const listEl = listRef.current;
+    const previewEl = previewRef.current;
+    if (!listEl || !previewEl) return { x: clientX, y: clientY, bx: 0, by: 0 };
 
-    openSet.clear();
-    setOpenStates({});
+    const listRect = listEl.getBoundingClientRect();
+    const pw = previewEl.offsetWidth || 320;
+    const ph = previewEl.offsetHeight || 336;
 
-    categories.forEach((_, idx) => {
-      tls[idx]?.kill?.();
-      tls[idx] = null;
-      const r = getRowEls(idx);
-      if (!r) return;
-      if (reduced) {
-        if (r.panel) gsap.set(r.panel, { clearProps: 'height,overflow' });
-        if (r.accentRule) gsap.set(r.accentRule, { scaleX: 1 });
-        if (r.title) gsap.set(r.title, { clearProps: 'transform,color' });
-        if (r.indexLabel) gsap.set(r.indexLabel, { color: '#C46B42' });
-        if (r.countTag) gsap.set(r.countTag, { opacity: 1 });
-        if (r.desc) gsap.set(r.desc, { clearProps: 'transform,opacity' });
-        if (r.chips.length) gsap.set(r.chips, { clearProps: 'transform,opacity' });
-        if (r.mediaWrap) gsap.set(r.mediaWrap, { clearProps: 'clipPath' });
-        if (r.mediaImg) gsap.set(r.mediaImg, { scale: 1.2 });
-        if (r.mediaTypo) gsap.set(r.mediaTypo, { clearProps: 'transform' });
+    // Follow cursor 1:1 horizontally, clamped cleanly to the skill list boundaries
+    const minX = Math.max(pw * 0.5, listRect.left + pw * 0.5);
+    const maxX = Math.min(window.innerWidth - pw * 0.5, listRect.right - pw * 0.5);
+    const targetX = maxX >= minX ? Math.max(minX, Math.min(maxX, clientX)) : (minX + maxX) * 0.5;
+
+    const minY = Math.min(window.innerHeight * 0.5, 88 + ph * 0.5);
+    const maxY = Math.max(minY, window.innerHeight - 28 - ph * 0.5);
+    const targetY = Math.max(minY, Math.min(maxY, clientY));
+
+    // Subtle trailing feel: badge tracks closer to cursor while image trails smoothly behind
+    const bw = badgeRef.current?.offsetWidth || 78;
+    const bh = badgeRef.current?.offsetHeight || 78;
+    const minBadgeX = Math.max(bw * 0.5, listRect.left + bw * 0.5);
+    const maxBadgeX = Math.min(window.innerWidth - bw * 0.5, listRect.right - bw * 0.5);
+    const bx = maxBadgeX >= minBadgeX ? Math.max(minBadgeX, Math.min(maxBadgeX, clientX)) : targetX;
+    const minBadgeY = Math.min(window.innerHeight * 0.5, 88 + bh * 0.5);
+    const maxBadgeY = Math.max(minBadgeY, window.innerHeight - 28 - bh * 0.5);
+    const by = Math.max(minBadgeY, Math.min(maxBadgeY, clientY));
+
+    const overPreview =
+      (Math.abs(clientX - targetX) <= pw * 0.5 && Math.abs(clientY - targetY) <= ph * 0.5) ||
+      (Math.abs(clientX - bx) <= bw * 0.5 && Math.abs(clientY - by) <= bh * 0.5);
+
+    return { x: targetX, y: targetY, bx, by, overPreview };
+  }, []);
+
+  const syncCursorSuppression = useCallback((overPreview) => {
+    const listEl = listRef.current;
+    if (!listEl) return;
+    if (overPreview) listEl.setAttribute('data-cursor', 'hidden');
+    else listEl.removeAttribute('data-cursor');
+  }, []);
+
+  const showOrSwitchPreview = useCallback(
+    (idx, clientX, clientY) => {
+      const previewEl = previewRef.current;
+      const reelEl = reelRef.current;
+      const badgeEl = badgeRef.current;
+      const q = quickRef.current;
+      const reduced = prefersReducedMotion();
+
+      const wasHidden = !previewVisibleRef.current;
+      const changedIdx = activeIdxRef.current !== idx;
+      activeIdxRef.current = idx;
+      applyRowStates(idx);
+
+      if (!previewEl || !reelEl || !q) return;
+
+      const { x, y, bx, by, overPreview } = computePreviewTarget(clientX, clientY);
+      syncCursorSuppression(overPreview);
+
+      if (wasHidden) {
+        previewVisibleRef.current = true;
+        gsap.set(previewEl, { x, y, xPercent: -50, yPercent: -50 });
+        gsap.set(reelEl, { yPercent: -idx * 100 });
+        if (badgeEl) gsap.set(badgeEl, { x: bx, y: by, xPercent: -50, yPercent: -50 });
+
+        if (reduced) {
+          gsap.set(previewEl, { autoAlpha: 1, scale: 1 });
+          if (badgeEl) gsap.set(badgeEl, { scale: 1, autoAlpha: 1 });
+        } else {
+          gsap.fromTo(
+            previewEl,
+            { autoAlpha: 0, scale: 0.86 },
+            { autoAlpha: 1, scale: 1, duration: 0.44, ease: 'power3.out', overwrite: 'auto' }
+          );
+          if (badgeEl) {
+            gsap.fromTo(
+              badgeEl,
+              { scale: 0, autoAlpha: 0 },
+              { scale: 1, autoAlpha: 1, duration: 0.36, delay: 0.04, ease: 'power3.out', overwrite: 'auto' }
+            );
+          }
+        }
       } else {
-        setRestingClosed(idx);
+        if (reduced) {
+          gsap.set(previewEl, { x, y });
+          if (badgeEl) gsap.set(badgeEl, { x: bx, y: by });
+        } else {
+          q.x(x);
+          q.y(y);
+          q.bx(bx);
+          q.by(by);
+        }
+
+        if (changedIdx) {
+          if (reduced) {
+            gsap.set(reelEl, { yPercent: -idx * 100 });
+          } else {
+            gsap.to(reelEl, {
+              yPercent: -idx * 100,
+              duration: 0.56,
+              ease: 'power3.inOut',
+              overwrite: 'auto',
+            });
+            gsap.fromTo(
+              previewEl,
+              { scale: 0.965 },
+              { scale: 1, duration: 0.44, ease: 'power3.out', overwrite: 'auto' }
+            );
+          }
+        }
       }
+    },
+    [applyRowStates, computePreviewTarget, syncCursorSuppression]
+  );
+
+  const dismissPreview = useCallback(() => {
+    const previewEl = previewRef.current;
+    const badgeEl = badgeRef.current;
+    syncCursorSuppression(false);
+    activeIdxRef.current = -1;
+    applyRowStates(-1);
+
+    if (!previewVisibleRef.current || !previewEl) return;
+    previewVisibleRef.current = false;
+
+    if (prefersReducedMotion()) {
+      gsap.set(previewEl, { autoAlpha: 0, scale: 1 });
+      if (badgeEl) gsap.set(badgeEl, { scale: 0, autoAlpha: 0 });
+      return;
+    }
+
+    if (badgeEl) {
+      gsap.to(badgeEl, {
+        scale: 0,
+        autoAlpha: 0,
+        duration: 0.2,
+        ease: 'power2.in',
+        overwrite: 'auto',
+      });
+    }
+    gsap.to(previewEl, {
+      autoAlpha: 0,
+      scale: 0.86,
+      duration: 0.3,
+      ease: 'power2.in',
+      overwrite: 'auto',
+    });
+  }, [applyRowStates, syncCursorSuppression]);
+
+  // Dismiss floating preview immediately if detail modal opens
+  useEffect(() => {
+    if (selectedIdx !== null) dismissPreview();
+  }, [selectedIdx, dismissPreview]);
+
+  // Initialize GSAP quickTo controllers, initial resting styles, and cleanup
+  useEffect(() => {
+    const previewEl = previewRef.current;
+    const badgeEl = badgeRef.current;
+    const reelEl = reelRef.current;
+
+    if (previewEl) {
+      gsap.set(previewEl, { xPercent: -50, yPercent: -50, autoAlpha: 0, scale: 0.86 });
+    }
+    if (badgeEl) {
+      gsap.set(badgeEl, { xPercent: -50, yPercent: -50, scale: 0, autoAlpha: 0 });
+    }
+
+    SKILL_DISCIPLINES.forEach((_, idx) => {
+      const els = getRowEls(idx);
+      if (els?.rule) gsap.set(els.rule, { scaleX: 0, transformOrigin: '0% 50%' });
     });
 
+    if (previewEl && badgeEl) {
+      quickRef.current = {
+        x: gsap.quickTo(previewEl, 'x', { duration: 0.54, ease: 'power3.out' }),
+        y: gsap.quickTo(previewEl, 'y', { duration: 0.54, ease: 'power3.out' }),
+        bx: gsap.quickTo(badgeEl, 'x', { duration: 0.3, ease: 'power3.out' }),
+        by: gsap.quickTo(badgeEl, 'y', { duration: 0.3, ease: 'power3.out' }),
+      };
+    }
+
     return () => {
-      tls.forEach((tl) => tl?.kill?.());
-      rowTlsRef.current = [];
+      quickRef.current = null;
+      listRef.current?.removeAttribute('data-cursor');
+      if (previewEl) gsap.killTweensOf(previewEl);
+      if (reelEl) gsap.killTweensOf(reelEl);
+      if (badgeEl) gsap.killTweensOf(badgeEl);
+      rowRefs.current.forEach((row) => {
+        if (!row) return;
+        gsap.killTweensOf(
+          row.querySelectorAll(
+            '[data-skill-btn], [data-skill-rule], [data-skill-index], [data-skill-title], [data-skill-meta], [data-skill-arrow]'
+          )
+        );
+      });
     };
-  }, [categories, getRowEls, setRestingClosed]);
+  }, [getRowEls]);
 
-  const animateOpen = useCallback(
-    (idx, entryEdge = 'bottom') => {
-      if (prefersReducedMotion()) return;
-      const r = getRowEls(idx);
-      if (!r?.panel || !r?.inner) return;
-
-      rowTlsRef.current[idx]?.kill?.();
-      openSetRef.current.add(idx);
-      setOpenStates((prev) => (prev[idx] ? prev : { ...prev, [idx]: true }));
-
-      const currentH = r.panel.getBoundingClientRect().height;
-      const targetH = r.inner.scrollHeight;
-      const fromClip = entryEdge === 'top' ? 'inset(0% 0% 100% 0%)' : 'inset(100% 0% 0% 0%)';
-
-      // Set starting clip only when opening from a fully closed state so mid-flight re-hover stays silky
-      if (currentH < 8 && r.mediaWrap) {
-        gsap.set(r.mediaWrap, { clipPath: fromClip });
-      }
-      gsap.set(r.panel, { height: currentH, overflow: 'hidden' });
-
-      const tl = gsap.timeline({
-        onComplete: () => {
-          if (openSetRef.current.has(idx) && r.panel) {
-            gsap.set(r.panel, { height: 'auto' });
-          }
-        },
-      });
-
-      tl.to(r.panel, { height: targetH, duration: 0.56, ease: 'power3.out' }, 0);
-      if (r.accentRule) {
-        tl.to(r.accentRule, { scaleX: 1, duration: 0.52, ease: 'power3.out' }, 0);
-      }
-      if (r.title) {
-        tl.to(r.title, { x: 14, color: '#E9E5DD', duration: 0.48, ease: 'power3.out' }, 0);
-      }
-      if (r.indexLabel) {
-        tl.to(r.indexLabel, { color: '#C46B42', duration: 0.36, ease: 'power2.out' }, 0);
-      }
-      if (r.countTag) {
-        tl.to(r.countTag, { opacity: 1, duration: 0.36, ease: 'power2.out' }, 0);
-      }
-      if (r.desc) {
-        tl.to(r.desc, { y: 0, opacity: 1, duration: 0.46, ease: 'power3.out' }, 0.08);
-      }
-      if (r.chips.length) {
-        tl.to(
-          r.chips,
-          { y: 0, opacity: 1, duration: 0.4, stagger: 0.025, ease: 'power3.out' },
-          0.12
-        );
-      }
-      if (r.mediaWrap) {
-        tl.to(r.mediaWrap, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.58, ease: 'expo.out' }, 0.04);
-      }
-      if (r.mediaImg) {
-        tl.to(r.mediaImg, { scale: 1.2, duration: 0.72, ease: 'power3.out' }, 0.04);
-      }
-      if (r.mediaTypo) {
-        tl.to(r.mediaTypo, { y: 0, scale: 1, duration: 0.56, ease: 'power3.out' }, 0.06);
-      }
-
-      rowTlsRef.current[idx] = tl;
-    },
-    [getRowEls]
-  );
-
-  const animateClose = useCallback(
-    (idx, exitEdge = 'top') => {
-      if (prefersReducedMotion()) return;
-      const r = getRowEls(idx);
-      if (!r?.panel) return;
-
-      rowTlsRef.current[idx]?.kill?.();
-      openSetRef.current.delete(idx);
-      setOpenStates((prev) => {
-        if (!prev[idx]) return prev;
-        const next = { ...prev };
-        delete next[idx];
-        return next;
-      });
-
-      const currentH = r.panel.getBoundingClientRect().height;
-      const toClip = exitEdge === 'bottom' ? 'inset(100% 0% 0% 0%)' : 'inset(0% 0% 100% 0%)';
-      gsap.set(r.panel, { height: currentH, overflow: 'hidden' });
-
-      const tl = gsap.timeline();
-
-      if (r.desc) {
-        tl.to(r.desc, { y: -8, opacity: 0, duration: 0.22, ease: 'power2.in' }, 0);
-      }
-      if (r.chips.length) {
-        tl.to(r.chips, { y: -6, opacity: 0, duration: 0.2, ease: 'power2.in' }, 0);
-      }
-      if (r.mediaWrap) {
-        tl.to(r.mediaWrap, { clipPath: toClip, duration: 0.34, ease: 'power2.inOut' }, 0);
-      }
-      if (r.mediaImg) {
-        tl.to(r.mediaImg, { scale: 1.32, duration: 0.38, ease: 'power2.inOut' }, 0);
-      }
-      if (r.mediaTypo) {
-        tl.to(r.mediaTypo, { y: 14, scale: 1.04, duration: 0.3, ease: 'power2.in' }, 0);
-      }
-      tl.to(r.panel, { height: 0, duration: 0.42, ease: 'power3.inOut' }, 0.04);
-      if (r.accentRule) {
-        tl.to(r.accentRule, { scaleX: 0, duration: 0.36, ease: 'power2.inOut' }, 0.02);
-      }
-      if (r.title) {
-        tl.to(
-          r.title,
-          { x: 0, color: 'rgba(233, 229, 221, 0.62)', duration: 0.38, ease: 'power2.inOut' },
-          0.02
-        );
-      }
-      if (r.indexLabel) {
-        tl.to(r.indexLabel, { color: '#77736D', duration: 0.3, ease: 'power2.out' }, 0.02);
-      }
-      if (r.countTag) {
-        tl.to(r.countTag, { opacity: 0.5, duration: 0.3, ease: 'power2.out' }, 0.02);
-      }
-
-      rowTlsRef.current[idx] = tl;
-    },
-    [getRowEls]
-  );
-
-  const handlePointerEnter = useCallback(
-    (idx, e) => {
-      if (e.pointerType !== 'mouse') return;
-      hoveredRowIdxRef.current = idx;
-      animateOpen(idx, getPointerEdge(e, e.currentTarget));
-    },
-    [animateOpen]
-  );
-
-  const handlePointerLeave = useCallback(
-    (idx, e) => {
-      if (e.pointerType !== 'mouse') return;
-      if (hoveredRowIdxRef.current === idx) hoveredRowIdxRef.current = -1;
-      animateClose(idx, getPointerEdge(e, e.currentTarget));
-    },
-    [animateClose]
-  );
-
-  // React immediately when rows scroll beneath a stationary cursor
+  // Keep hovered row and floating preview synced when page scrolls under a stationary pointer
   useEffect(() => {
-    const edgeForY = (clientY, el) => {
-      if (!el) return 'bottom';
-      const rect = el.getBoundingClientRect();
-      return clientY - rect.top > rect.height * 0.5 ? 'bottom' : 'top';
-    };
-
     return subscribeScrollSync((p) => {
-      if (prefersReducedMotion()) return;
-      const section = sectionRef.current;
-      if (!section) return;
+      const listEl = listRef.current;
+      if (!listEl || selectedIdx !== null) return;
 
-      if (!p.active) {
-        if (hoveredRowIdxRef.current >= 0) {
-          const prev = hoveredRowIdxRef.current;
-          hoveredRowIdxRef.current = -1;
-          animateClose(prev, 'top');
-        }
+      if (!p.active || window.innerWidth < 768) {
+        if (activeIdxRef.current >= 0) dismissPreview();
         return;
       }
 
       const topEl = document.elementFromPoint(p.x, p.y);
-      const nextRow = topEl?.closest?.('[data-unfold-row]');
+      const nextRow = topEl?.closest?.('[data-skill-row]');
       const nextIdx =
-        nextRow && section.contains(nextRow) ? rowRefs.current.indexOf(nextRow) : -1;
-      const prevIdx = hoveredRowIdxRef.current;
-      if (nextIdx === prevIdx) return;
+        nextRow && listEl.contains(nextRow) ? rowRefs.current.indexOf(nextRow) : -1;
 
-      if (prevIdx >= 0) {
-        animateClose(prevIdx, edgeForY(p.y, rowRefs.current[prevIdx]));
-      }
       if (nextIdx >= 0) {
-        animateOpen(nextIdx, edgeForY(p.y, rowRefs.current[nextIdx]));
+        showOrSwitchPreview(nextIdx, p.x, p.y);
+      } else if (activeIdxRef.current >= 0) {
+        dismissPreview();
       }
-      hoveredRowIdxRef.current = nextIdx;
     });
-  }, [animateClose, animateOpen]);
+  }, [dismissPreview, selectedIdx, showOrSwitchPreview]);
 
-  const handleToggleClick = useCallback(
-    (idx) => {
-      if (openSetRef.current.has(idx)) {
-        animateClose(idx, 'top');
+  const handleRowPointerEnter = useCallback(
+    (idx, e) => {
+      if (!isFinePointerEvent(e) || window.innerWidth < 768 || selectedIdx !== null) return;
+      showOrSwitchPreview(idx, e.clientX, e.clientY);
+    },
+    [selectedIdx, showOrSwitchPreview]
+  );
+
+  const handleListPointerMove = useCallback(
+    (e) => {
+      if (!isFinePointerEvent(e) || window.innerWidth < 768 || selectedIdx !== null) return;
+      const idx = activeIdxRef.current;
+      if (idx < 0 || !previewVisibleRef.current) return;
+      const q = quickRef.current;
+      const previewEl = previewRef.current;
+      const badgeEl = badgeRef.current;
+      if (!q || !previewEl) return;
+
+      const { x, y, bx, by, overPreview } = computePreviewTarget(e.clientX, e.clientY);
+      syncCursorSuppression(overPreview);
+      if (prefersReducedMotion()) {
+        gsap.set(previewEl, { x, y });
+        if (badgeEl) gsap.set(badgeEl, { x: bx, y: by });
       } else {
-        openSetRef.current.forEach((otherIdx) => {
-          if (otherIdx !== idx) animateClose(otherIdx, 'top');
-        });
-        animateOpen(idx, 'bottom');
+        q.x(x);
+        q.y(y);
+        q.bx(bx);
+        q.by(by);
       }
     },
-    [animateClose, animateOpen]
+    [computePreviewTarget, selectedIdx, syncCursorSuppression]
   );
+
+  const handleListPointerLeave = useCallback(
+    (e) => {
+      if (!isFinePointerEvent(e)) return;
+      dismissPreview();
+    },
+    [dismissPreview]
+  );
+
+  const handleRowFocus = useCallback(
+    (idx) => {
+      if (activeIdxRef.current === idx || selectedIdx !== null) return;
+      applyRowStates(idx);
+      activeIdxRef.current = idx;
+    },
+    [applyRowStates, selectedIdx]
+  );
+
+  const handleRowBlur = useCallback(() => {
+    if (previewVisibleRef.current) return;
+    activeIdxRef.current = -1;
+    applyRowStates(-1);
+  }, [applyRowStates]);
+
+  const subtitle = site.skills?.subtitle || DEFAULT_SUBTITLE;
 
   return (
     <section
       id="skills"
       ref={sectionRef}
-      className="relative w-full overflow-x-clip bg-[#0B0B0A] py-20 text-[#E9E5DD] sm:py-24 lg:py-28"
+      className="relative w-full overflow-x-clip bg-[#111110] py-20 text-[#E9E5DD] sm:py-24 lg:py-32"
     >
       <div className="mx-auto flex w-full max-w-[1680px] flex-col px-5 sm:px-8 md:px-10">
-        {/* Editorial Heading & Minimal Metadata (matches Projects heading & reveal) */}
-        <div className="mb-10 flex flex-col justify-between gap-6 border-b border-[rgba(233,229,221,0.14)] pb-8 lg:mb-12 lg:flex-row lg:items-end lg:pb-10">
+        {/* Editorial Heading & Minimal Metadata */}
+        <div className="mb-8 flex flex-col justify-between gap-6 pb-2 lg:mb-10 lg:flex-row lg:items-end lg:pb-4">
           <div>
             <TypeReveal
               as="p"
               variant="settle"
-              contentKey={`${site.skills?.eyebrow || '04 / Capability Archive'}-${categories.length}`}
+              contentKey={`skills-eyebrow-${SKILL_DISCIPLINES.length}`}
               options={{ mode: 'scrub', y: 12, start: 'top 94%', end: 'top 64%', scrub: 0.4 }}
               className="font-mono text-[10.5px] tracking-[0.22em] text-[#C46B42] uppercase"
             >
-              {`${site.skills?.eyebrow || '04 / Capability Archive'} — ${String(categories.length).padStart(2, '0')} DISCIPLINES`}
+              {site.skills?.eyebrow || '04 / Capability Archive'}
+              <span className="whitespace-nowrap"> — 05 DISCIPLINES</span>
             </TypeReveal>
             <TypeReveal
               as="h2"
@@ -427,7 +767,7 @@ export default function SkillsSection() {
             <TypeReveal
               as="p"
               variant="bounceLeft"
-              contentKey={site.skills?.subtitle || DEFAULT_SITE_SETTINGS.skills.subtitle}
+              contentKey={subtitle}
               options={{
                 start: 'top 94%',
                 end: 'top 54%',
@@ -435,124 +775,114 @@ export default function SkillsSection() {
               }}
               className="max-w-sm font-sans text-xs leading-relaxed text-[#AAA69E] sm:text-[13px] lg:text-right"
             >
-              {site.skills?.subtitle || DEFAULT_SITE_SETTINGS.skills.subtitle}
+              {subtitle}
             </TypeReveal>
-            <span className="hidden font-mono text-[9.5px] tracking-[0.2em] text-[#77736D] uppercase lg:inline">
-              Hover a row to unfold ↘
+            <span className="font-mono text-[9.5px] tracking-[0.2em] text-[#77736D] uppercase">
+              <span className="hidden md:inline">Hover to preview · Click to inspect ↘</span>
+              <span className="md:hidden">Tap any discipline to preview ↘</span>
             </span>
           </div>
         </div>
 
-        {/* Stacked Hover-Unfolding Editorial Rows */}
-        <div className="border-t border-[rgba(233,229,221,0.14)]">
-          {categories.map((cat, idx) => {
-            const num = cat.index || String(idx + 1).padStart(2, '0');
-            const items = Array.isArray(cat.items) ? cat.items : [];
-            const media = resolveRowMedia(cat, idx);
-            const isOpen = Boolean(openStates[idx]);
+        {/* Full-Width Editorial Index Rows */}
+        <div
+          ref={listRef}
+          onPointerMove={handleListPointerMove}
+          onPointerLeave={handleListPointerLeave}
+          className="relative border-t border-[rgba(233,229,221,0.12)]"
+        >
+          {SKILL_DISCIPLINES.map((discipline, idx) => (
+            <div
+              key={discipline.id}
+              ref={(el) => {
+                rowRefs.current[idx] = el;
+              }}
+              data-skill-row
+              onPointerEnter={(e) => handleRowPointerEnter(idx, e)}
+              className="relative border-b border-[rgba(233,229,221,0.12)]"
+            >
+              {/* Active muted-orange hairline rule */}
+              <span
+                data-skill-rule
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 -top-px z-10 h-px origin-left bg-[#C46B42]"
+              />
 
-            return (
-              <article
-                key={cat.id || `${cat.title}-${idx}`}
-                ref={(el) => {
-                  rowRefs.current[idx] = el;
-                }}
-                data-unfold-row
-                onPointerEnter={(e) => handlePointerEnter(idx, e)}
-                onPointerLeave={(e) => handlePointerLeave(idx, e)}
-                className="relative border-b border-[rgba(233,229,221,0.14)]"
+              <button
+                type="button"
+                data-skill-btn
+                onClick={() => setSelectedIdx(idx)}
+                onFocus={() => handleRowFocus(idx)}
+                onBlur={handleRowBlur}
+                aria-label={`${discipline.index} ${discipline.title} — ${discipline.meta}. Open discipline preview.`}
+                className="flex w-full cursor-pointer flex-col gap-3 py-8 text-left focus-visible:outline-offset-[-2px] sm:py-11 md:flex-row md:items-center md:justify-between md:gap-8 lg:py-14"
               >
-                {/* Muted-orange hairline rule tracing row expansion */}
-                <span
-                  data-row-accent-rule
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 -top-px z-10 h-[1.5px] origin-left bg-[#C46B42]"
-                />
-
-                {/* Compact Header Band */}
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  onClick={() => handleToggleClick(idx)}
-                  data-cursor-label={isOpen ? 'CLOSE' : 'UNFOLD'}
-                  className="group flex w-full cursor-pointer items-baseline justify-between gap-4 py-5 text-left sm:py-6 lg:py-7"
-                >
-                  <div className="flex min-w-0 items-baseline gap-3.5 sm:gap-7">
-                    <span
-                      data-row-index
-                      className="shrink-0 font-mono text-[11px] tracking-[0.2em] text-[#77736D] tabular-nums"
-                    >
-                      {num}
-                    </span>
-                    <h3
-                      data-row-title
-                      className="font-display break-words text-[clamp(1.75rem,4.6vw,3.9rem)] leading-[0.94] tracking-[-0.015em] text-[#E9E5DD] uppercase"
-                    >
-                      {cat.title}
-                    </h3>
-                  </div>
-
+                <span className="flex min-w-0 items-baseline gap-4 sm:gap-7 md:gap-9">
                   <span
-                    data-row-count
-                    className="shrink-0 font-mono text-[9.5px] tracking-[0.18em] text-[#AAA69E] uppercase tabular-nums"
+                    data-skill-index
+                    className="shrink-0 font-mono text-[11px] tracking-[0.22em] text-[#77736D] tabular-nums"
                   >
-                    {String(items.length).padStart(2, '0')} ITEMS
+                    {discipline.index}
                   </span>
-                </button>
-
-                {/* Unfolding Editorial Content Panel */}
-                <div data-row-panel className="overflow-hidden">
-                  <div
-                    data-row-inner
-                    className="grid gap-6 pb-8 pt-1 sm:pb-9 lg:grid-cols-12 lg:items-center lg:gap-8 lg:pb-9 lg:pt-2"
+                  <span
+                    data-skill-title
+                    className="font-display break-words text-[clamp(2.25rem,5.2vw,5rem)] leading-[0.9] tracking-[-0.015em] text-[#E9E5DD] uppercase will-change-transform"
                   >
-                    <div className="space-y-5 lg:col-span-7 lg:col-start-2">
-                      {cat.description && (
-                        <p
-                          data-row-desc
-                          className="max-w-[54ch] font-sans text-sm leading-[1.65] text-[#AAA69E] sm:text-[15px]"
-                        >
-                          {cat.description}
-                        </p>
-                      )}
+                    {discipline.title}
+                  </span>
+                </span>
 
-                      {/* Editorial flowing technology index — zero cards, zero icons, zero percentages */}
-                      <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-2 border-t border-[rgba(233,229,221,0.1)] pt-4">
-                        {items.map((tech, tIdx) => (
-                          <span
-                            key={tech}
-                            data-row-chip
-                            className="inline-flex items-baseline gap-3.5 font-mono text-[11px] tracking-[0.12em] uppercase sm:text-xs"
-                          >
-                            <span className={tIdx === 0 ? 'text-[#C46B42]' : 'text-[#E9E5DD]/90'}>
-                              {tech}
-                            </span>
-                            {tIdx < items.length - 1 && (
-                              <span aria-hidden="true" className="text-[#77736D]">
-                                /
-                              </span>
-                            )}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Right-side Restrained Editorial Visual Preview */}
-                    <div className="w-full max-w-[340px] lg:col-span-4 lg:col-start-9 lg:max-w-[320px] lg:justify-self-end">
-                      <RowVisualPreview
-                        media={media}
-                        num={num}
-                        title={cat.title}
-                        items={items}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+                <span className="flex shrink-0 items-center justify-between gap-5 pl-[calc(2ch+1rem)] sm:pl-[calc(2ch+1.75rem)] md:justify-end md:gap-7 md:pl-0 lg:gap-10">
+                  <span
+                    data-skill-meta
+                    className="font-sans text-xs tracking-[0.01em] text-[#AAA69E] sm:text-[13.5px] md:text-right lg:text-[14px]"
+                  >
+                    {discipline.meta}
+                  </span>
+                  <span
+                    data-skill-arrow
+                    aria-hidden="true"
+                    className="inline-block font-mono text-sm text-[#77736D] will-change-transform sm:text-base"
+                  >
+                    ↗
+                  </span>
+                </span>
+              </button>
+            </div>
+          ))}
         </div>
       </div>
+
+      {/* Desktop Floating Editorial Preview Window (trails smoothly behind cursor) */}
+      <div
+        ref={previewRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed left-0 top-0 z-40 hidden aspect-[1/1.05] w-[clamp(236px,24vw,356px)] overflow-hidden border border-[rgba(233,229,221,0.16)] bg-[#171715] shadow-[0_32px_80px_rgba(0,0,0,0.6)] will-change-transform md:block"
+      >
+        <div ref={reelRef} className="flex h-full w-full flex-col will-change-transform">
+          {SKILL_DISCIPLINES.map((discipline) => (
+            <div key={discipline.id} className="h-full w-full shrink-0">
+              <DisciplinePlate discipline={discipline} isPreview />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Independent VIEW cursor badge (leads ahead of the trailing preview image) */}
+      <span
+        ref={badgeRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed left-0 top-0 z-[41] hidden h-[78px] w-[78px] items-center justify-center rounded-full bg-[#C46B42] font-mono text-[10px] font-semibold tracking-[0.2em] text-[#090909] uppercase will-change-transform md:flex"
+      >
+        VIEW
+      </span>
+
+      {/* Interactive Discipline Detail Modal (Desktop Click & Mobile Tap-to-Preview) */}
+      <DisciplineDetailModal
+        disciplineIndex={selectedIdx}
+        onClose={() => setSelectedIdx(null)}
+        onSelectIndex={setSelectedIdx}
+      />
     </section>
   );
 }
