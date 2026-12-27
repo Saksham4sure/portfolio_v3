@@ -146,6 +146,17 @@ export default function ManifestoSection() {
       raf: 0,
     };
 
+    const syncContentBounds = () => {
+      const layerRect = revealLayer.getBoundingClientRect();
+      const blockRect = posterBlock.getBoundingClientRect();
+      state.ox = blockRect.left - layerRect.left;
+      state.oy = blockRect.top - layerRect.top;
+      revealContent.style.left = `${state.ox}px`;
+      revealContent.style.top = `${state.oy}px`;
+      revealContent.style.width = `${blockRect.width}px`;
+      return layerRect;
+    };
+
     const writeMask = () => {
       const visible = state.r > 0.4;
       revealLayer.style.setProperty('--spot-x', `${state.x.toFixed(2)}px`);
@@ -162,7 +173,7 @@ export default function ManifestoSection() {
       if (lensRing) {
         const ringScale = Math.max(0, state.r / SPOTLIGHT_RADIUS);
         lensRing.style.visibility = visible ? 'visible' : 'hidden';
-        lensRing.style.transform = `translate3d(${contentX.toFixed(2)}px, ${contentY.toFixed(2)}px, 0) scale(${ringScale.toFixed(4)})`;
+        lensRing.style.transform = `translate3d(${state.x.toFixed(2)}px, ${state.y.toFixed(2)}px, 0) scale(${ringScale.toFixed(4)})`;
       }
     };
 
@@ -201,10 +212,7 @@ export default function ManifestoSection() {
         return;
       }
 
-      const layerRect = revealLayer.getBoundingClientRect();
-      const blockRect = posterBlock.getBoundingClientRect();
-      state.ox = blockRect.left - layerRect.left;
-      state.oy = blockRect.top - layerRect.top;
+      const layerRect = syncContentBounds();
 
       const nx = state.clientX - layerRect.left;
       const ny = state.clientY - layerRect.top;
@@ -281,6 +289,16 @@ export default function ManifestoSection() {
       syncFromClientPoint(wasOutside);
     };
 
+    const onBoundsChange = () => {
+      syncContentBounds();
+      if (state.inside || state.r > 0.4) writeMask();
+    };
+
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onBoundsChange) : null;
+    ro?.observe(slab);
+    ro?.observe(posterBlock);
+    syncContentBounds();
+
     const unsubscribeSync = subscribeScrollSync(onScrollOrResize);
     slab.addEventListener('pointerenter', onPointerEnter, { passive: true });
     slab.addEventListener('pointermove', onPointerMove, { passive: true });
@@ -292,6 +310,7 @@ export default function ManifestoSection() {
 
     return () => {
       if (state.raf) cancelAnimationFrame(state.raf);
+      ro?.disconnect();
       unsubscribeSync();
       slab.removeEventListener('pointerenter', onPointerEnter);
       slab.removeEventListener('pointermove', onPointerMove);
@@ -300,6 +319,9 @@ export default function ManifestoSection() {
       revealLayer.style.removeProperty('--spot-y');
       revealLayer.style.removeProperty('--spot-r');
       revealLayer.style.removeProperty('visibility');
+      revealContent.style.removeProperty('left');
+      revealContent.style.removeProperty('top');
+      revealContent.style.removeProperty('width');
       revealContent.style.removeProperty('transform-origin');
       revealContent.style.removeProperty('transform');
       if (lensRing) {
@@ -340,7 +362,7 @@ export default function ManifestoSection() {
 
         <h2 className="sr-only">{rawStatement}</h2>
 
-        {/* Dual-layer manifesto poster rows locked to the exact same scroll progress */}
+        {/* Base manifesto poster rows locked to the exact same scroll progress */}
         <div ref={posterBlockRef} className="relative w-full select-none px-4 sm:px-8">
           {/* Layer 1 — Default */}
           <div aria-hidden="true" className="space-y-1 sm:space-y-2">
@@ -356,31 +378,34 @@ export default function ManifestoSection() {
               </div>
             ))}
           </div>
-
-          {/* Layer 2 — Alternate manifesto copy revealed inside a magnifying circular obsidian lens */}
-          <div
-            ref={revealLayerRef}
-            aria-hidden="true"
-            className="manifesto-spotlight-layer pointer-events-none absolute inset-x-0 -top-20 -bottom-20 z-20 px-4 py-20 sm:-top-28 sm:-bottom-28 sm:px-8 sm:py-28 lg:-top-36 lg:-bottom-36 lg:py-36"
-          >
-            <div ref={revealContentRef} className="space-y-1 sm:space-y-2 will-change-transform">
-              {POSTER_ROWS.map((row, idx) => (
-                <div
-                  key={`reveal-${row.altText}`}
-                  ref={(el) => {
-                    revealRowRefs.current[idx] = el;
-                  }}
-                  className={`whitespace-nowrap ${rowAlignClass(row.align)} ${row.typography} ${row.revealInk}`}
-                >
-                  {row.altText}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Unmasked subtle concentric lens hairline ring (zero glow, no heavy glass) */}
-          <span ref={lensRingRef} aria-hidden="true" className="manifesto-lens-ring z-30" />
         </div>
+
+        {/* Layer 2 — Alternate manifesto copy revealed across the full slab inside the circular lens */}
+        <div
+          ref={revealLayerRef}
+          aria-hidden="true"
+          className="manifesto-spotlight-layer pointer-events-none absolute inset-0 z-20 select-none"
+        >
+          <div
+            ref={revealContentRef}
+            className="absolute left-0 top-0 space-y-1 px-4 will-change-transform sm:space-y-2 sm:px-8"
+          >
+            {POSTER_ROWS.map((row, idx) => (
+              <div
+                key={`reveal-${row.altText}`}
+                ref={(el) => {
+                  revealRowRefs.current[idx] = el;
+                }}
+                className={`whitespace-nowrap ${rowAlignClass(row.align)} ${row.typography} ${row.revealInk}`}
+              >
+                {row.altText}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Unmasked subtle concentric lens hairline ring (zero glow, no heavy glass) */}
+        <span ref={lensRingRef} aria-hidden="true" className="manifesto-lens-ring z-30" />
 
         <div className="px-4 sm:px-8">
           <TypeReveal
